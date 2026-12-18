@@ -1,0 +1,1154 @@
+ ▐▛███▛█   Claude Code v2.1.352
+▝▜██████▀  Opus 5.5 · Claude Pro
+ ▝▝   ▝▝   ~/workspace/gc-linear-lite
+
+▎ Using Opus 5.5 (from .claude/settings.json) · /model
+
+❯ /clear                                                                        
+
+❯ /grill-with-docs I'm starting a new project in this directory to create a     
+light version of a project tracking app (e.g. Linear) where users can track     
+tasks needed to complete a project.                                             
+                                                                                
+The context is that this is a 3-day take home project as a part of an           
+interview. This app isn't intended to scale (although the right considerations  
+should be made to build in a sense that it could scale), and scope must be      
+managed carefully to meet the deadline.                                         
+                                                                                
+In this beginning session I'd like to look at a project from a 10,000 foot      
+view, and take a high-level analysis over scope and features, addressing any    
+gaps and product/design decisions that are missed. DO NOT start coding, and do  
+not dive deep into edge cases of specific features, as individual grilling      
+sessions over bigger feature chunks will address those.                         
+                                                                                
+We will also consider tech stack and high-level technical features that have a  
+broader impact on the project.                                                  
+                                                                                
+I will present the main features to you from a brainstorming session. The       
+intent is to turn these features into manageable chunks with a high level       
+overview, to determine priority order and scope. Again, be careful not to get   
+in the weeds of these features. Only go as deep to consider what is needed to   
+consider the holistic view of the project, determine priority and scope.        
+                                                                                
+First, here are the overall business values of the project. When determining    
+priority, pretend as if we are a startup pitching this to an investor. What     
+features are absolutely critical to get the point across? What features drive   
+the most business value?                                                        
+                                                                                
+Business Value                                                                  
+Operational efficiency: Gives teams a shared, structured system for planning,   
+assigning, and tracking discrete units of work. This cuts coordination overhead 
+and helps teams deliver faster.                                                 
+Process standardization: Creates consistent workflows, ownership, and status    
+conventions across teams, so work moves predictably from intake to completion.  
+Organizational visibility: Gives leadership real-time insight into project      
+progress, team velocity, and delivery metrics, so they can track how the        
+business is running.                                                            
+Data-informed decision-making: Turns delivery data into a feedback loop.        
+Leadership can spot bottlenecks, reallocate resources, and refine planning      
+based on measured outcomes.                                                     
+                                                                                
+                                                                                
+                                                                                
+                                                                                
+Task                                                                            
+Assignee                                                                        
+Priority                                                                        
+Points (complexity/difficulty)                                                  
+Type (bug/feature)                                                              
+Status (open/in progress/in review/done/archived)                               
+----------------------------------------------------                            
+Sprint                                                                          
+Comments                                                                        
+Epics                                                                           
+                                                                                
+                                                                                
+                                                                                
+Workspace                                                                       
+Workspace Name                                                                  
+Teams                                                                           
+                                                                                
+User                                                                            
+Name                                                                            
+Prof Pic                                                                        
+Saved Views                                                                     
+                                                                                
+                                                                                
+Required features: keyboard-first, statuses, filters, saved views.              
+[query/filter design, optimistic UI]                                            
+                                                                                
+Screens                                                                         
+                                                                                
+Select Workspace (join/leave/invite workspace is out of scope)                  
+                                                                                
+Join/View Team (sidebar)                                                        
+                                                                                
+                                                                                
+Team Home screen                                                                
+Backlog is a grid organized by priority and size                                
+Tasks in the grid are colored by priority, in a spectrum from red (high         
+priority) to blue (low priority)                                                
+Switch to list view                                                             
+As you hover over tasks, description shows in sidebar                           
+Can select tasks in order to edit                                               
+Assigned tasks that are not in progress stay here, but can be filtered against  
+Team in-progress bar is also a grid in a section above the backlog              
+Team members are the columns                                                    
+Rows are the statuses                                                           
+Both the backlog and team session can be minimized-expanded                     
+The sidebar acts as navigation as well as a slot for quick-view of tasks        
+Create new task pops up in a modal                                              
+Risk for closing/losing progress                                                
+                                                                                
+                                                                                
+The tech stack will be as follows:                                              
+                                                                                
+Next.js full-stack (no separate API)                                            
+Prisma + Postgres                                                               
+                                                                                
+Consider the following high level technical features. These are not "MVP" but   
+are nice-to-haves:                                                              
+Client polling for near-real time updates                                       
+Adding gmail SSO-only for auth                                                  
+MCP server for agent integration                                                
+                                                                                
+The following is completely out of scope:                                       
+Notifications                                                                   
+Integrating server-sent events or websockets                                    
+Role-based authentication                                                       
+
+⏺ Skill(grilling)
+  ⎿  Loaded skill
+
+⏺ Skill(domain-modeling)
+  ⎿  Loaded skill
+
+  Listed 1 directory (ctrl+o to expand)
+
+⏺ Here's how I read the brief before the first question. The task fields
+  (assignee, priority, points, type, status) and the two Team Home grids cover
+  the first two business values, operational efficiency and process 
+  standardization, pretty well. Nothing in the feature list covers the other
+  two, organizational visibility and data-informed decision-making. No screen
+  shows progress, velocity or bottlenecks to leadership. That's half of the
+  pitch with nothing behind it, so it's the biggest gap.
+
+  One note: your working directory is your home folder. I'll wait to write
+  GLOSSARY.md or any ADRs until we've picked a project folder. Tell me the name
+  whenever it suits you.
+
+  ---
+
+  ❓ Q1 - Does the MVP need a leadership visibility surface?
+
+  An investor will hear "real-time insight into velocity and delivery metrics"
+  and want to see it. You have three options:
+
+  - (a) No insights at all. Pitch it as roadmap. This is the cheapest option,
+    but half the value story goes undemonstrated.
+  - (b) A thin "Team Insights" view. It would show a handful of metrics computed
+    from task data, for example:
+    - points completed per week (velocity)
+    - how many tasks sit in each status right now (where work is piling up)
+    - average time from In Progress to Done (cycle time)
+  - (c) A full dashboard across teams, with charts, date ranges and drill-down.
+    This is too much for 3 days.
+
+  Whatever you pick for the screen, there's a data decision that's hard to undo.
+  Velocity and cycle time can only be calculated if the app has been recording 
+  every status change with a timestamp from the very first build. You can't add
+  that history later. Seed data could fake it for a demo, but real use would
+  start with no history.
+
+  This also affects Sprints, which are on your "below the line" list. If
+  velocity is measured per calendar week, Sprints aren't needed for the metrics
+  story and can stay cut.
+
+  ➡️ My recommendation: yes, option (b). Record status changes in the data model
+  from day one; it costs very little. Build the Insights view as a thin,
+  lower-priority piece after the core Team Home works, measuring velocity per
+  week so Sprints can stay out of scope. If time runs short, cut the view itself
+  but keep the recorded history.
+
+✻ Cooked for 29s · done 4:27 PM
+
+❯ Yes, a team insights analytics screen is MVP, however this should be last in  
+  priority. Those are great example suggestions, consider visibility on         
+  bottlenecks. Create this feature chunk, as we will dive deep into this at     
+  development time.                                                             
+
+⏺ Got it. Here's the first chunk:
+
+  Chunk: Team Insights (MVP, built last)
+  - What it's for: organizational visibility and data-informed decision-making.
+  - Starting metrics: velocity (points completed per week), how many tasks are
+    in each status, and cycle time (how long tasks take from In Progress to
+    Done).
+  - Bottleneck visibility: this gets the most weight. Show where work piles up
+    or stalls: time spent in each status, tasks that have sat too long, and load
+    per assignee. We'll design the details at development time.
+  - Affects the core data model: every status change gets recorded with a
+    timestamp from the first build, so the metrics have history to work from.
+  - Sprints aren't needed for this chunk, because velocity is measured per
+    calendar week.
+
+  I'm keeping a running list of chunks here and will write it to a file once we
+  have a project folder.
+
+  ---
+
+  ❓ Q2 - Where does the project live?
+
+  Your working directory is your home folder (/Users/teagenkiel). I don't want
+  to put GLOSSARY.md, the chunk list or ADRs (short records of key decisions)
+  there. I'll create the folder when I write the first file. No code, only those
+  documents.
+
+  ➡️ My recommendation: /Users/teagenkiel/projects/tracker/, as a placeholder
+  name until you pick a real product name. Docs would go in GLOSSARY.md,
+  docs/scope.md (the chunk list and priority order) and docs/adr/.
+
+✻ Cogitated for 13s · done 4:29 PM
+
+❯ "/workspace/gc-linear-lite/" and the git repository should live within my     
+  personal account, teagenkiel.                                                 
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+⏺ I've saved your choice. /workspace/... doesn't exist at the filesystem root,
+  so I'm reading it as ~/workspace/gc-linear-lite/. That folder already exists
+  with git initialized and no commits. I wrote two files there:
+  - docs/scope.md: the chunk list in priority order, with Team Insights in it,
+    plus your out-of-scope and nice-to-have lists.
+  - GLOSSARY.md: definitions for Team Insights, Velocity, Cycle Time and
+    Bottleneck.
+
+  I haven't created the GitHub repo yet. When you want it, I can create
+  teagenkiel/gc-linear-lite as a private repo and push.
+
+  ---
+
+  ❓ Q3 - Who is the "current user" if login isn't in the MVP?
+
+  Google sign-in is on the nice-to-have list, but several MVP features assume
+  the app knows who you are:
+  - saved views belong to a person
+  - you can join a team
+  - you can filter to tasks assigned to you
+  - recorded status changes in Insights need to say who made them
+
+  The options:
+
+  - (a) A "sign in as" user picker, with seeded users and no password, stored in
+    a cookie. It's quick, makes demos easy (switch between people live), and
+    Google sign-in can be added later behind the same "who's the current user"
+    function.
+  - (b) Google sign-in from day one. It's real, but it eats setup time, and
+    reviewers need Google accounts to try it.
+  - (c) A single hardcoded user. This is the fastest, but it breaks the team and
+    assignee story: everyone is the same person.
+
+  ➡️ My recommendation: (a). Users are picked from seed data. All code gets the
+  current user through one function, so Google sign-in later only replaces
+  what's inside that function. That keeps the nice-to-have a small, isolated
+  add-on.
+
+✻ Baked for 33s · done 4:31 PM
+
+❯ a sounds good                                                                 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I added that to the cross-cutting decisions in docs/scope.md.
+
+  ---
+
+  ❓ Q4 - Is the status workflow one fixed set, or can each team configure its 
+  own?
+
+  This touches process standardization (one of your four values), the Team Home
+  grids (statuses are the rows in the team in-progress section) and Insights
+  (time spent in each status needs stable categories to compare).
+
+  - (a) One fixed set for the whole app: Open → In Progress → In Review → Done.
+    Every team follows the same conventions, and it's the simplest option to
+    build, filter and measure.
+  - (b) Statuses configurable per team. This is more like Linear and more
+    flexible, but it adds a settings screen, makes filters per-team, and makes
+    cross-team Insights harder to compare.
+
+  There's a related question about Archived. I'd treat it as a separate flag
+  rather than a fifth status. Archived means "hidden from view", not a stage of
+  work. If it were a status, a task archived from Done would lose its Done
+  state, and Insights would get skewed.
+
+  ➡️ My recommendation: (a). Use the four fixed statuses, with Archived as a
+  separate flag that can be applied to a task in any status. Pitch the fixed set
+  as "standardized workflow" rather than a limitation, and list configurable
+  statuses as roadmap.
+
+✻ Cooked for 18s · done 4:32 PM
+
+❯ One fixed set. Configuarble process is out of scope for now. Make sure to     
+  record the things we have defined as out of scope.                            
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I wrote docs/scope.md with the full out-of-scope list as it stands now:
+  - Notifications
+  - SSE/websockets
+  - Role-based authorization
+  - Join/leave/invite workspace
+  - Configurable status workflows
+
+  The fixed status set is recorded under cross-cutting decisions. I also
+  recorded Archived as a separate flag rather than a fifth status, which was
+  part of my recommendation. Tell me if you'd rather make it a status.
+  GLOSSARY.md now defines Status and Archived.
+
+  ---
+
+  ❓ Q5 - What happens to the items below your line: Sprints, Comments and 
+  Epics?
+
+  There's a gap here. The pitch is "track the tasks needed to complete a
+  project", but nothing in the model is a project. Tasks belong to a team and
+  nothing else. Epics are the natural fit for that missing piece: leadership
+  asks "how close is the checkout redesign to done?", not "how many tasks does
+  Team A have?".
+
+  - Sprints: out. Velocity is weekly, so the metrics story doesn't need them,
+    and sprint planning, rollover and closing are a whole feature in their own
+    right.
+  - Epics: in, as a light grouping. Each task optionally belongs to one Epic,
+    and an Epic shows its progress (% of points Done). The Epic would be a
+    filter dimension and could appear in Insights. It's cheap to build and
+    directly supports the "project progress" visibility in your business values.
+  - Comments: a stretch goal. They help with coordination, but they're the least
+    visible in a pitch, and plain description editing covers the demo.
+
+  ➡️ My recommendation: yes to all three of those. Sprints out of scope, Epics
+  in the MVP as a light grouping (and the app's answer to "project"), Comments a
+  stretch goal.
+
+✻ Churned for 20s · done 4:33 PM
+
+❯ Let's file Epics and comments under a "nice to have" (stretch goal) and       
+  sprints as out of scope.                                                      
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Recorded in docs/scope.md: Sprints are out of scope, and Epics and Comments
+  are now nice-to-haves. One consequence to keep in mind: without Epics, the MVP
+  organizes work by team, not by project. The pitch should then lean on team
+  delivery ("how is each team doing?") rather than project progress, until Epics
+  land.
+
+  ---
+
+  ❓ Q6 - How will reviewers see and run the app?
+
+  This affects the database setup, seed data, the "sign in as" picker and what
+  you can link in your submission.
+
+  - (a) Deployed. Host the app on Vercel with a hosted Postgres database (Neon
+    or Supabase), plus a seed script that loads a realistic demo workspace with
+    teams, users and a few weeks of status history so Insights has something to
+    show. Reviewers just click a link. The repo also runs locally.
+  - (b) Local only. Reviewers clone the repo, run docker compose up (which
+    starts Postgres) and then run the seed script. There are no hosting accounts
+    to manage, but reviewers have to do the setup, and some won't bother.
+  - (c) Both, with deployment as a stretch goal. Build for local first and
+    deploy on day 3 if time allows.
+
+  ➡️ My recommendation: (a), deployed, set up on day 1. Deploy a bare app on the
+  first day so hosting problems don't land at the deadline. Also keep a docker 
+  compose file so the project runs locally. Seed data is part of the MVP, not an
+  afterthought: Insights and the Team Home grids look empty without it.
+
+✻ Baked for 20s · done 4:35 PM
+
+❯ c is the answer, I may end up deploying this.                                 
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Recorded: the app runs locally first with docker compose and a seed script,
+  and deployment is a stretch goal. I made the seed script part of the MVP,
+  since the user picker needs seeded users and Insights needs history.
+
+  To keep a later deployment cheap, I'm assuming no local-filesystem
+  dependencies, all config read from environment variables, and profile pictures
+  shown as seeded image URLs or initials rather than uploads. Image uploads
+  would need file storage, which is a scope item of its own.
+
+  ---
+
+  ❓ Q7 - How does the client read and change data?
+
+  This choice affects three things:
+  - optimistic UI, which is required (the screen updates before the server
+    confirms)
+  - polling, a nice-to-have (re-fetching data every few seconds to pick up other
+    people's changes)
+  - the MCP server, a nice-to-have, which needs to call the same logic as the UI
+  - (a) Server Actions with React's useOptimistic. This is the most
+    "Next-native" option and needs the least code to start. But polling has to
+    be built by hand, optimistic updates are handled separately in each
+    component, and MCP tools can't call Server Actions.
+  - (b) Route handlers (endpoints inside the Next app, still not a separate API)
+    with TanStack Query on the client. TanStack Query keeps one shared cache on
+    the client. It gives you optimistic updates with automatic rollback on
+    failure, and polling is a single refetchInterval setting. Because the cache
+    is shared, the hover sidebar, the selection state and the grids all stay
+    consistent. The trade-off is a bit more upfront code.
+
+  With either option, all business rules live in a plain TypeScript service 
+  layer: functions that take the current user plus the input and use Prisma.
+  That's where rules like "a status change also writes the history record" go.
+  Endpoints, Server Actions and future MCP tools all become thin wrappers around
+  that layer.
+
+  ➡️ My recommendation: (b), on top of the service layer. It fits the required
+  optimistic UI, makes polling nearly free, and makes the MCP server a thin
+  add-on. It's also worth an ADR, because a reviewer may well ask "why not
+  Server Actions?" and the answer is a real trade-off.
+✻ Sautéed for 22s · done 4:36 PM
+
+❯ Yes, I do want to be clear that we will design the backend into two layers    
+  "service" and "repository" to encapsulate business logic and data-fetching    
+  functionality. That decision is concrete and independent of this decision.    
+                                                                                
+  Can you embellish and lay out the decision points between using useOptimistic 
+  and using route handlers? I'm biased toward using server actions, and my      
+  thought process behind the polling was to have one larger "get tasks" using   
+  SWR/tanstack query call that will update.                                     
+                                                                                
+  I want to define a separation between the functions of optimistic updates and 
+  polling. Optimistic updates are for immediate updates of the actions the      
+  user has taken, and the point of polling is to refresh the updates from other 
+  users to minimize conflicting actions.                                        
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Recorded in docs/scope.md: the two-layer backend (service + repository) and
+  your split between optimistic updates and polling. Both are settled,
+  independent decisions.
+
+  Here's the breakdown you asked for. The service layer changes the comparison,
+  so I'll start there.
+
+  The decision is really three smaller decisions
+
+  1. How the client sends changes to the server: Server Actions or route
+     handlers.
+  2. How the client reads data for polling: a GET endpoint, Server Actions, or
+     refreshing the server-rendered page with router.refresh().
+  3. Where optimistic state lives: useOptimistic inside components, or the
+     TanStack Query cache.
+
+  Your polling design (one big "get tasks" query in SWR or TanStack Query)
+  already settles #2 and pulls #3 toward a client cache. #1 stays genuinely
+  open.
+
+  Points that apply whichever way you go
+
+  - MCP doesn't decide this anymore. With the service layer, MCP tools call
+    services directly. I'm dropping it as a factor.
+  - Polling should use a GET route handler, not a Server Action. Next.js runs
+    Server Actions one at a time per client, and they're always uncached POST
+    requests. If a 5-second poll is a Server Action, it waits in line behind
+    (and holds up) the user's edits. So even if you're all-in on Server Actions,
+    you'll want one read endpoint, something like GET /api/teams/:id/tasks.
+  - Your two concerns meet at one point: when the user's change finishes saving.
+    Optimistic state and polled data describe the same tasks, so they meet when
+    a change completes. Two races have to be handled however you build it:
+    - Flicker back to the old value: useOptimistic drops its temporary value as
+      soon as the action finishes. If the polled cache hasn't been updated with
+      the new task by then, the old value shows briefly before the next poll
+      fixes it.
+    - A stale poll overwriting the change: a poll that started before the save
+      finished can land after it and put the old value back.
+
+  Comparing the approaches
+
+  Sending changes
+  A. Server Actions + useOptimistic (poll with TanStack Query): Server Actions
+  B. Route handlers + TanStack mutations: fetch to POST/PATCH route handlers
+  C. Server Actions called through TanStack mutations: Server Actions, used as
+    the mutation's request function
+  ────────────────────────────────────────
+  Where optimistic state lives
+  A. Server Actions + useOptimistic (poll with TanStack Query): Component
+    state, lifted to a shared parent
+  B. Route handlers + TanStack mutations: Query cache
+  C. Server Actions called through TanStack mutations: Query cache
+  ────────────────────────────────────────
+  Same task in the grid, sidebar and in-progress section
+  A. Server Actions + useOptimistic (poll with TanStack Query): You need a
+    shared parent component and you write the reducer that combines optimistic
+    and real data
+  B. Route handlers + TanStack mutations: Free: one cache
+  C. Server Actions called through TanStack mutations: Free: one cache
+  ────────────────────────────────────────
+  Flicker-back race
+  A. Server Actions + useOptimistic (poll with TanStack Query): Manual: write
+    the action's returned task into the query cache before the temporary value
+    drops
+  B. Route handlers + TanStack mutations: Handled with setQueryData on success
+  C. Server Actions called through TanStack mutations: Same as B
+  ────────────────────────────────────────
+  Stale-poll race
+  A. Server Actions + useOptimistic (poll with TanStack Query): Manual: cancel
+    in-flight polls yourself
+  B. Route handlers + TanStack mutations: cancelQueries before the change is
+    applied
+  C. Server Actions called through TanStack mutations: Same as B
+  ────────────────────────────────────────
+  Undo on failure
+  A. Server Actions + useOptimistic (poll with TanStack Query): Free: the
+    temporary value drops and the old data shows
+  B. Route handlers + TanStack mutations: Manual but simple: restore the
+    snapshot taken before the change
+  C. Server Actions called through TanStack mutations: Same as B
+  ────────────────────────────────────────
+  Bulk edits on selected tasks
+  A. Server Actions + useOptimistic (poll with TanStack Query): Awkward: every
+    component has to combine optimistic and real data the same way
+  B. Route handlers + TanStack mutations: Natural
+  C. Server Actions called through TanStack mutations: Natural
+  ────────────────────────────────────────
+  Boilerplate
+  A. Server Actions + useOptimistic (poll with TanStack Query): Least for each
+    component, but most for keeping things in sync
+  B. Route handlers + TanStack mutations: An endpoint, validation and a fetch
+    wrapper for every change
+  C. Server Actions called through TanStack mutations: No endpoints for
+    changes, and types flow end-to-end
+  ────────────────────────────────────────
+  Fits Next.js conventions
+  A. Server Actions + useOptimistic (poll with TanStack Query): Most
+  B. Route handlers + TanStack mutations: Least
+  C. Server Actions called through TanStack mutations: High
+  ────────────────────────────────────────
+  Endpoints you maintain
+  A. Server Actions + useOptimistic (poll with TanStack Query): 1 (the poll)
+  B. Route handlers + TanStack mutations: 1 for every change, plus the poll
+  C. Server Actions called through TanStack mutations: 1 (the poll)
+
+  The trade-off in one line: useOptimistic fits well when one component owns one
+  piece of data. The Team Home is the opposite: the same tasks appear in three
+  places at once, polling refreshes them all, and keyboard shortcuts fire
+  changes quickly. So with Option A you end up writing your own small cache next
+  to the TanStack one you already have for polling. Option C keeps your Server
+  Actions and leaves keeping data in sync to the library that already holds the
+  polled data.
+
+  ---
+
+  ❓ Q8 - Should data changes be Server Actions called through TanStack Query 
+  mutations (Option C)?
+
+  What that means in practice:
+  - Changes are Server Actions that call the service layer.
+  - One GET route handler feeds the polled "get tasks" query.
+  - Optimistic updates are applied to the TanStack cache when a change starts
+    and undone if it fails.
+  - When a change succeeds, the saved task from the server replaces the
+    optimistic version.
+  - useOptimistic isn't used.
+
+  ➡️ My recommendation: yes, Option C. It respects your preference for Server
+  Actions, keeps your optimistic/polling split clean (each concern has one
+  owner), and handles both races without custom code. I'd record this in an ADR,
+  because "why Server Actions and a route handler and TanStack?" will puzzle a
+  reviewer without the explanation above.
+
+✻ Worked for 39s · done 4:53 PM
+
+❯ Yes let's go with option C, this seems like the best approach as it doesn't   
+  make sense to create my own cache through useOptimistic. Seems like that      
+  could get ugly fast. I also like how it fits with next's conventions. Let's   
+  definitely record this in an ADR.                                             
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+⏺ I wrote the ADR at docs/adr/0001-server-actions-through-tanstack-mutations.md.
+  It records:
+  - the decision and the reason for it (one cache shared by optimistic updates
+    and polling)
+  - why each rejected option lost
+  - three notes for future readers: polling uses a GET endpoint because Server
+    Actions run one at a time; useOptimistic is deliberately not used; and
+    optimistic updates and polling meet only when a change finishes saving
+
+  docs/scope.md links to it from the cross-cutting decisions.
+
+  ---
+
+  ❓ Q9 - Does the MVP support more than one workspace?
+
+  Your screen list starts with "Select Workspace", but joining, leaving and
+  inviting to workspaces are out of scope. So workspaces can only come from seed
+  data. A second workspace would mean:
+  - a selection screen
+  - every query and URL scoped by workspace
+  - a switcher
+  - seed data for a second organization
+
+  That adds plumbing without strengthening the pitch. An investor learns nothing
+  new from switching between two fake companies.
+
+  - (a) Multiple workspaces with a selection screen, as brainstormed.
+  - (b) One seeded workspace, modeled properly. Workspace exists in the data
+    model and everything is scoped by it, so it's ready to grow. The UI has no
+    selection screen and opens straight into the workspace's teams. The
+    selection screen goes to nice-to-haves.
+
+  ➡️ My recommendation: (b). You keep the "built to scale" story (workspace
+  scoping is in the data model and the URLs, something like
+  /w/[workspace]/team/[team]) and skip a screen with no value in the demo. It
+  also simplifies the "sign in as" picker: everyone in it belongs to the one
+  workspace.
+
+✻ Sautéed for 27s · done 5:03 PM
+
+❯ Yes let's go with b. Selecting/adding new workspaces isn't critical to        
+  displaying the business value. I was actually thinking we could save the      
+  workspaces feature to later in the development process anyway - does it hurt  
+  growth to consider this later?                                                
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ That isn't a problem, as long as you separate the workspace UI from the
+  workspace data model.
+
+  - Building the UI later costs nothing. A selection screen, a switcher and
+    multi-workspace seed data can be added at any point without touching
+    existing code. That's why it's now a nice-to-have.
+  - Adding the data model later is what hurts growth. If Workspace isn't in the
+    schema from day one, adding it means:
+    - a migration that changes Team and user membership
+    - rewriting every repository query to filter by workspace
+    - reworking uniqueness rules (team keys like ENG should be unique per
+      workspace, not globally)
+    - changing every URL
+
+    Done now, it costs one table, one foreign key on Team (tasks get their
+    workspace through their team), and a workspace slug in the URL.
+
+  So: model it now and build the UI later. That's what I recorded in
+  docs/scope.md. I also added Workspace and Team to GLOSSARY.md.
+
+  ---
+
+  ❓ Q10 - Is this the right set of chunks and priority order for the MVP?
+
+  Here's my proposal, based on everything settled so far:
+
+  #: 1
+  Chunk: Foundation
+  What's in it: Project setup, Postgres via docker compose, the schema
+    (Workspace, Team, User, membership, Task, recorded status changes),
+    service and repository skeleton, seed script, the "sign in as" picker, and
+    the app shell: sidebar team navigation plus join/view team
+  Business value: Everything else depends on it
+  ────────────────────────────────────────
+  #: 2
+  Chunk: Task core
+  What's in it: Create (modal with protection against losing a draft), edit,
+    status changes (which record history), archive, all following the ADR-0001
+    data flow
+  Business value: Operational efficiency
+  ────────────────────────────────────────
+  #: 3
+  Chunk: Team Home
+  What's in it: Backlog grid (priority × points, colored red→blue), team
+    in-progress grid (members × statuses), collapse/expand sections, hover
+    quick-view in the sidebar, selecting tasks to edit, list view toggle
+  Business value: Efficiency, standardization. This is the demo centerpiece
+  ────────────────────────────────────────
+  #: 4
+  Chunk: Filters & saved views
+  What's in it: One filter model shared by grid and list views, filter state
+    kept in the URL, views saved per user
+  Business value: Required feature; teams standardize how they look at work
+  ────────────────────────────────────────
+  #: 5
+  Chunk: Keyboard-first
+  What's in it: Shortcuts for navigating, selecting, creating, changing status
+    and assigning, plus a shortcut help overlay
+  Business value: Required feature; operational efficiency
+  ────────────────────────────────────────
+  #: 6
+  Chunk: Team Insights
+  What's in it: Velocity, status distribution, cycle time, bottlenecks
+  Business value: Visibility, data-informed decisions
+
+  Stretch goals, in order: polling (cheap now because of ADR-0001), Epics,
+  Comments, Google sign-in, MCP server, hosted deployment, workspace selection.
+
+  Two points about the order:
+  - Keyboard-first is a chunk and a constraint. A central place to register
+    shortcuts goes in Foundation, so chunks 2–4 build with the keyboard in mind
+    from the start. Retrofitting keyboard support at the end usually goes badly.
+  - Rough 3-day timeline: Day 1 is chunks 1–2. Day 2 is chunk 3, the biggest,
+    plus chunk 4. Day 3 is chunks 5–6, the README, and polish.
+
+  ➡️ My recommendation: yes. Approve these six chunks in this order. I'd also
+  suggest a command palette (⌘K) as a stretch goal under keyboard-first, not
+  part of the MVP.
+
+✻ Cogitated for 31s · done 5:07 PM
+
+❯ Yes this is looking great.                                                    
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I wrote the approved chunks to docs/scope.md in priority order. Each one lists
+  what's in it and which business value it serves, along with the
+  keyboard-first constraint, the rough 3-day schedule and the ranked stretch
+  list (polling first, ⌘K last).
+
+  Two cross-cutting technical questions are left before this session is done: UI
+  tooling and testing.
+
+  ---
+
+  ❓ Q11 - Which UI tooling should the project use?
+
+  In 3 days, styling is where time disappears unnoticed. The interface is dense
+  and keyboard-driven: grids, a modal, dropdown menus, a sidebar, a shortcut
+  overlay. Keyboard-first also means focus handling and arrow-key navigation
+  inside menus have to be right.
+
+  - (a) Tailwind + shadcn/ui (copy-in components built on Radix primitives).
+    Dialogs, dropdown menus, comboboxes and tooltips come with keyboard support
+    and accessibility already handled. You own the code, so the grids can be
+    fully custom. Charts for Insights can use the shadcn chart components, which
+    are built on Recharts.
+  - (b) Tailwind only, all custom. Total control, but you'd rebuild focus
+    trapping, menu keyboard navigation and so on, which is exactly where
+    keyboard-first gets hard.
+  - (c) A full component library (MUI, Mantine). Fast to start, but it looks
+    like an admin template and is harder to make feel like Linear.
+
+  ➡️ My recommendation: (a). Radix handles the keyboard and accessibility work
+  you'd otherwise build by hand. You put your design time into the backlog and
+  in-progress grids, which are the actual differentiator.
+
+✻ Baked for 25s · done 5:16 PM
+
+❯ Take a look in this directory. I've created a DESIGN.md which I want to use   
+  for the look and feel of the application. This was derived from GC AI's real  
+  platform; I want to mirror their look and feel to give it a consistent vibe.  
+  Let's use tailwind along with this design file to build our own components    
+  and guide our UI choices. Are we able to customize shadcn components with     
+  these specs?                                                                  
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+⏺ Yes, shadcn works well with DESIGN.md. shadcn isn't installed as a dependency:
+  it copies component source into your repo, so you own the code and can change
+  anything. Customization works at two levels.
+
+  1. Theme tokens (covers about 80% of it). shadcn components read semantic CSS
+  variables, which Tailwind v4 picks up through @theme. Your tokens map onto
+  them almost one-to-one:
+
+  ┌──────────────────────────────┬──────────────────────────────────────────┐
+  │       shadcn variable        │             DESIGN.md token              │
+  ├──────────────────────────────┼──────────────────────────────────────────┤
+  │ --background                 │ canvas #F5F4F1                           │
+  ├──────────────────────────────┼──────────────────────────────────────────┤
+  │ --card, --popover            │ surface #FFFFFF                          │
+  ├──────────────────────────────┼──────────────────────────────────────────┤
+  │ --foreground                 │ on-surface #0F0F0F                       │
+  ├──────────────────────────────┼──────────────────────────────────────────┤
+  │ --primary /                  │ primary #173C51 / on-primary             │
+  │ --primary-foreground         │                                          │
+  ├──────────────────────────────┼──────────────────────────────────────────┤
+  │ --muted / --muted-foreground │ surface-muted / text-secondary           │
+  ├──────────────────────────────┼──────────────────────────────────────────┤
+  │ --accent /                   │ accent-soft / accent-ink (current nav    │
+  │ --accent-foreground          │ item, selection)                         │
+  ├──────────────────────────────┼──────────────────────────────────────────┤
+  │ --border / --input           │ border / border-control                  │
+  ├──────────────────────────────┼──────────────────────────────────────────┤
+  │ --ring                       │ focus #246A8D                            │
+  ├──────────────────────────────┼──────────────────────────────────────────┤
+  │ --destructive                │ error-ink                                │
+  ├──────────────────────────────┼──────────────────────────────────────────┤
+  │ --radius                     │ set explicitly to your 4 / 6 / 12 / 16px │
+  │                              │  scale                                   │
+  └──────────────────────────────┴──────────────────────────────────────────┘
+
+  The remaining tokens (success, warning and error surfaces, primary hover and
+  pressed, the typography scale, motion timings, the two shadows, the modal
+  scrim) become extra @theme tokens. You'd get Tailwind classes like
+  bg-success-surface, text-label-sm and shadow-overlay.
+
+  2. Component edits (the other 20%). Some details only change in the component
+  code:
+  - the 2px focus outline with a 2px offset
+  - primary button hover and pressed shades
+  - 1px control borders on secondary buttons
+  - dialog and menu enter/exit timing
+
+  Sizes already line up: shadcn's default button is 36px tall and its input can
+  be set to 40px, matching your spec.
+
+  You'd keep Radix's keyboard and accessibility behavior (focus trapping, Escape
+  to close, arrow keys in menus, restoring focus to the trigger). DESIGN.md
+  actually requires all of that in its Menus and Dialogs section. Building it
+  yourself is where keyboard-first takes the most time.
+
+  Some things are missing because DESIGN.md describes a document-first legal
+  workspace, not a task tracker. They're design gaps we'll need to resolve, but
+  they don't block this question:
+  - Priority spectrum: there are no tokens for red→blue priority colors. We'd
+    need to define new ones that fit the muted palette, and your own rules
+    require each color to come with a label.
+  - Layout: DESIGN.md uses a top bar with a 288px column on the right and a
+    1120px max content width. Your brainstorm has a left sidebar for navigation
+    and quick-view, plus wide, dense grids.
+  - Branding: DESIGN.md itself says to give the app its own name, wordmark,
+    icons and copy. So it borrows GC AI's look and feel without copying their
+    branding.
+
+  ---
+
+  ❓ Q12 - By "build our own components", do you mean shadcn components restyled
+  with DESIGN.md tokens?
+
+  - (a) shadcn components as the base for the standard pieces: dialog, dropdown
+    menu, combobox, tooltip, button, input. They'd be restyled through the token
+    mapping above plus component edits, and they'd live in the repo as your own
+    code. The grids, task cards, quick-view sidebar and Insights views are
+    fully custom, built with Tailwind and the same tokens.
+  - (b) Everything from scratch with Tailwind. No shadcn or Radix. You'd build
+    focus trapping, menu keyboard navigation and so on yourself.
+
+  ➡️ My recommendation: (a). The standard pieces are where accessibility and
+  keyboard behavior are hardest to get right and least distinctive. The custom
+  work goes where the product is different. I'd also make DESIGN.md the single
+  source of truth for tokens: globals.css comes from it, and new tokens like the
+  priority spectrum get added to DESIGN.md first.
+
+✻ Cooked for 31s · done 5:21 PM
+
+❯ Yes let's use A. Please add a step in the foundations stage to review the     
+  design process; I want to make the design.md apply to this project, add it to 
+  agents.md, and instruct that components should only be created/pulled in as   
+  they are first needed.                                                        
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I made three changes:
+  - docs/scope.md: added the UI tooling decision. Foundation now starts with a
+    design review step that adapts DESIGN.md to this project, covering the
+    priority spectrum, sidebar vs. top-bar layout, grid width, task-tracker copy
+    and the app's own name. After that, the Tailwind tokens are generated from
+    the updated file.
+  - AGENTS.md: created it. It says DESIGN.md is the source of truth for look and
+    feel, new tokens go into DESIGN.md first, and components are created or 
+    pulled in only when a feature first needs them (no bulk installs, no
+    speculative components). It also points to the scope doc, the glossary and
+    the ADRs.
+  - CLAUDE.md: created it. Claude Code reads CLAUDE.md, not AGENTS.md, so this
+    file is one line, @AGENTS.md, which pulls AGENTS.md in. Delete it if you
+    only use other agents.
+
+  ---
+
+  ❓ Q13 - What's the testing strategy?
+
+  Reviewers will look at tests, but in 3 days broad coverage competes with
+  features. The two-layer backend gives you a natural place to focus.
+
+  - (a) Service-layer tests only. Vitest runs against a real test Postgres in
+    Docker. They cover the rules that matter: a status change records its
+    history, archiving keeps the status, saved views and filters return the
+    right tasks, and the Insights calculations are correct. This is cheap,
+    high-signal, and shows reviewers the layering pays off.
+  - (b) (a) plus one or two Playwright end-to-end smoke tests covering creating
+    a task, changing its status by keyboard, and seeing it move on Team Home.
+    That last test exercises the optimistic update and is a strong demo of
+    "keyboard-first actually works".
+  - (c) Broad coverage: unit, component and end-to-end tests. That's unrealistic
+    for 3 days.
+
+  ➡️ My recommendation: (a) as MVP, written with each chunk rather than at the 
+  end, with (b)'s smoke tests as a stretch goal. Insights calculations get extra
+  test weight, because wrong metrics are the most damaging bug in a pitch about
+  data-informed decisions.
+
+✻ Cogitated for 27s · done 5:25 PM
+
+❯ My main worry for tests is regression as new features are introduced. I don't 
+  want to implement tests initially, as code will be changing quickly and we    
+  may pivot early. I want to implement a testing suite at a certain point in    
+  the process where testing is effective at detecting regressions and also not  
+  getting in the way of quick development. I identify this point as when the UI 
+  and main functionality is established, after the team home is completed. I    
+  want to go with answer b, service-layer tests and a few playwright tests      
+  executed in CI/CD pipeline.                                                   
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I added Regression test suite & CI as chunk 4, right after Team Home, and
+  renumbered the rest. It contains Vitest service-layer tests against a real
+  test Postgres plus a few Playwright smoke tests, both running in GitHub
+  Actions. The scope doc also says every chunk after it ships with tests, so
+  Filters, Keyboard-first and Insights get tests as they're written.
+
+  One risk to watch: Day 2 is now Team Home + test suite + Filters, and Team
+  Home is the biggest chunk. If Day 2 slips, the easiest relief is to move the
+  Playwright tests to Day 3 and keep the service-layer tests where they are.
+
+  Where we are
+
+  I think the high-level questions are all answered. These are the documents in
+  ~/workspace/gc-linear-lite/:
+
+  - docs/scope.md has the main content:
+    - the four business values
+    - 9 cross-cutting decisions: identity, statuses, backend layers, the
+      optimistic/polling split, client data flow, single workspace, UI tooling,
+      running locally, and the testing milestone
+    - 7 MVP chunks in priority order:
+      i. Foundation (starting with the design review)
+      ii. Task core
+      iii. Team Home
+      iv. Test suite & CI
+      v. Filters & saved views
+      vi. Keyboard-first
+      vii. Team Insights
+    - 8 ranked stretch goals
+    - the out-of-scope list
+  - GLOSSARY.md: Workspace, Team, Status, Archived, Team Insights, Velocity,
+    Cycle Time, Bottleneck.
+  - docs/adr/0001-server-actions-through-tanstack-mutations.md
+  - AGENTS.md (with CLAUDE.md pointing to it). DESIGN.md is unchanged; adapting
+    it happens in Foundation.
+
+  Some questions are deliberately left for each chunk's own session:
+  - the priority levels and points scale (the backlog grid's axes)
+  - whether Done tasks show in the in-progress grid, and for how long
+  - filter dimensions
+  - the shortcut map
+  - the Insights metrics and bottleneck rules
+
+  If anything here doesn't match what you have in mind, tell me and I'll correct
+  it.
+
+  The local repo has no commits yet, and nothing has been pushed anywhere. I'd
+  leave out conversation-2026-12-18-150804.txt, which is a stray copy of a
+  /clear screen.
+
+  Should I commit these documents locally, create a private GitHub repo
+  teagenkiel/gc-linear-lite on your personal account, and push to it?
+
+✻ Cogitated for 24s · done 5:29 PM
+
+❯ Yes! Create and commit please. Delete the stray conversation.txt              
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+⏺ The git add failed and listed files from your home folder, so the git repo it
+  used isn't inside the project folder. I'm checking what happened before doing
+  anything else.
+  Ran 4 shell commands (ctrl+o to expand)
+
+⏺ I created the repo, committed the planning docs and pushed. It's private at
+  https://github.com/teagenkiel/gc-linear-lite, with one commit on main
+  (ad8d27a):
+  - docs/scope.md
+  - GLOSSARY.md
+  - docs/adr/0001-server-actions-through-tanstack-mutations.md
+  - AGENTS.md and CLAUDE.md
+  - DESIGN.md
+
+  I deleted the stray conversation-…txt file.
+
+  One problem on the way, now fixed: gc-linear-lite didn't have its own git
+  repo. The "No commits yet" status I saw earlier came from a repo at
+  ~/workspace, which has no commits and a sparse checkout limited to the flow/*
+  folders. My first git add ran in that repo and staged skills-lock.json there.
+  I unstaged it; the file itself is untouched and that repo's staging area is
+  empty again. I then ran git init inside gc-linear-lite so the project is its
+  own repo, and that's what got committed and pushed.
+
+  Because gc-linear-lite is a repo nested inside the ~/workspace repo, it may
+  show up there as an untracked folder. If that's a nuisance, add
+  gc-linear-lite/ to ~/workspace/.gitignore.
+
+  The next step is the deep-dive session on chunk 1, Foundation, starting with
+  the design review of DESIGN.md. Run it from ~/workspace/gc-linear-lite.
+
+✻ Cogitated for 51s · done 5:34 PM
+
+❯ /to-spec                                                                      
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ I haven't written the spec yet, because no issue tracker is set up for this
+  project. /to-spec publishes to a tracker and applies a ready-for-agent label.
+  Neither AGENTS.md nor CLAUDE.md names a tracker, and the GitHub repo only has
+  GitHub's default labels.
+
+  To unblock it, run /setup-matt-pocock-skills. That records the tracker and its
+  labels in the repo. GitHub Issues on teagenkiel/gc-linear-lite would fit,
+  since gh is already logged in. Then run /to-spec again.
+
+  So that run can go straight to writing, here are the testing seams I'd use.
+  Please confirm they match what you expect. They follow the decision to start
+  testing after Team Home (chunk 4):
+
+  1. The service layer's public functions, as the main seam. Tests call services
+     directly with a current user and input, run against a real test Postgres,
+     and check only what comes back and what's stored. They don't touch
+     repositories or Prisma, so the repository layer can change freely
+     underneath. This covers business rules such as:
+     - a status change records its history
+     - archiving keeps the status
+     - filters and saved views return the right Tasks
+     - Insights calculations are correct
+     - all data is scoped to the Workspace
+  2. The browser (Playwright), as a thin second seam. A few smoke tests through
+     the real UI: create a Task, change its Status by keyboard, and see it move
+     on Team Home. This is the only place the ADR-0001 flow (Server Action →
+     TanStack mutation → optimistic cache → polled GET) gets checked end to end.
+
+  No other seams are planned: no component tests and no tests of repositories on
+  their own.
+
+  The spec would cover the whole MVP, chunks 1–7 from docs/scope.md, written in
+  the glossary's vocabulary and consistent with ADR-0001. Breaking it into
+  tickets per chunk would come afterwards.
+
+✻ Brewed for 18s · done 5:35 PM
+
+❯ /setup-matt-pocock-skills                                                     
+
+  Ran 1 shell command (ctrl+o to expand)
+
+⏺ Here's what's already in place:
+
+  - Repo: GitHub, teagenkiel/gc-linear-lite (private). gh repo view works from
+    this folder.
+  - Agent files: CLAUDE.md exists (one line, @AGENTS.md), and so does AGENTS.md.
+    Neither has an ## Agent skills section yet.
+  - Domain docs: one root GLOSSARY.md and docs/adr/ (ADR 0001). There are no
+    legacy CONTEXT.md files and only one bounded context, so I'll use the
+    single-context layout without asking.
+  - Not there yet: docs/agents/ and .scratch/.
+  - Triage: the triage skill is installed, so the label setup applies.
+
+  ---
+
+  Section A, issue tracker: I recommend GitHub Issues on
+  teagenkiel/gc-linear-lite, using the gh CLI. The remote is already set up, so
+  to-spec, to-tickets and triage can create and read issues there right away.
+
+  Should I use GitHub Issues as the issue tracker?
+
+✻ Cogitated for 11s · done 5:42 PM
+
+❯ Use linear, what do I need to give you?                                       
+
+⏺ Linear works. The setup records it as an "Other" tracker, but right now I have
+  no way to reach it: no Linear tools are connected in this session. You'll
+  need to give me two things.
+
+  1. Access to Linear (pick one).
+
+  - Linear's official MCP server (recommended). It signs in through your browser
+    with OAuth, so no key gets pasted anywhere. Add it with:
+  ! claude mcp add --transport http --scope user linear 
+  https://mcp.linear.app/mcp
+    Then run /mcp, choose linear and complete the sign-in. The Linear tools may
+    only show up after you restart this session. That's fine: the setup picks up
+    where it left off, because nothing has been written yet.
+  - A personal API key. Create one under Linear → Settings → Security & access →
+    Personal API keys, and expose it as the LINEAR_API_KEY environment variable
+    before starting Claude. Don't paste it into the chat. I'd then call
+    Linear's GraphQL API with curl. It works, but it's clunkier and gives you a
+    long-lived key to manage.
+
+  2. Where the issues go. That's a Linear team, plus a project if you want this
+  work grouped. Once I'm connected I can list your teams and projects, so you
+  only need to pick.
+
+  After that, I'll take the remaining sections in order:
+  - Triage labels: keep the five defaults (needs-triage, needs-info,
+    ready-for-agent, ready-for-human, wontfix), and I'll create any your Linear
+    team doesn't have.
+  - Domain docs: single-context.
+  - Draft files for you to review before I write them: the ## Agent skills block
+    and the docs/agents/*.md files.
+
+  One note on that last step: the skill's rule is to put the ## Agent skills
+  block in CLAUDE.md because it exists. Since yours is only a pointer to
+  AGENTS.md, I'd suggest putting the block in AGENTS.md so every agent sees it.
+  I'll ask you to confirm that when we get there.
+
+✻ Cogitated for 15s · done 5:43 PM
+
+❯ /to-spec create the spec as a .md file in this repo. I'll add it to linear in 
+a separate session, as I need to make the connection.                           
+
+⏺ Write(docs/specs/0001-mvp.md)
+  ⎿  Wrote 218 lines to docs/specs/0001-mvp.md
+      1 # Spec: GC Linear Lite MVP
+      2 
+      3 > Triage label: `ready-for-agent`. To be filed in Linear.
+      4 > Sources: `docs/scope.md` (chunks, priority, cross-cutting decis
+        ions), `GLOSSARY.md` (vocabulary), `docs/adr/0001-server-actions-
+        through-tanstack-mutations.md`, `DESIGN.md` (look and feel), `AGE
+        NTS.md` (agent rules).
+      5 
+      6 ## Problem Statement
+      7 
+     … +211 lines (ctrl+o to expand)
+  ⎿  Loaded CLAUDE.md
+  ⎿  Loaded AGENTS.md
+
+⏺ I wrote the spec to docs/specs/0001-mvp.md, ready for you to add to Linear. I
+  didn't publish it anywhere. A note at the top says it should get the
+  ready-for-agent label when you file it.
+
+  It follows the to-spec template:
+
+  - Problem and solution in glossary terms (Workspace, Team, Task, Status, Team
+    Insights, and so on).
+  - 67 user stories, grouped as: identity and navigation, Tasks, Team Home,
+    filters and saved views, keyboard-first, Team Insights, and running and
+    quality.
+  - Implementation decisions:
+    - the stack and the two backend layers (service and repository)
+    - the ADR-0001 data flow, including its warnings: polling is never a Server
+      Action, and useOptimistic is deliberately not used
+    - the "sign in as" user picker
+    - the shape of the data model, including the append-only record of Status
+      changes
+    - UI and design rules
+    - running the app locally
+    - the order of the 7 chunks
+  - Testing decisions: the two test seams I proposed last time, the "start
+    testing after Team Home" milestone, and CI. You didn't object to the seams,
+    so I treated them as accepted. Tell me if you want them changed.
+  - Out of scope: the out-of-scope items and the ranked stretch goals.
+  - Further notes:
+    - questions left for each chunk's own session
+    - glossary gaps: Task, Saved view and Status transition still need
+      definitions
+    - the Day 2 schedule risk
+
+  Two things are still open:
+  - The spec isn't committed yet. When you want it in the repo, run git add 
+    docs/specs && git commit -m "Add MVP spec" && git push, or ask me to do it.
+  - /setup-matt-pocock-skills stopped at the issue-tracker step. After you've
+    connected Linear, run it again to finish the triage labels and the
+    docs/agents/*.md files.
+
+✻ Baked for 1m 10s · done 5:45 PM
