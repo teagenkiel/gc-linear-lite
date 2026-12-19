@@ -1,1 +1,212 @@
 @import "tailwindcss";
+
+/*
+ * Spectral Design System tokens
+ * Single source of truth: DESIGN.md
+ * Add or change tokens in DESIGN.md first, then mirror them here.
+ */
+@theme inline {
+  /* Foundation & chrome */
+  --color-primary: #173c51;
+  --color-on-primary: #ffffff;
+  --color-primary-hover: #03202f;
+  --color-primary-pressed: #041824;
+  --color-canvas: #f5f4f1;
+  --color-surface: #ffffff;
+  --color-surface-muted: #f4f4f4;
+  --color-on-surface: #0f0f0f;
+  --color-text-secondary: #484848;
+  --color-text-disabled: #636866;
+  --color-border: #e4e5e4;
+  --color-border-control: #838785;
+  --color-accent-soft: #e5f5fd;
+  --color-accent-ink: #215c78;
+  --color-focus: #246a8d;
+  --color-scrim: #06111866;
+
+  /* Feedback */
+  --color-success-surface: #e7efe5;
+  --color-success-ink: #3f6a4b;
+  --color-warning-surface: #f5eccb;
+  --color-warning-ink: #7a5a10;
+  --color-error-surface: #f5e2de;
+  --color-error-ink: #8c2f24;
+
+  /* Priority spectrum (thermal red -> blue + neutral none) */
+  --color-priority-urgent-surface: #fceae8;
+  --color-priority-urgent-ink: #9e251b;
+  --color-priority-urgent-accent: #c8372d;
+  --color-priority-high-surface: #fdf0e4;
+  --color-priority-high-ink: #95440b;
+  --color-priority-high-accent: #c65d14;
+  --color-priority-medium-surface: #e5f4f3;
+  --color-priority-medium-ink: #17605c;
+  --color-priority-medium-accent: #248580;
+  --color-priority-low-surface: #e9f0fa;
+  --color-priority-low-ink: #27508a;
+  --color-priority-low-accent: #3d6eb5;
+  --color-priority-none-surface: #f3f3f1;
+  --color-priority-none-ink: #555957;
+  --color-priority-none-accent: #7a7e7c;
+
+  /* Status workflow (non-overlapping hues) */
+  --color-status-open-surface: #efefed;
+  --color-status-open-ink: #484c4a;
+  --color-status-open-accent: #737875;
+  --color-status-in-progress-surface: #fbf0d1;
+  --color-status-in-progress-ink: #7a5508;
+  --color-status-in-progress-accent: #a87508;
+  --color-status-in-review-surface: #f2ebfa;
+  --color-status-in-review-ink: #623494;
+  --color-status-in-review-accent: #824bbf;
+  --color-status-done-surface: #e7f0e5;
+  --color-status-done-ink: #2e613d;
+  --color-status-done-accent: #3f8052;
+
+  /* shadcn/ui semantic color mappings */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Typography */
+  --font-sans:
+    var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --font-mono:
+    var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco,
+    Consolas, monospace;
+
+  --text-headline-lg: 1.5rem;
+  --text-headline-lg--line-height: 1.25;
+  --text-headline-lg--letter-spacing: -0.02em;
+  --text-headline-lg--font-weight: 600;
+
+  --text-headline-md: 1.125rem;
+  --text-headline-md--line-height: 1.4;
+  --text-headline-md--letter-spacing: -0.01em;
+  --text-headline-md--font-weight: 600;
+
+  --text-title-sm: 0.9375rem;
+  --text-title-sm--line-height: 1.45;
+  --text-title-sm--font-weight: 600;
+
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.6;
+  --text-body-lg--font-weight: 400;
+
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.45;
+  --text-body-md--font-weight: 400;
+
+  --text-label-md: 0.875rem;
+  --text-label-md--line-height: 1.45;
+  --text-label-md--font-weight: 500;
+
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 1.5;
+  --text-label-sm--font-weight: 600;
+
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.5;
+  --text-caption--font-weight: 400;
+
+  --text-mono-sm: 0.75rem;
+  --text-mono-sm--line-height: 1.4;
+  --text-mono-sm--font-weight: 500;
+
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 24px;
+  --spacing-2xl: 32px;
+  --spacing-3xl: 48px;
+  --spacing-sidebar-width: 272px;
+  --spacing-prose-max: 65ch;
+
+  /* Radii */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px #173c510f;
+  --shadow-overlay: 0 8px 24px -8px #173c5129, 0 2px 6px #173c510f;
+
+  /* Motion */
+  --duration-state-change: 150ms;
+  --duration-surface-enter: 200ms;
+  --duration-surface-exit: 150ms;
+  --ease-state-change: ease-out;
+  --ease-surface-enter: ease-out;
+  --ease-surface-exit: ease-in;
+}
+
+:root {
+  --background: var(--color-canvas);
+  --foreground: var(--color-on-surface);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-on-surface);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-on-surface);
+  --primary: var(--color-primary);
+  --primary-foreground: var(--color-on-primary);
+  --secondary: var(--color-surface);
+  --secondary-foreground: var(--color-on-surface);
+  --muted: var(--color-surface-muted);
+  --muted-foreground: var(--color-text-secondary);
+  --accent: var(--color-accent-soft);
+  --accent-foreground: var(--color-accent-ink);
+  --destructive: var(--color-error-ink);
+  --destructive-foreground: var(--color-on-primary);
+  --border: var(--color-border);
+  --input: var(--color-border-control);
+  --ring: var(--color-focus);
+  --radius: 0.375rem;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-on-surface);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
