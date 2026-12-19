@@ -1,0 +1,13 @@
+.next/
+.husky/_/
+node_modules/
+pnpm-lock.yaml
+src/server/generated/
+chat_transcripts/
+.claude/
+.antigravityignore
+docs/
+AGENTS.md
+CLAUDE.md
+DESIGN.md
+GLOSSARY.md
