@@ -1,7 +1,7 @@
 ---
 version: alpha
-name: Legal Workspace
-description: A light, document-first design system with navy actions, quiet surfaces, and compact controls.
+name: Spectral
+description: A calm, light, keyboard-first workspace design system with navy actions, quiet surfaces, a thermal red-to-blue priority spectrum, and distinct status hues.
 colors:
   primary: "#173C51"
   on-primary: "#FFFFFF"
@@ -24,6 +24,33 @@ colors:
   warning-ink: "#7A5A10"
   error-surface: "#F5E2DE"
   error-ink: "#8C2F24"
+  priority-urgent-surface: "#FCEAE8"
+  priority-urgent-ink: "#9E251B"
+  priority-urgent-accent: "#C8372D"
+  priority-high-surface: "#FDF0E4"
+  priority-high-ink: "#95440B"
+  priority-high-accent: "#C65D14"
+  priority-medium-surface: "#E5F4F3"
+  priority-medium-ink: "#17605C"
+  priority-medium-accent: "#248580"
+  priority-low-surface: "#E9F0FA"
+  priority-low-ink: "#27508A"
+  priority-low-accent: "#3D6EB5"
+  priority-none-surface: "#F3F3F1"
+  priority-none-ink: "#555957"
+  priority-none-accent: "#7A7E7C"
+  status-open-surface: "#EFEFED"
+  status-open-ink: "#484C4A"
+  status-open-accent: "#737875"
+  status-in-progress-surface: "#FBF0D1"
+  status-in-progress-ink: "#7A5508"
+  status-in-progress-accent: "#A87508"
+  status-in-review-surface: "#F2EBFA"
+  status-in-review-ink: "#623494"
+  status-in-review-accent: "#824BBF"
+  status-done-surface: "#E7F0E5"
+  status-done-ink: "#2E613D"
+  status-done-accent: "#3F8052"
 typography:
   headline-lg:
     fontFamily: Inter
@@ -39,9 +66,9 @@ typography:
     letterSpacing: -0.01em
   title-sm:
     fontFamily: Inter
-    fontSize: 1rem
+    fontSize: 0.9375rem
     fontWeight: 600
-    lineHeight: 1.5
+    lineHeight: 1.45
   body-lg:
     fontFamily: Inter
     fontSize: 1rem
@@ -67,6 +94,11 @@ typography:
     fontSize: 0.75rem
     fontWeight: 400
     lineHeight: 1.5
+  mono-sm:
+    fontFamily: JetBrains Mono
+    fontSize: 0.75rem
+    fontWeight: 500
+    lineHeight: 1.4
 spacing:
   xs: 4px
   sm: 8px
@@ -75,14 +107,12 @@ spacing:
   xl: 24px
   2xl: 32px
   3xl: 48px
-  header-height: 56px
-  content-max: 1120px
-  sources-width: 288px
+  sidebar-width: 272px
+  prose-max: 65ch
 rounded:
   sm: 4px
   md: 6px
   lg: 12px
-  xl: 16px
   full: 9999px
 motion:
   state-change:
@@ -95,11 +125,11 @@ motion:
     duration: 150ms
     timingFunction: ease-in
 components:
-  app-header:
+  sidebar:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
-    height: "{spacing.header-height}"
-    padding: "{spacing.lg}"
+    width: "{spacing.sidebar-width}"
+    padding: "{spacing.md}"
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.on-primary}"
@@ -130,13 +160,13 @@ components:
     backgroundColor: transparent
     textColor: "{colors.text-secondary}"
     rounded: "{rounded.md}"
-    size: 36px
+    size: 32px
   text-input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
-    typography: "{typography.body-lg}"
+    typography: "{typography.body-md}"
     rounded: "{rounded.md}"
-    height: 40px
+    height: 36px
     padding: "{spacing.md}"
   nav-item:
     backgroundColor: "{colors.surface}"
@@ -148,40 +178,62 @@ components:
   nav-item-current:
     backgroundColor: "{colors.accent-soft}"
     textColor: "{colors.accent-ink}"
-  work-panel:
+  surface-panel:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
     rounded: "{rounded.lg}"
-    padding: "{spacing.xl}"
-  prompt-composer:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.on-surface}"
-    typography: "{typography.body-lg}"
-    rounded: "{rounded.xl}"
     padding: "{spacing.lg}"
-  source-row:
+  item-card:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
     typography: "{typography.body-md}"
+    rounded: "{rounded.md}"
     padding: "{spacing.md}"
-  source-row-hover:
-    backgroundColor: "{colors.surface-muted}"
+  item-card-selected:
+    backgroundColor: "{colors.accent-soft}"
     textColor: "{colors.on-surface}"
-  status-chip:
+  keycap:
     backgroundColor: "{colors.surface-muted}"
     textColor: "{colors.text-secondary}"
+    typography: "{typography.mono-sm}"
+    rounded: "{rounded.sm}"
+    padding: "{spacing.xs}"
+  status-chip:
+    backgroundColor: "{colors.status-open-surface}"
+    textColor: "{colors.status-open-ink}"
     typography: "{typography.label-sm}"
     rounded: "{rounded.full}"
     padding: "{spacing.sm}"
-  status-chip-success:
-    backgroundColor: "{colors.success-surface}"
-    textColor: "{colors.success-ink}"
-  status-chip-warning:
-    backgroundColor: "{colors.warning-surface}"
-    textColor: "{colors.warning-ink}"
-  status-chip-error:
-    backgroundColor: "{colors.error-surface}"
-    textColor: "{colors.error-ink}"
+  status-chip-open:
+    backgroundColor: "{colors.status-open-surface}"
+    textColor: "{colors.status-open-ink}"
+  status-chip-in-progress:
+    backgroundColor: "{colors.status-in-progress-surface}"
+    textColor: "{colors.status-in-progress-ink}"
+  status-chip-in-review:
+    backgroundColor: "{colors.status-in-review-surface}"
+    textColor: "{colors.status-in-review-ink}"
+  status-chip-done:
+    backgroundColor: "{colors.status-done-surface}"
+    textColor: "{colors.status-done-ink}"
+  priority-badge:
+    backgroundColor: "{colors.priority-none-surface}"
+    textColor: "{colors.priority-none-ink}"
+    typography: "{typography.label-sm}"
+    rounded: "{rounded.sm}"
+    padding: "{spacing.xs}"
+  priority-badge-urgent:
+    backgroundColor: "{colors.priority-urgent-surface}"
+    textColor: "{colors.priority-urgent-ink}"
+  priority-badge-high:
+    backgroundColor: "{colors.priority-high-surface}"
+    textColor: "{colors.priority-high-ink}"
+  priority-badge-medium:
+    backgroundColor: "{colors.priority-medium-surface}"
+    textColor: "{colors.priority-medium-ink}"
+  priority-badge-low:
+    backgroundColor: "{colors.priority-low-surface}"
+    textColor: "{colors.priority-low-ink}"
   popover:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.on-surface}"
@@ -189,69 +241,109 @@ components:
     padding: "{spacing.sm}"
 ---
 
-# Legal Workspace Design System
+# Spectral Design System
 
 ## Overview
 
-Make the workspace feel calm, precise, and approachable for people reviewing documents or drafting with AI. Give documents and output the largest uninterrupted areas. Use compact controls, quiet borders, and a navy action where the user is ready to commit. Reserve pale blue for selection and references.
+**Spectral** is a calm, light, keyboard-first workspace design system. It pairs a warm cream canvas, crisp white surfaces, quiet 1px hairlines, and deliberate navy actions with an expressive semantic color system inspired by spectral analysis: a thermal red-to-blue priority ramp and non-overlapping status hues that make dense work immediately scannable without visual noise.
 
-The supplied GC AI capture gives the visual reference. Its HTML uses a light legacy theme at the root and newer styles in parts of the navigation and composer. The stylesheet establishes Inter, navy `#173C51`, white work surfaces, a light neutral canvas, compact 14px interface text, and 6px and 16px corners on controls and the composer. This guide uses the stylesheet's cream for the canvas and defines an original workspace with top navigation and a contextual source column. Give the app its own name, wordmark, icons, and screen copy.
+Visual restraint does the heavy lifting. Structural chrome stays neutral so priority heat, workflow status, keyboard focus, and selection stand out cleanly. The identity uses a simple geometric prism or spectrum-bar mark paired with **Spectral** set in Inter semibold.
 
 ## Colors
 
-- Use `canvas` behind the workspace and `surface` for the header, reading surface, forms, and menus. Use `surface-muted` for neutral fills and secondary hover states. Keep dividing lines at 1px in `border`.
-- Pair `primary` with `on-primary` on the main action. Deepen navy on hover and press. Pair `accent-soft` with `accent-ink` for current navigation and source references. Underline inline links in `accent-ink`.
-- Use `on-surface` for titles, document text, and field values. Use `text-secondary` for supporting text and metadata. Use `text-disabled` for unavailable controls on `surface-muted`.
-- Use `border-control` where the outline identifies an input or button. Use a 2px `focus` outline offset by 2px on keyboard focus. Keep focus visible at panel edges and on the white, cream, and pale-blue surfaces.
-- Pair each status surface with its matching ink and a short label. Aim for 4.5:1 text contrast and 3:1 for essential control boundaries and state indicators against adjacent colors. [WCAG text contrast](https://www.w3.org/TR/WCAG22/#contrast-minimum), [WCAG non-text contrast](https://www.w3.org/TR/WCAG22/#non-text-contrast)
+### Foundation & Chrome
+
+- Use `canvas` behind the main workspace and `surface` for the sidebar, panels, cards, inputs, and menus. Use `surface-muted` for neutral fills, keycaps, and secondary hover states. Keep structural dividers at 1px in `border`.
+- Reserve `primary` paired with `on-primary` for the main commitment action in a view or dialog. Deepen to `primary-hover` and `primary-pressed` on interaction.
+- Use `accent-soft` paired with `accent-ink` for active navigation items, multi-selection highlights, and inline links.
+- Use `on-surface` for titles and primary values, `text-secondary` for metadata and supporting labels, and `text-disabled` on `surface-muted` for unavailable controls.
+- Use `border-control` where an outline identifies an interactive control. Use a 2px `focus` outline offset by 2px on keyboard focus so focus remains unmistakable across white, cream, pale-blue, and tinted surfaces.
+
+### Priority Spectrum (Red → Blue)
+
+Priority uses a four-level thermal ramp from warm red to cool blue, plus a neutral tier when unprioritized. Every priority token ships as a triad: a soft tinted `surface`, a high-contrast `ink`, and a `3:1+` `accent` stripe.
+
+- **Urgent (`priority-urgent-*`)**: Crimson — immediate attention.
+- **High (`priority-high-*`)**: Terracotta / orange — next up.
+- **Medium (`priority-medium-*`)**: Teal-blue — standard scheduled work.
+- **Low (`priority-low-*`)**: Slate blue — nice to have / lower urgency.
+- **None (`priority-none-*`)**: Neutral warm gray — unprioritized.
+
+On backlog cards, pair the soft tinted `priority-*-surface` fill with a 4px (`spacing.xs`) left `priority-*-accent` stripe and a labeled `priority-*-ink` badge, keeping titles in `on-surface` for strong legibility. Never convey priority through color alone.
+
+### Status Workflow (Non-Overlapping Hues)
+
+Status tokens intentionally use hues outside the priority spectrum so status and priority never compete or blur together:
+
+- **Open (`status-open-*`)**: Stone / cool neutral.
+- **In Progress (`status-in-progress-*`)**: Amber / gold.
+- **In Review (`status-in-review-*`)**: Violet / plum.
+- **Done (`status-done-*`)**: Forest / sage green.
+
+Pair each status surface with its matching ink, optional accent indicator dot, and an explicit text label. Archived items stay visually quiet (muted neutral badge and reduced emphasis) while preserving their underlying status metadata.
+
+### Feedback & Contrast
+
+- Use `success-*`, `warning-*`, and `error-*` for system feedback, validation, and rollback notices.
+- Maintain at least **4.5:1** contrast for all text/surface pairings and **3:1** for control borders, focus outlines, and accent indicators ([WCAG 2.2 AA](https://www.w3.org/TR/WCAG22/#contrast-minimum)).
 
 ## Typography
 
-Use Inter with `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` as fallbacks. Use `headline-lg` for the page title, `headline-md` for sections, and `title-sm` for a subsection or panel title. Keep headings in sentence case and let longer titles wrap.
-
-Use `body-lg` for drafts, AI output, and text entry. Use `body-md` in navigation lists, document rows, and supporting UI. Use `label-md` for actions and form labels, `label-sm` for status labels and keycaps, and `caption` for timestamps and short file metadata. Use tabular numerals for aligned counts and dates.
+- Use **Inter** (`system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif` fallback) for all interface copy and headings.
+- Use **JetBrains Mono** (`ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace` fallback) via `mono-sm` for item identifiers (e.g. `ENG-14`), keyboard shortcut keycaps, and aligned numeric readouts.
+- Use `headline-lg` for page titles, `headline-md` for major sections, and `title-sm` for panels or cards. Keep headings in sentence case.
+- Default to compact interface density: `body-md` (14px) for rows, cards, and forms; `body-lg` (16px) for longer descriptions; `label-md` for buttons and form labels; `label-sm` for chips and badges; `caption` for timestamps and secondary metadata.
+- Apply `tabular-nums` to counts, points, dates, and delivery metrics so columns stay vertically aligned.
 
 ## Layout
 
-- Use the 4px spacing grid. Use 4–8px for related inline elements, 12–16px for control insets, and 24–32px between content groups. Give the reading text a maximum measure of `65ch`.
-- Place global navigation in a white top bar with a 1px bottom divider and at least 16px of horizontal padding. Keep the product name at the start and global utilities at the end. The 56px header height is a minimum. Allow wrapping or use a labeled navigation menu when labels no longer fit.
-- Center the work area inside the 1120px content width, with 32px outer gutters on wide screens, 24px from 768–1023px, and 16px below 768px. Begin with a left-aligned page title and its main action or status. Place the draft, result, or composer directly beneath that header in the page flow.
-- At 1024px and wider, open relevant sources in a 288px column to the right of the work surface with a 24px gap. When a task has no sources, omit the column and keep the text at its reading measure. Below 1024px, put the source list in an in-flow disclosure before the work surface. Allow rows, filenames, and supporting text to wrap. Reflow at 320px without page-level horizontal scrolling.
-- Treat token heights as minimums for text-bearing controls. Give touch controls 44px minimum target dimensions and let toolbars wrap as available width decreases.
+- Build on a **4px spacing grid**: `4–8px` for tightly related inline items, `12–16px` for control and card insets, and `24–32px` between major sections.
+- Use a **left sidebar** (`sidebar-width: 272px` on desktop) as the primary navigation rail and contextual quick-view inspector. Hovering or focusing an item can swap the sidebar body to a full-height quick-view preview (with a brief intent delay so casual pointer movement does not flicker). On narrow viewports, move navigation into a dismissible drawer.
+- Allow **dense grids and boards to expand fluidly** across the available workspace width with comfortable outer gutters (`24px` on wide screens, `16px` on narrow screens), scrolling horizontally inside an overflowing grid rather than forcing page-level overflow.
+- Keep **reading text, descriptions, and form columns** capped around `prose-max` (`65ch`) so prose stays effortless to scan.
+- Treat control heights as minimums and ensure interactive targets remain comfortable across keyboard, pointer, and touch input.
 
 ## Elevation & Depth
 
-Use tone and 1px dividers for the top bar, reading panels, lists, and source column. Give the composer a quiet shadow of `0 1px 2px #173C510F`. For a popover or dialog, use `0 8px 24px -8px #173C5129, 0 2px 6px #173C510F`. Behind a modal, use a `#06111866` scrim and preserve a clear focus boundary on the dialog.
+- Rely primarily on **surface tone and 1px `border` hairlines** to separate the sidebar, grids, rows, and cards — avoid heavy drop shadows on persistent panels.
+- Use a subtle lift (`0 1px 2px #173C510F`) on interactive cards or floating toolbars when elevated above the canvas.
+- Use a deeper overlay shadow (`0 8px 24px -8px #173C5129, 0 2px 6px #173C510F`) for popovers, menus, and dialogs, paired with a `#06111866` scrim behind modal dialogs.
 
 ## Shapes
 
-Use `rounded.sm` for keycaps, `rounded.md` for controls and navigation items, `rounded.lg` for panels and overlays, and `rounded.xl` for the prompt composer. Use `rounded.full` for status chips. Keep full-width header edges and row dividers square. Use a consistent outline icon set with 16px icons alongside text and 20px icons for standalone controls.
+- Use `rounded.sm` (4px) for keycaps and priority badges, `rounded.md` (6px) for buttons, inputs, nav items, and cards, `rounded.lg` (12px) for panels, popovers, and dialogs, and `rounded.full` (9999px) for status chips and avatars.
+- Keep full-bleed structural dividers and sidebar edges crisp and square.
+- Use a consistent outline icon set (Lucide) sized at `16px` alongside text and `18–20px` for standalone icon controls.
 
 ## Motion & Micro-interaction
 
-Use `state-change` for hover fills and border changes, `surface-enter` for menus and dialogs appearing, and `surface-exit` for dismissal. Fade overlays and limit slide effects to a few pixels. Keep the content position stable when actions change state or results arrive. Respect `prefers-reduced-motion` with immediate state changes and static progress indicators.
+- Use `state-change` (`150ms ease-out`) for hover fills, border transitions, selection rings, and quick-view swaps.
+- Use `surface-enter` (`200ms ease-out`) when menus, tooltips, or dialogs appear, and `surface-exit` (`150ms ease-in`) on dismissal.
+- Keep transitions subtle (opacity and 2–4px translate at most) and keep layout geometry stable during optimistic updates and state changes.
+- Respect `prefers-reduced-motion`: collapse animations to immediate state changes.
 
 ## Voice & Content Strategy
 
-Write in plain, specific language. Use sentence case and lead actions with verbs such as “Add source,” “Review draft,” and “Copy link.” Use “source” for material attached to the work, “citation” for a reference within a result, and “draft” for editable generated text. Label a draft as reviewed only after a user explicitly marks it reviewed.
-
-In empty states, explain what belongs in the space and give the user a starting action. In error states, describe the specific issue and a recovery step. For an oversized upload, state the app's file size limit and let the user choose another file. Use brief, truthful progress messages such as “Reading sources” and “Preparing draft.”
+- Write in concise, direct, verb-led language in sentence case (e.g., “New task,” “Move to In Review,” “Save view,” “Archive task”).
+- Use the project's canonical domain vocabulary consistently: **Workspace**, **Team**, **Task**, **Status**, **Archived**, **Team Insights**, **Velocity**, **Cycle Time**, and **Bottleneck** (see `GLOSSARY.md`).
+- In empty states, state clearly what belongs in the space and offer the primary starting action (with its keyboard shortcut where relevant).
+- In error and optimistic-rollback states, state specifically what failed and preserve user input so nothing is lost.
 
 ## Components
 
-- **Buttons and icon controls.** Use a single filled navy button for the current task's main action. Give secondary buttons a white fill and visible 1px control border. Icon buttons use a neutral hover fill and an accessible name. Add tooltips on keyboard focus and pointer hover where the icon's meaning needs clarification. Use the disabled token treatment for unavailable actions and preserve button width during loading.
-- **Navigation.** Use a pale-blue fill for the current top-bar item and mark it with `aria-current`. Keep text labels visible on wider screens. On narrow screens, the labeled menu keeps the same link names and order.
-- **Fields.** Place labels above fields and place help or error text below. Use a 1px `border-control` outline and apply `error-ink` to the border during validation. Associate the error message with the field and retain the user's input.
-- **Prompt composer.** Use a labeled multiline field inside an outlined white panel. Start with room for three lines and expand up to roughly one third of the visible viewport before scrolling within the field. Put attachments with file names on the lower left and the submit action on the lower right. Wrap the toolbar on narrow screens. Expose the loading state and preserve partially entered text on a failed submission.
-- **Work panels and sources.** Start a result with its title and status, then show the content with headings and lists where appropriate. Use a flat source list with 1px row separators, a readable file name, and optional type or page metadata. Link citations to the specific source or passage and retain keyboard focus when the user closes a source preview.
-- **Status chips and feedback.** Use a short status label inside a compact chip with about 4px vertical inset. Put actionable errors beside the related control. For loading, give the region a status message and reserve the space needed for the result. For an empty source list, offer the relevant action in the panel.
-- **Menus and dialogs.** Use the popover surface, divider, and overlay shadow. Menus align to their trigger and remain within the viewport. For dialogs, place focus inside on open, contain it while modal, support Escape to dismiss, and restore focus to the trigger. Give dialogs a clear title and an accessible close control.
+- **Buttons & icon controls.** Use one filled `primary` button for a view's main action; keep secondary actions on `surface` with a 1px `border-control` outline. Icon buttons use a neutral hover fill, accessible name, and tooltip showing the action's shortcut when one exists.
+- **Navigation & quick-view sidebar.** Highlight the active navigation item with `accent-soft`/`accent-ink` and `aria-current="page"`. Keep quick-view previews scannable (identifier in `mono-sm`, title, status chip, priority badge, assignee, description) without breaking keyboard focus.
+- **Cards & dense grids.** Keep cards compact and scannable with a clear visual hierarchy: title in `on-surface`, metadata in `text-secondary` or `mono-sm`, priority encoded via soft surface tint + 4px left accent bar + badge, and selection indicated with a clear ring/fill distinct from keyboard focus.
+- **Chips, badges & keycaps.** Status uses rounded-full chips (`status-*`); priority uses compact rounded-sm badges (`priority-*`); keyboard shortcuts render in `keycap` (`mono-sm` on `surface-muted` with a subtle 1px `border`).
+- **Fields & forms.** Place labels above inputs and helper or error text below. Use `border-control` at rest, `focus` on keyboard focus, and `error-ink` on validation errors while preserving entered values.
+- **Menus, popovers & dialogs.** Built on Radix/shadcn primitives restyled through theme tokens. Trap focus inside modal dialogs, support `Escape` to dismiss (guarding unsaved drafts when appropriate), and restore focus to the trigger on close.
 
 ## Do's and Don'ts
 
-- Do use navy deliberately, preserve a readable text measure, and pair every status color with a label.
-- Do design the empty, loading, error, disabled, and keyboard-focus states alongside the default state.
-- Don't add decorative gradients, deep shadows on persistent panels, or rounded containers around every row.
-- Don't make a generated draft look approved or verified before the user has reviewed it.
+- **Do** use the priority spectrum and status hues consistently and always pair color with an explicit text label.
+- **Do** design keyboard focus, selection, hover, empty, loading, disabled, and error states alongside every default state.
+- **Do** use theme tokens exclusively — add new tokens to `DESIGN.md` before introducing them in code.
+- **Don't** mix priority hues with status hues or invent ad-hoc hex colors outside the token system.
+- **Don't** add decorative gradients, heavy drop shadows on persistent panels, or unnecessary chrome that crowds dense grids.
 
 This file follows the [Google Labs DESIGN.md specification](https://github.com/google-labs-code/design.md/blob/main/docs/spec.md).
