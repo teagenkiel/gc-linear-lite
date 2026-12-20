@@ -8,9 +8,10 @@ Source under `src/` is grouped by layer, with a strict boundary between client/U
 
 - `src/app/`: Next.js App Router pages, layouts, Server Actions, and route handlers. Transport only — thin wrappers over `src/server/services/`.
 - `src/components/`: React UI components, organized by role:
-  - `src/components/primitives/`: reusable UI building blocks and shadcn/ui primitives restyled to `DESIGN.md` (e.g. `Button.tsx`, `Dialog.tsx`, `AlertDialog.tsx`, `Input.tsx`, `Select.tsx`, `Textarea.tsx`).
-  - `src/components/forms/`: form components and form dialogs (e.g. `TaskForm.tsx`, `TaskDialog.tsx`).
-  - `src/components/views/`: feature views and list/grid presentations (e.g. `TeamTasksView.tsx`, `TaskList.tsx`).
+  - `src/components/primitives/`: basic, reusable UI building blocks — both custom low-level primitives (e.g. `UserAvatar.tsx`, `SpectralMark.tsx`, `CollapsibleSection.tsx`) and shadcn/ui primitives restyled to `DESIGN.md` (e.g. `Button.tsx`, `Dialog.tsx`, `AlertDialog.tsx`, `Input.tsx`, `Select.tsx`, `Textarea.tsx`). Any reusable basic building-block component belongs here rather than directly under `src/components/`.
+  - `src/components/forms/`: form components and form dialogs (e.g. `SignInPicker.tsx`, `TaskForm.tsx`, `TaskDialog.tsx`).
+  - `src/components/views/`: feature views and list/grid presentations (e.g. `AppSidebar.tsx`, `TeamTasksView.tsx`, `TaskList.tsx`).
+- `src/providers/`: React context and client providers (e.g. `QueryProvider.tsx`, `TaskQuickViewProvider.tsx`).
 - `src/hooks/`: React hooks, one hook per file with the filename matching the hook name (e.g. `src/hooks/useTaskQueryParam.ts`):
   - `src/hooks/queries/`: TanStack Query hooks (e.g. `src/hooks/queries/useTeamTasks.ts`).
   - `src/hooks/mutations/`: TanStack Query mutation hooks (e.g. `src/hooks/mutations/useCreateTask.ts`).
@@ -22,7 +23,7 @@ Source under `src/` is grouped by layer, with a strict boundary between client/U
   - `src/server/generated/prisma/`: generated Prisma client (gitignored).
 - `src/lib/`: shared client/server helpers and domain types.
 
-`src/app/`, `src/components/`, and `src/hooks/` must never import `src/server/repositories/`, `src/server/db.ts`, `src/server/env.ts`, or Prisma directly. Always go through `src/server/services/`.
+`src/app/`, `src/components/`, `src/providers/`, and `src/hooks/` must never import `src/server/repositories/`, `src/server/db.ts`, `src/server/env.ts`, or Prisma directly. Always go through `src/server/services/`.
 
 ## Validation and form boundaries
 

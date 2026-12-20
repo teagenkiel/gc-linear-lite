@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     files: [
       "src/app/**/*.{ts,tsx,js,jsx}",
       "src/components/**/*.{ts,tsx,js,jsx}",
+      "src/providers/**/*.{ts,tsx,js,jsx}",
       "src/hooks/**/*.{ts,tsx,js,jsx}",
     ],
     rules: {

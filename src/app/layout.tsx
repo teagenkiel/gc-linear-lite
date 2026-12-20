@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 
-import { QueryProvider } from "@/components/query-provider";
+import { QueryProvider } from "@/providers/QueryProvider";
 
 import "./globals.css";
 
@@ -23,9 +23,9 @@ export const metadata: Metadata = {
   description: "A lightweight, keyboard-first project tracker.",
 };
 
-interface RootLayoutProps {
+type RootLayoutProps = {
   children: ReactNode;
-}
+};
 
 export default function RootLayout({ children }: RootLayoutProps): ReactNode {
   return (

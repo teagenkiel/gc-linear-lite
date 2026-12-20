@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import type React from "react";
 
-export function SpectralMark(): ReactNode {
+export const SpectralMark: React.FC = () => {
   return (
     <span
       aria-hidden="true"
@@ -14,4 +14,4 @@ export function SpectralMark(): ReactNode {
       </span>
     </span>
   );
-}
+};

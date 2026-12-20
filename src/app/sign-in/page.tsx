@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-import { SignInPicker } from "@/components/sign-in-picker";
-import { SpectralMark } from "@/components/spectral-mark";
+import { SignInPicker } from "@/components/forms/SignInPicker";
+import { SpectralMark } from "@/components/primitives/SpectralMark";
 import { listSignInUsers } from "@/server/services/auth";
 
 export const dynamic = "force-dynamic";

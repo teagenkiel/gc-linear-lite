@@ -111,6 +111,7 @@ spacing:
   2xl: 32px
   3xl: 48px
   sidebar-width: 272px
+  task-card-width: 176px
   prose-max: 65ch
 rounded:
   sm: 4px

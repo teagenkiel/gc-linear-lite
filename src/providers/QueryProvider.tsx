@@ -1,14 +1,14 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import type React from "react";
 import { useState } from "react";
 
-interface QueryProviderProps {
-  children: ReactNode;
-}
+type QueryProviderProps = {
+  children: React.ReactNode;
+};
 
-export function QueryProvider({ children }: QueryProviderProps): ReactNode {
+export const QueryProvider: React.FC<QueryProviderProps> = ({ children }) => {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -23,4 +23,4 @@ export function QueryProvider({ children }: QueryProviderProps): ReactNode {
   return (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
-}
+};

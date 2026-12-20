@@ -140,6 +140,7 @@
   --spacing-2xl: 32px;
   --spacing-3xl: 48px;
   --spacing-sidebar-width: 272px;
+  --spacing-task-card-width: 176px;
   --spacing-prose-max: 65ch;
 
   /* Restore standard container max-widths shadowed by --spacing-{xs..3xl} in Tailwind v4 */

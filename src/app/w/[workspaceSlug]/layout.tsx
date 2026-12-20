@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { AppSidebar } from "@/components/app-sidebar";
+import { AppSidebar } from "@/components/views/AppSidebar";
 import { getCurrentUser } from "@/server/services/auth";
 import { getWorkspaceTeamsForUser } from "@/server/services/teams";
 import { getWorkspaceBySlug } from "@/server/services/workspaces";
