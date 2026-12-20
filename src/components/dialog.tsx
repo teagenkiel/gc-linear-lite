@@ -1,5 +1,7 @@
 "use client";
 
+// shadcn/ui primitive, restyled to DESIGN.md tokens.
+
 import {
   Close as DialogClosePrimitive,
   Content as DialogContentPrimitive,

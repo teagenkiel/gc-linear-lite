@@ -1,3 +1,5 @@
+// shadcn/ui primitive, restyled to DESIGN.md tokens.
+
 import type React from "react";
 
 import { cn } from "@/lib/utils";

@@ -1,5 +1,7 @@
 "use client";
 
+// shadcn/ui primitive, restyled to DESIGN.md tokens.
+
 import {
   Action as AlertDialogActionPrimitive,
   Cancel as AlertDialogCancelPrimitive,
