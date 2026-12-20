@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { Suspense } from "react";
 
 import { TeamTasksView } from "@/components/views/TeamTasksView";
 import { getCurrentUser } from "@/server/services/auth";
@@ -68,10 +69,12 @@ export default async function TeamPage({
   const members = await getTeamMembers(team.id);
 
   return (
-    <TeamTasksView
-      team={{ id: team.id, name: team.name, key: team.key }}
-      members={members}
-      currentUserId={currentUser.id}
-    />
+    <Suspense>
+      <TeamTasksView
+        team={{ id: team.id, name: team.name, key: team.key }}
+        members={members}
+        currentUserId={currentUser.id}
+      />
+    </Suspense>
   );
 }

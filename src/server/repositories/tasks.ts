@@ -112,3 +112,63 @@ export async function createTaskRecord(
 
   return toTask(created);
 }
+
+export async function findActiveTaskById(taskId: string): Promise<Task | null> {
+  const record = await db.task.findFirst({
+    where: {
+      id: taskId,
+      archivedAt: null,
+    },
+    include: taskInclude,
+  });
+
+  return record ? toTask(record) : null;
+}
+
+export type UpdateTaskRecordInput = {
+  title?: string;
+  description?: string | null;
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  points?: TaskPoints | null;
+  assigneeId?: string | null;
+};
+
+export async function updateTaskRecord(
+  taskId: string,
+  patch: UpdateTaskRecordInput,
+): Promise<Task> {
+  const data: Prisma.TaskUncheckedUpdateInput = {};
+
+  if (patch.title !== undefined) {
+    data.title = patch.title;
+  }
+
+  if (patch.description !== undefined) {
+    data.description = patch.description;
+  }
+
+  if (patch.status !== undefined) {
+    data.status = patch.status;
+  }
+
+  if (patch.priority !== undefined) {
+    data.priority = patch.priority;
+  }
+
+  if (patch.points !== undefined) {
+    data.points = patch.points;
+  }
+
+  if (patch.assigneeId !== undefined) {
+    data.assigneeId = patch.assigneeId;
+  }
+
+  const updated = await db.task.update({
+    where: { id: taskId },
+    data,
+    include: taskInclude,
+  });
+
+  return toTask(updated);
+}
