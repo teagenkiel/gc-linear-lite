@@ -43,6 +43,7 @@ type TaskDialogProps = {
   onRequestClose: () => void;
 };
 
+// TODO: Extract a generic global dialog component once there are more than two dialog instances.
 export const TaskDialog: React.FC<TaskDialogProps> = ({
   open,
   sessionKey,
