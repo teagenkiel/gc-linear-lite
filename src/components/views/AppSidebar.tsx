@@ -3,10 +3,10 @@
 import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import type React from "react";
 
 import { signOutAction } from "@/app/actions/auth";
-import { SpectralMark } from "@/components/spectral-mark";
+import { SpectralMark } from "@/components/primitives/SpectralMark";
 import { UserAvatar } from "@/components/primitives/UserAvatar";
 import type { TeamWithMembership } from "@/lib/types/team";
 import type { User } from "@/lib/types/user";
@@ -18,11 +18,11 @@ type AppSidebarProps = {
   currentUser: User;
 };
 
-export function AppSidebar({
+export const AppSidebar: React.FC<AppSidebarProps> = ({
   workspace,
   teams,
   currentUser,
-}: AppSidebarProps): ReactNode {
+}) => {
   const pathname = usePathname();
 
   const yourTeams = teams.filter((team) => team.isMember);
@@ -159,4 +159,4 @@ export function AppSidebar({
       </footer>
     </aside>
   );
-}
+};

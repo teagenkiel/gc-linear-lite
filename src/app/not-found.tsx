@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { SpectralMark } from "@/components/spectral-mark";
+import { SpectralMark } from "@/components/primitives/SpectralMark";
 
 export default function NotFoundPage(): ReactNode {
   return (

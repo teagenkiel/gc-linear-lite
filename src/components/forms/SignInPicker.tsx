@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import type { ReactNode } from "react";
+import type React from "react";
 import { useActionState } from "react";
 
 import type { SignInActionState } from "@/app/actions/auth";
@@ -17,7 +17,7 @@ const INITIAL_STATE: SignInActionState = {
   error: null,
 };
 
-export function SignInPicker({ users }: SignInPickerProps): ReactNode {
+export const SignInPicker: React.FC<SignInPickerProps> = ({ users }) => {
   const [state, formAction, isPending] = useActionState(
     signInAsAction,
     INITIAL_STATE,
@@ -73,4 +73,4 @@ export function SignInPicker({ users }: SignInPickerProps): ReactNode {
       </ul>
     </form>
   );
-}
+};
