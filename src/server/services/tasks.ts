@@ -9,7 +9,7 @@ import {
   updateTaskSchema,
 } from "@/lib/schemas/task";
 import type { Task } from "@/lib/types/task";
-import { TaskStatus } from "@/lib/types/task";
+import { TaskStatus, getNextTaskStatus } from "@/lib/types/task";
 import type { UpdateTaskRecordInput } from "@/server/repositories/tasks";
 import {
   createTaskRecord,
@@ -161,6 +161,45 @@ export async function updateTask(
 
   if (Object.keys(patch).length === 0) {
     return { ok: true, task: existingTask };
+  }
+
+  const task = await updateTaskRecord(existingTask.id, patch);
+  return { ok: true, task };
+}
+
+export async function advanceTaskStatus(
+  taskId: string,
+  actorUserId: string,
+): Promise<TaskMutationResult> {
+  const existingTask = await findActiveTaskById(taskId);
+  if (!existingTask) {
+    return { ok: false, error: "Task not found." };
+  }
+
+  const nextStatus = getNextTaskStatus(existingTask.status);
+  if (!nextStatus) {
+    return { ok: false, error: "Task is already Done." };
+  }
+
+  let nextAssigneeId = existingTask.assignee?.id ?? null;
+  const patch: UpdateTaskRecordInput = {
+    status: nextStatus,
+  };
+
+  if (existingTask.status === TaskStatus.Open && nextAssigneeId === null) {
+    const actorIsMember = await isUserMemberOfTeam(
+      existingTask.teamId,
+      actorUserId,
+    );
+    if (actorIsMember) {
+      nextAssigneeId = actorUserId;
+      patch.assigneeId = actorUserId;
+    }
+  }
+
+  const assigneeRule = validateTaskAssigneeRule(nextStatus, nextAssigneeId);
+  if (!assigneeRule.ok) {
+    return assigneeRule;
   }
 
   const task = await updateTaskRecord(existingTask.id, patch);

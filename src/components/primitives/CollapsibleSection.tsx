@@ -10,6 +10,8 @@ type CollapsibleSectionProps = {
   title: string;
   count?: number;
   defaultExpanded?: boolean;
+  expanded?: boolean;
+  onExpandedChange?: (expanded: boolean) => void;
   children: React.ReactNode;
 };
 
@@ -17,11 +19,24 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   title,
   count,
   defaultExpanded = true,
+  expanded,
+  onExpandedChange,
   children,
 }) => {
-  const [isExpanded, setIsExpanded] = useState(defaultExpanded);
+  const [uncontrolledExpanded, setUncontrolledExpanded] =
+    useState(defaultExpanded);
   const headingId = useId();
   const contentId = useId();
+
+  const isExpanded = expanded ?? uncontrolledExpanded;
+
+  function handleToggle(): void {
+    const nextExpanded = !isExpanded;
+    if (expanded === undefined) {
+      setUncontrolledExpanded(nextExpanded);
+    }
+    onExpandedChange?.(nextExpanded);
+  }
 
   return (
     <section
@@ -39,7 +54,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
             type="button"
             aria-expanded={isExpanded}
             aria-controls={isExpanded ? contentId : undefined}
-            onClick={() => setIsExpanded((prev) => !prev)}
+            onClick={handleToggle}
             className="gap-xs text-title-sm text-on-surface hover:bg-surface-muted -mx-xs px-xs py-xs inline-flex items-center rounded-md transition-colors duration-150 ease-out"
           >
             <ChevronRight

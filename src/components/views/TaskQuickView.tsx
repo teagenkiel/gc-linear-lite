@@ -1,7 +1,8 @@
 "use client";
 
-import { Pencil, X } from "lucide-react";
+import { ArrowRight, Check, Pencil, X } from "lucide-react";
 import type React from "react";
+import { useId } from "react";
 
 import { Button } from "@/components/primitives/Button";
 import { UserAvatar } from "@/components/primitives/UserAvatar";
@@ -11,30 +12,49 @@ import {
   STATUS_CHIP_CLASSES,
 } from "@/lib/tasks/presentation";
 import type { Task } from "@/lib/types/task";
-import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from "@/lib/types/task";
+import {
+  TASK_PRIORITY_LABELS,
+  TASK_STATUS_LABELS,
+  TaskStatus,
+  getForwardStatusActionLabel,
+} from "@/lib/types/task";
 import { cn } from "@/lib/utils";
 
 type TaskQuickViewProps = {
   task: Task;
   isPinned: boolean;
+  isCurrentUserMember: boolean;
+  isAdvancing?: boolean;
+  advanceError?: string | null;
   onClose: () => void;
   onEdit: (task: Task) => void;
-  primaryAction?: React.ReactNode;
+  onAdvance?: (task: Task) => void;
 };
 
 export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
   task,
   isPinned,
+  isCurrentUserMember,
+  isAdvancing = false,
+  advanceError = null,
   onClose,
   onEdit,
-  primaryAction,
+  onAdvance,
 }) => {
+  const startHintId = useId();
   const statusLabel = TASK_STATUS_LABELS[task.status];
   const priorityLabel = TASK_PRIORITY_LABELS[task.priority];
+  const forwardActionLabel = getForwardStatusActionLabel(task.status);
   const pointsLabel =
     task.points === null
       ? "Unestimated"
       : `${task.points} ${task.points === 1 ? "pt" : "pts"}`;
+
+  const isStartBlockedForNonMember =
+    task.status === TaskStatus.Open &&
+    task.assignee === null &&
+    !isCurrentUserMember;
+  const isCompleteAction = task.status === TaskStatus.Verification;
 
   return (
     <section
@@ -131,7 +151,46 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
 
       {isPinned ? (
         <div className="border-border pt-md space-y-sm mt-auto border-t">
-          {primaryAction}
+          {advanceError ? (
+            <div
+              role="alert"
+              className="border-error-ink/25 bg-error-surface px-sm py-xs text-caption text-error-ink rounded-md border"
+            >
+              {advanceError}
+            </div>
+          ) : null}
+
+          {forwardActionLabel && onAdvance ? (
+            <div className="space-y-xs">
+              <Button
+                variant="primary"
+                className="w-full"
+                disabled={isStartBlockedForNonMember || isAdvancing}
+                aria-busy={isAdvancing || undefined}
+                aria-describedby={
+                  isStartBlockedForNonMember ? startHintId : undefined
+                }
+                onClick={() => onAdvance(task)}
+              >
+                {isCompleteAction ? (
+                  <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
+                ) : (
+                  <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                )}
+                <span>{forwardActionLabel}</span>
+              </Button>
+
+              {isStartBlockedForNonMember ? (
+                <p
+                  id={startHintId}
+                  className="text-caption text-text-secondary"
+                >
+                  Assign someone to start
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
           <Button
             variant="secondary"
             className="w-full"

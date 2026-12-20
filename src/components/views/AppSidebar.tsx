@@ -30,11 +30,15 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   const pathname = usePathname();
   const {
     activeTeamId,
+    isCurrentUserMember,
+    isAdvancingTask,
+    advanceError,
     activeTaskId,
     selectedTaskId,
     isPinned,
     clearSelection,
     editTask,
+    advanceTask,
   } = useTaskQuickView();
   const { data: teamTasks } = useTeamTasks(activeTeamId);
 
@@ -77,8 +81,14 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         <TaskQuickView
           task={activeTask}
           isPinned={isShowingPinnedTask}
+          isCurrentUserMember={isCurrentUserMember}
+          isAdvancing={isAdvancingTask}
+          advanceError={
+            advanceError?.taskId === activeTask.id ? advanceError.message : null
+          }
           onClose={clearSelection}
           onEdit={editTask}
+          onAdvance={advanceTask}
         />
       ) : (
         <nav

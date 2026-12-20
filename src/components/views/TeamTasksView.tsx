@@ -10,6 +10,7 @@ import { Button } from "@/components/primitives/Button";
 import { CollapsibleSection } from "@/components/primitives/CollapsibleSection";
 import { BacklogGrid } from "@/components/views/BacklogGrid";
 import { InProgressGrid } from "@/components/views/InProgressGrid";
+import { useAdvanceTaskStatus } from "@/hooks/mutations/useAdvanceTaskStatus";
 import { useCreateTask } from "@/hooks/mutations/useCreateTask";
 import type { UpdateTaskVariables } from "@/hooks/mutations/useUpdateTask";
 import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
@@ -25,7 +26,7 @@ import {
   toCreateTaskInput,
 } from "@/lib/schemas/task";
 import type { Task } from "@/lib/types/task";
-import { TaskStatus } from "@/lib/types/task";
+import { TaskStatus, getNextTaskStatus } from "@/lib/types/task";
 import type { Team, TeamMember } from "@/lib/types/team";
 
 type TeamTasksViewProps = {
@@ -122,6 +123,11 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     serverError: null,
   });
   const [editSessionKey, setEditSessionKey] = useState(0);
+  const [isInProgressExpanded, setIsInProgressExpanded] = useState(true);
+  const [advanceError, setAdvanceError] = useState<{
+    taskId: string;
+    message: string;
+  } | null>(null);
   const [failedEditsByIdentifier, setFailedEditsByIdentifier] = useState<
     Record<string, EditRecoveryState>
   >({});
@@ -134,8 +140,12 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     refetch,
   } = useTeamTasks(team.id);
   const { taskIdentifier, setTaskIdentifier } = useTaskQueryParam();
-  const { selectedTaskId, clearSelection, registerTeamSurface } =
+  const { selectedTaskId, pinTask, clearSelection, registerTeamSurface } =
     useTaskQuickView();
+
+  const isCurrentUserMember = members.some(
+    (member) => member.id === currentUserId,
+  );
 
   const createTaskMutation = useCreateTask({
     teamId: team.id,
@@ -182,6 +192,28 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     onUpdateError: handleEditMutationError,
   });
 
+  const handleAdvanceError = useCallback(
+    (mutationError: Error, variables: { taskId: string }) => {
+      const message =
+        mutationError instanceof Error
+          ? mutationError.message
+          : "Could not advance task status.";
+      setAdvanceError({ taskId: variables.taskId, message });
+      pinTask(variables.taskId);
+    },
+    [pinTask],
+  );
+
+  const advanceTaskStatusMutation = useAdvanceTaskStatus({
+    teamId: team.id,
+    members,
+    currentUserId,
+    onAdvanceError: handleAdvanceError,
+  });
+
+  const advanceTaskMutate = advanceTaskStatusMutation.mutate;
+  const isAdvancingTask = advanceTaskStatusMutation.isPending;
+
   const isCreatePending = createTaskMutation.isPending;
 
   const normalizedParam = taskIdentifier?.toUpperCase() ?? null;
@@ -215,16 +247,90 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     [openTaskByIdentifier],
   );
 
+  const handleClearAdvanceError = useCallback(() => {
+    setAdvanceError(null);
+  }, []);
+
+  const handleAdvanceTask = useCallback(
+    (task: Task) => {
+      if (task.id.startsWith("optimistic-")) {
+        return;
+      }
+
+      const nextStatus = getNextTaskStatus(task.status);
+      if (!nextStatus) {
+        return;
+      }
+
+      if (
+        task.status === TaskStatus.Open &&
+        task.assignee === null &&
+        !isCurrentUserMember
+      ) {
+        return;
+      }
+
+      setAdvanceError(null);
+
+      if (task.status === TaskStatus.Open) {
+        setIsInProgressExpanded(true);
+      }
+
+      advanceTaskMutate({ taskId: task.id });
+
+      if (nextStatus === TaskStatus.Done) {
+        clearSelection();
+        return;
+      }
+
+      // Follow the moved card optimistically: keep it selected, scroll into view, and move focus to it.
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          const selector = `button[data-task-id="${CSS.escape(task.id)}"]`;
+          const card = document.querySelector<HTMLButtonElement>(selector);
+          if (card) {
+            const prefersReducedMotion = window.matchMedia(
+              "(prefers-reduced-motion: reduce)",
+            ).matches;
+            card.scrollIntoView({
+              block: "nearest",
+              inline: "nearest",
+              behavior: prefersReducedMotion ? "auto" : "smooth",
+            });
+            card.focus({ preventScroll: true });
+          }
+        });
+      });
+    },
+    [isCurrentUserMember, advanceTaskMutate, clearSelection],
+  );
+
   useEffect(() => {
     registerTeamSurface({
       teamId: team.id,
+      isCurrentUserMember,
+      isAdvancingTask,
+      advanceError,
       onEditTask: handleEditTask,
+      onAdvanceTask: handleAdvanceTask,
+      onClearAdvanceError: handleClearAdvanceError,
     });
+  }, [
+    team.id,
+    isCurrentUserMember,
+    isAdvancingTask,
+    advanceError,
+    handleEditTask,
+    handleAdvanceTask,
+    handleClearAdvanceError,
+    registerTeamSurface,
+  ]);
 
+  useEffect(() => {
     return () => {
       registerTeamSurface(null);
     };
-  }, [team.id, handleEditTask, registerTeamSurface]);
+  }, [registerTeamSurface]);
 
   useEffect(() => {
     isAnyDialogOpenRef.current = createDialog.open || editingTask !== null;
@@ -514,6 +620,8 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
             <CollapsibleSection
               title="In progress"
               count={inProgressTasks.length}
+              expanded={isInProgressExpanded}
+              onExpandedChange={setIsInProgressExpanded}
             >
               <InProgressGrid
                 tasks={inProgressTasks}
