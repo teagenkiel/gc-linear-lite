@@ -26,9 +26,9 @@ Source under `src/` is grouped by layer, with a strict boundary between client/U
 
 ## Validation and form boundaries
 
-- Keep form logic, form-specific types (e.g. `TaskFormValues`, `dirtyFields`), and form naming conventions strictly on the client/UI side (`src/components/forms/`, `src/hooks/`). Never reference form concepts or form types from `src/server/` or Server Actions.
+- Keep form logic, form-specific types (e.g. `TaskFormValues`, `dirtyFields`), and field-level validation UI strictly on the client side (`src/components/forms/`, `src/hooks/`) via React Hook Form and shared Zod schemas. Never reference form concepts or form types from `src/server/` or Server Actions.
 - Validate incoming payloads at the server entry point against shared domain input schemas in `src/lib/schemas/` (e.g. `createTaskSchema`, `updateTaskSchema`), then enforce domain invariants and entity/membership existence checks in `src/server/services/`.
-- Services return domain results keyed by domain input fields rather than UI form concepts; client forms are responsible for mapping those errors onto form controls.
+- On failure, services return a simple domain error (`{ ok: false, error: string }`) rather than field-by-field UI error maps.
 
 ## Types
 

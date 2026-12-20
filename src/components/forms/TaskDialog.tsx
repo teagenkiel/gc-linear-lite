@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/primitives/Dialog";
-import type { TaskFormValues, TaskValidationErrors } from "@/lib/schemas/task";
+import type { TaskFormValues } from "@/lib/schemas/task";
 import type { TaskAssignee } from "@/lib/types/task";
 import type { TeamMember } from "@/lib/types/team";
 
@@ -37,7 +37,6 @@ type TaskDialogProps = {
   members: ReadonlyArray<TeamMember>;
   formerAssignee?: TaskAssignee | null;
   serverError?: string | null;
-  serverFieldErrors?: TaskValidationErrors;
   submitLabel?: string;
   returnFocusToRef?: React.RefObject<HTMLElement | null>;
   getReturnFocusElement?: () => HTMLElement | null;
@@ -57,7 +56,6 @@ export const TaskDialog: React.FC<TaskDialogProps> = ({
   members,
   formerAssignee,
   serverError,
-  serverFieldErrors,
   submitLabel = "Save",
   returnFocusToRef,
   getReturnFocusElement,
@@ -168,7 +166,6 @@ export const TaskDialog: React.FC<TaskDialogProps> = ({
               members={members}
               formerAssignee={formerAssignee}
               serverError={serverError}
-              serverFieldErrors={serverFieldErrors}
               submitLabel={submitLabel}
               onSubmit={handleFormSubmit}
               onDirtyChange={setIsDirty}

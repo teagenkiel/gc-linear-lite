@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createTaskAction } from "@/app/actions/tasks";
 import type { CreateTaskInput } from "@/lib/schemas/task";
 import { normalizeTaskDescription } from "@/lib/schemas/task";
-import { TaskMutationError } from "@/lib/tasks/errors";
 import { taskKeys } from "@/lib/tasks/query-keys";
 import type { Task } from "@/lib/types/task";
 import type { TeamMember } from "@/lib/types/team";
@@ -33,7 +32,7 @@ export function useCreateTask({
     mutationFn: async (input) => {
       const result = await createTaskAction(teamId, input);
       if (!result.ok) {
-        throw new TaskMutationError(result.error, result.fieldErrors);
+        throw new Error(result.error);
       }
       return result.task;
     },

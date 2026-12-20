@@ -1,14 +1,9 @@
 import "server-only";
 
-import type {
-  CreateTaskInput,
-  TaskValidationErrors,
-  UpdateTaskInput,
-} from "@/lib/schemas/task";
+import type { CreateTaskInput, UpdateTaskInput } from "@/lib/schemas/task";
 import {
   ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR,
   createTaskSchema,
-  getTaskValidationErrors,
   hasAssigneeForStartedStatus,
   normalizeTaskDescription,
   updateTaskSchema,
@@ -24,22 +19,16 @@ import {
 import { findTeamById, isUserMemberOfTeam } from "@/server/repositories/teams";
 
 export type TaskMutationResult =
-  | { ok: true; task: Task }
-  | { ok: false; error: string; fieldErrors?: TaskValidationErrors };
+  { ok: true; task: Task } | { ok: false; error: string };
 
 export function validateTaskAssigneeRule(
   status: TaskStatus,
   assigneeId: string | null,
-):
-  | { ok: true }
-  | { ok: false; error: string; fieldErrors: TaskValidationErrors } {
+): { ok: true } | { ok: false; error: string } {
   if (!hasAssigneeForStartedStatus(status, assigneeId)) {
     return {
       ok: false,
       error: ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR,
-      fieldErrors: {
-        assigneeId: ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR,
-      },
     };
   }
 
@@ -65,7 +54,6 @@ export async function createTask(
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Check the task details.",
-      fieldErrors: getTaskValidationErrors(parsed.error),
     };
   }
 
@@ -80,9 +68,6 @@ export async function createTask(
       return {
         ok: false,
         error: "Assignee must be a member of this team.",
-        fieldErrors: {
-          assigneeId: "Assignee must be a member of this team.",
-        },
       };
     }
   }
@@ -110,7 +95,6 @@ export async function updateTask(
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Check the task details.",
-      fieldErrors: getTaskValidationErrors(parsed.error),
     };
   }
 
@@ -167,9 +151,6 @@ export async function updateTask(
         return {
           ok: false,
           error: "Assignee must be a member of this team.",
-          fieldErrors: {
-            assigneeId: "Assignee must be a member of this team.",
-          },
         };
       }
     }

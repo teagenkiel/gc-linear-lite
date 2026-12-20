@@ -59,27 +59,6 @@ export const updateTaskSchema = taskFieldsSchema.partial();
 
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
-export type TaskInputField = keyof CreateTaskInput;
-export type TaskValidationErrors = Partial<Record<TaskInputField, string>>;
-
-export const TASK_INPUT_FIELDS: ReadonlyArray<TaskInputField> =
-  taskFieldsSchema.keyof().options;
-
-export function getTaskValidationErrors(
-  error: z.ZodError<CreateTaskInput | UpdateTaskInput>,
-): TaskValidationErrors | undefined {
-  const flattened = z.flattenError(error).fieldErrors;
-  const fieldErrors: TaskValidationErrors = {};
-
-  for (const field of TASK_INPUT_FIELDS) {
-    const firstMessage = flattened[field]?.[0];
-    if (firstMessage) {
-      fieldErrors[field] = firstMessage;
-    }
-  }
-
-  return Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined;
-}
 
 // Client form aliases — kept strictly for src/components/forms/ and client views.
 export type TaskFormValues = CreateTaskInput;

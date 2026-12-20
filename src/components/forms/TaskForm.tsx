@@ -15,8 +15,8 @@ import {
   SelectValue,
 } from "@/components/primitives/Select";
 import { Textarea } from "@/components/primitives/Textarea";
-import type { TaskFormValues, TaskValidationErrors } from "@/lib/schemas/task";
-import { TASK_INPUT_FIELDS, createTaskSchema } from "@/lib/schemas/task";
+import type { TaskFormValues } from "@/lib/schemas/task";
+import { createTaskSchema } from "@/lib/schemas/task";
 import type { TaskAssignee } from "@/lib/types/task";
 import {
   TASK_PRIORITY_LABELS,
@@ -42,7 +42,6 @@ type TaskFormProps = {
   members: ReadonlyArray<TeamMember>;
   formerAssignee?: TaskAssignee | null;
   serverError?: string | null;
-  serverFieldErrors?: TaskValidationErrors;
   submitLabel?: string;
   onSubmit: (values: TaskFormValues, dirtyFields: TaskDirtyFields) => void;
   onDirtyChange?: (isDirty: boolean) => void;
@@ -63,7 +62,6 @@ export const TaskForm: React.FC<TaskFormProps> = ({
   members,
   formerAssignee,
   serverError,
-  serverFieldErrors,
   submitLabel = "Save",
   onSubmit,
   onDirtyChange,
@@ -84,8 +82,6 @@ export const TaskForm: React.FC<TaskFormProps> = ({
     control,
     handleSubmit,
     reset,
-    setError,
-    clearErrors,
     formState: { errors, isDirty, dirtyFields },
   } = useForm<TaskFormValues>({
     resolver: zodResolver(createTaskSchema),
@@ -99,25 +95,8 @@ export const TaskForm: React.FC<TaskFormProps> = ({
   }, [initialDraft, reset]);
 
   useEffect(() => {
-    if (!serverFieldErrors) {
-      return;
-    }
-
-    for (const field of TASK_INPUT_FIELDS) {
-      const message = serverFieldErrors[field];
-      if (message) {
-        setError(field, { type: "server", message });
-      }
-    }
-  }, [serverFieldErrors, setError]);
-
-  useEffect(() => {
     onDirtyChange?.(isDirty);
   }, [isDirty, onDirtyChange]);
-
-  const hasServerFieldErrors =
-    serverFieldErrors !== undefined &&
-    Object.values(serverFieldErrors).some(Boolean);
 
   const submitForm = handleSubmit((values) => {
     onSubmit(values, {
@@ -144,7 +123,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
       onKeyDown={handleKeyDown}
       className="space-y-lg"
     >
-      {serverError && !hasServerFieldErrors ? (
+      {serverError ? (
         <div
           role="alert"
           className="border-error-ink/25 bg-error-surface px-md py-sm text-body-md text-error-ink rounded-md border"
@@ -226,9 +205,6 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                   );
                   if (matched) {
                     field.onChange(matched);
-                    if (errors.assigneeId?.type === "server") {
-                      clearErrors("assigneeId");
-                    }
                   }
                 }}
               >
@@ -266,9 +242,6 @@ export const TaskForm: React.FC<TaskFormProps> = ({
                   );
                   if (matched) {
                     field.onChange(matched);
-                    if (errors.assigneeId?.type === "server") {
-                      clearErrors("assigneeId");
-                    }
                   }
                 }}
               >
@@ -343,12 +316,9 @@ export const TaskForm: React.FC<TaskFormProps> = ({
               return (
                 <Select
                   value={currentValue}
-                  onValueChange={(value) => {
-                    field.onChange(value === UNASSIGNED_VALUE ? null : value);
-                    if (errors.assigneeId?.type === "server") {
-                      clearErrors("assigneeId");
-                    }
-                  }}
+                  onValueChange={(value) =>
+                    field.onChange(value === UNASSIGNED_VALUE ? null : value)
+                  }
                 >
                   <SelectTrigger
                     id={assigneeId}
