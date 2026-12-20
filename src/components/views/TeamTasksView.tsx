@@ -9,6 +9,7 @@ import type { TaskDirtyFields } from "@/components/forms/TaskForm";
 import { Button } from "@/components/primitives/Button";
 import { CollapsibleSection } from "@/components/primitives/CollapsibleSection";
 import { BacklogGrid } from "@/components/views/BacklogGrid";
+import { InProgressGrid } from "@/components/views/InProgressGrid";
 import { useCreateTask } from "@/hooks/mutations/useCreateTask";
 import type { UpdateTaskVariables } from "@/hooks/mutations/useUpdateTask";
 import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
@@ -201,11 +202,15 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     (entry) => entry.taskIdentifier.toUpperCase() !== activeEditKey,
   );
 
+  const memberIds = new Set(members.map((member) => member.id));
   const visibleTasks = (tasks ?? []).filter(
     (task) => task.status !== TaskStatus.Done,
   );
   const inProgressTasks = visibleTasks.filter(
-    (task) => task.status !== TaskStatus.Open,
+    (task) =>
+      task.status !== TaskStatus.Open &&
+      task.assignee !== null &&
+      memberIds.has(task.assignee.id),
   );
   const backlogTasks = visibleTasks.filter(
     (task) => task.status === TaskStatus.Open,
@@ -471,11 +476,12 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
               title="In progress"
               count={inProgressTasks.length}
             >
-              <div role="status" className="py-lg text-center">
-                <p className="text-body-md text-text-secondary">
-                  In-progress grid coming next.
-                </p>
-              </div>
+              <InProgressGrid
+                tasks={inProgressTasks}
+                members={members}
+                currentUserId={currentUserId}
+                onSelectTask={handleSelectTask}
+              />
             </CollapsibleSection>
 
             <CollapsibleSection title="Backlog" count={backlogTasks.length}>
