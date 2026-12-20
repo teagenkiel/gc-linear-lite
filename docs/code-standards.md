@@ -1,0 +1,25 @@
+# Code Standards
+
+Coding conventions and structural rules for GC Linear Lite. Read alongside `AGENTS.md`, `GLOSSARY.md`, `DESIGN.md`, and `docs/adr/`.
+
+## File structure and client/server division
+
+Source under `src/` is grouped by layer, with a strict boundary between client/UI code and server data access (enforced by ESLint rules in `eslint.config.mjs` and the `server-only` package):
+
+- `src/app/`: Next.js App Router pages, layouts, Server Actions, and route handlers. Transport only — thin wrappers over `src/server/services/`.
+- `src/components/`: React UI components. Standard shadcn/ui primitives go directly in `src/components/` (no `ui/` subfolder); product-specific UI lives alongside them.
+- `src/server/`: server-only code (`import "server-only"`):
+  - `src/server/services/`: business logic and domain rules. Calls repositories; must never import `src/server/db.ts` or Prisma directly.
+  - `src/server/repositories/`: Prisma data access and mapping functions that convert Prisma records into domain types. Prisma types must never leave this layer.
+  - `src/server/db.ts`: the single Prisma client instance.
+  - `src/server/env.ts`: Zod-validated server environment variables.
+  - `src/server/generated/prisma/`: generated Prisma client (gitignored).
+- `src/lib/`: shared client/server helpers and domain types.
+
+`src/app/` and `src/components/` must never import `src/server/repositories/`, `src/server/db.ts`, `src/server/env.ts`, or Prisma directly. Always go through `src/server/services/`.
+
+## Types
+
+- All shared and domain types live in `src/lib/types/`.
+- Organize files by domain type — one file per domain concept (e.g. `src/lib/types/user.ts`, `src/lib/types/workspace.ts`, `src/lib/types/team.ts`, `src/lib/types/task.ts`).
+- Always use `type` aliases (`export type User = { ... }`) instead of `interface` declarations across the codebase.

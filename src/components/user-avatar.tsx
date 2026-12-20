@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
-interface UserAvatarProps {
+type UserAvatarProps = {
   name: string;
-}
+};
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);

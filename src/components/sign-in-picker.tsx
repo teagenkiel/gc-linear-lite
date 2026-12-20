@@ -7,11 +7,11 @@ import { useActionState } from "react";
 import type { SignInActionState } from "@/app/actions/auth";
 import { signInAsAction } from "@/app/actions/auth";
 import { UserAvatar } from "@/components/user-avatar";
-import type { User } from "@/lib/domain";
+import type { User } from "@/lib/types/user";
 
-interface SignInPickerProps {
+type SignInPickerProps = {
   users: ReadonlyArray<User>;
-}
+};
 
 const INITIAL_STATE: SignInActionState = {
   error: null,

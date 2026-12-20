@@ -17,7 +17,7 @@ within the workspace (e.g. `ENG`); a counter for the next Task number.
 
 **User**: name (and whatever the picker needs to display).
 
-**Membership**: User ↔ Team, many-to-many.
+**TeamMembership**: User ↔ Team, many-to-many.
 
 **Task**:
 
