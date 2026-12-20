@@ -14,11 +14,39 @@ _Avoid_: Organization, company, account
 A group of users within a **Workspace** that owns a set of **Tasks** and follows the shared **Status** workflow.
 _Avoid_: Squad, group, project
 
+**Member**:
+A user who belongs to a **Team**. Only members can be a team's **Assignees**.
+_Avoid_: Teammate, participant
+
+**Team Key**:
+A short, unique code for a **Team** (e.g. `ENG`) that prefixes its **Task Identifiers**.
+_Avoid_: Prefix, team code, slug
+
 ### Work
+
+**Task**:
+A unit of work owned by one **Team**, tracked through the **Status** workflow.
+_Avoid_: Issue, ticket, card (a card is only how a task is drawn)
+
+**Task Identifier**:
+The human-readable name of a **Task**: its team's **Team Key** plus a number counted within that team (e.g. `ENG-101`). Fixed once the task is created.
+_Avoid_: Task ID, ticket number, key
 
 **Status**:
 The stage of work a **Task** is in: one of Open, In Progress, In Review, or Done. The set is fixed for every team.
 _Avoid_: State, column, stage
+
+**Assignee**:
+The one **Member** of the task's **Team** responsible for a **Task**. A task may be unassigned.
+_Avoid_: Owner, responsible
+
+**Priority**:
+How urgent a **Task** is: Urgent, High, Medium, Low, or None.
+_Avoid_: Severity, importance
+
+**Points**:
+The estimated size of a **Task** on a fixed Fibonacci scale (1, 2, 3, 5, 8). A task without points is **Unestimated**.
+_Avoid_: Estimate, story points, size
 
 **Archived**:
 A **Task** hidden from everyday views, regardless of its **Status**.
