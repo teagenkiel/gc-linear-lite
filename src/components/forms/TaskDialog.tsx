@@ -28,6 +28,7 @@ import type { TeamMember } from "@/lib/types/team";
 
 type TaskDialogProps = {
   open: boolean;
+  mode: "create" | "edit";
   sessionKey: string | number;
   title: string;
   description: string;
@@ -47,6 +48,7 @@ type TaskDialogProps = {
 // TODO: Extract a generic global dialog component once there are more than two dialog instances.
 export const TaskDialog: React.FC<TaskDialogProps> = ({
   open,
+  mode,
   sessionKey,
   title,
   description,
@@ -161,6 +163,7 @@ export const TaskDialog: React.FC<TaskDialogProps> = ({
           {open ? (
             <TaskForm
               key={sessionKey}
+              mode={mode}
               defaultValues={defaultValues}
               initialDraft={initialDraft}
               members={members}

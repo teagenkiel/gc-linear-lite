@@ -2,6 +2,7 @@ export const TaskStatus = {
   Open: "OPEN",
   InProgress: "IN_PROGRESS",
   InReview: "IN_REVIEW",
+  Verification: "VERIFICATION",
   Done: "DONE",
 } as const;
 
@@ -31,6 +32,7 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   [TaskStatus.Open]: "Open",
   [TaskStatus.InProgress]: "In Progress",
   [TaskStatus.InReview]: "In Review",
+  [TaskStatus.Verification]: "Verification",
   [TaskStatus.Done]: "Done",
 };
 

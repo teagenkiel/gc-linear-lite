@@ -2,11 +2,14 @@ import "server-only";
 
 import type { CreateTaskInput, UpdateTaskInput } from "@/lib/schemas/task";
 import {
+  ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR,
   createTaskSchema,
+  hasAssigneeForStartedStatus,
   normalizeTaskDescription,
   updateTaskSchema,
 } from "@/lib/schemas/task";
 import type { Task } from "@/lib/types/task";
+import { TaskStatus } from "@/lib/types/task";
 import type { UpdateTaskRecordInput } from "@/server/repositories/tasks";
 import {
   createTaskRecord,
@@ -18,6 +21,20 @@ import { findTeamById, isUserMemberOfTeam } from "@/server/repositories/teams";
 
 export type TaskMutationResult =
   { ok: true; task: Task } | { ok: false; error: string };
+
+export function validateTaskAssigneeRule(
+  status: TaskStatus,
+  assigneeId: string | null,
+): { ok: true } | { ok: false; error: string } {
+  if (!hasAssigneeForStartedStatus(status, assigneeId)) {
+    return {
+      ok: false,
+      error: ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR,
+    };
+  }
+
+  return { ok: true };
+}
 
 export async function listTasks(teamId: string): Promise<Array<Task> | null> {
   const team = await findTeamById(teamId);
@@ -60,7 +77,7 @@ export async function createTask(
     teamId: team.id,
     title: parsed.data.title,
     description: normalizeTaskDescription(parsed.data.description),
-    status: parsed.data.status,
+    status: TaskStatus.Open,
     priority: parsed.data.priority,
     points: parsed.data.points,
     assigneeId: parsed.data.assigneeId,
@@ -85,6 +102,17 @@ export async function updateTask(
   const existingTask = await findActiveTaskById(taskId);
   if (!existingTask) {
     return { ok: false, error: "Task not found." };
+  }
+
+  const nextStatus = parsed.data.status ?? existingTask.status;
+  const nextAssigneeId =
+    parsed.data.assigneeId !== undefined
+      ? parsed.data.assigneeId
+      : (existingTask.assignee?.id ?? null);
+
+  const assigneeRule = validateTaskAssigneeRule(nextStatus, nextAssigneeId);
+  if (!assigneeRule.ok) {
+    return assigneeRule;
   }
 
   const patch: UpdateTaskRecordInput = {};

@@ -19,6 +19,7 @@ import {
   applyTaskPatchToFormValues,
   buildTaskUpdatePatch,
   taskToFormValues,
+  toCreateTaskInput,
 } from "@/lib/schemas/task";
 import type { Task } from "@/lib/types/task";
 import type { Team, TeamMember } from "@/lib/types/team";
@@ -172,7 +173,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
       serverError: null,
     }));
 
-    createTaskMutation.mutate(values, {
+    createTaskMutation.mutate(toCreateTaskInput(values), {
       onError: (error) => {
         isAnyDialogOpenRef.current = true;
         setCreateDialog((prev) => ({
@@ -373,6 +374,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 
       <TaskDialog
         open={createDialog.open}
+        mode="create"
         sessionKey={createDialog.sessionKey}
         title="New task"
         description={`Create a new task for ${team.name}.`}
@@ -387,6 +389,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 
       <TaskDialog
         open={editingTask !== null}
+        mode="edit"
         sessionKey={`${editingTask?.id ?? "none"}-${activeEditRecovery?.sessionKey ?? editSessionKey}`}
         title="Edit task"
         description={

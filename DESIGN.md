@@ -48,6 +48,9 @@ colors:
   status-in-review-surface: "#F2EBFA"
   status-in-review-ink: "#623494"
   status-in-review-accent: "#824BBF"
+  status-verification-surface: "#FBEAF2"
+  status-verification-ink: "#8C2355"
+  status-verification-accent: "#B83B74"
   status-done-surface: "#E7F0E5"
   status-done-ink: "#2E613D"
   status-done-accent: "#3F8052"
@@ -213,6 +216,9 @@ components:
   status-chip-in-review:
     backgroundColor: "{colors.status-in-review-surface}"
     textColor: "{colors.status-in-review-ink}"
+  status-chip-verification:
+    backgroundColor: "{colors.status-verification-surface}"
+    textColor: "{colors.status-verification-ink}"
   status-chip-done:
     backgroundColor: "{colors.status-done-surface}"
     textColor: "{colors.status-done-ink}"
@@ -278,6 +284,7 @@ Status tokens intentionally use hues outside the priority spectrum so status and
 - **Open (`status-open-*`)**: Stone / cool neutral.
 - **In Progress (`status-in-progress-*`)**: Amber / gold.
 - **In Review (`status-in-review-*`)**: Violet / plum.
+- **Verification (`status-verification-*`)**: Berry / rose.
 - **Done (`status-done-*`)**: Forest / sage green.
 
 Pair each status surface with its matching ink, optional accent indicator dot, and an explicit text label. Archived items stay visually quiet (muted neutral badge and reduced emphasis) while preserving their underlying status metadata.

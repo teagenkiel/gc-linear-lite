@@ -5,6 +5,7 @@ import type { CreateTaskInput } from "@/lib/schemas/task";
 import { normalizeTaskDescription } from "@/lib/schemas/task";
 import { taskKeys } from "@/lib/tasks/query-keys";
 import type { Task } from "@/lib/types/task";
+import { TaskStatus } from "@/lib/types/task";
 import type { TeamMember } from "@/lib/types/team";
 
 type UseCreateTaskOptions = {
@@ -55,7 +56,7 @@ export function useCreateTask({
         identifier: `${teamKey}-…`,
         title: input.title.trim(),
         description: normalizeTaskDescription(input.description),
-        status: input.status,
+        status: TaskStatus.Open,
         priority: input.priority,
         points: input.points,
         assignee,

@@ -26,21 +26,56 @@ export const taskPointsSchema = z.union([
 
 export const taskAssigneeIdSchema = z.string().min(1).nullable();
 
+export const ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR =
+  "Assign someone before starting work";
+
+export function hasAssigneeForStartedStatus(
+  status: TaskStatus,
+  assigneeId: string | null,
+): boolean {
+  return status === TaskStatus.Open || assigneeId !== null;
+}
+
 export const createTaskSchema = z.object({
   title: taskTitleSchema,
   description: taskDescriptionSchema,
-  status: taskStatusSchema,
   priority: taskPrioritySchema,
   points: taskPointsSchema.nullable(),
   assigneeId: taskAssigneeIdSchema,
 });
 
-export const updateTaskSchema = createTaskSchema.partial();
+const taskFieldsSchema = createTaskSchema.extend({
+  status: taskStatusSchema,
+});
 
-export type TaskFormValues = z.infer<typeof createTaskSchema>;
-export type CreateTaskInput = TaskFormValues;
+export const updateTaskSchema = taskFieldsSchema.partial();
+
+export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
+
+// Client form schema & aliases — kept strictly for src/components/forms/ and client views.
+export const taskFormSchema = taskFieldsSchema.superRefine((data, ctx) => {
+  if (!hasAssigneeForStartedStatus(data.status, data.assigneeId)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["assigneeId"],
+      message: ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR,
+    });
+  }
+});
+
+export type TaskFormValues = z.infer<typeof taskFieldsSchema>;
 export type TaskDirtyFieldMap = Partial<Record<keyof TaskFormValues, boolean>>;
+
+export function toCreateTaskInput(values: TaskFormValues): CreateTaskInput {
+  return {
+    title: values.title,
+    description: values.description,
+    priority: values.priority,
+    points: values.points,
+    assigneeId: values.assigneeId,
+  };
+}
 
 export const DEFAULT_TASK_FORM_VALUES: TaskFormValues = {
   title: "",
