@@ -33,11 +33,11 @@ The human-readable name of a **Task**: its team's **Team Key** plus a number cou
 _Avoid_: Task ID, ticket number, key
 
 **Status**:
-The stage of work a **Task** is in: one of Open, In Progress, In Review, or Done. The set is fixed for every team.
+The stage of work a **Task** is in: one of Open, In Progress, In Review, Verification, or Done, in that order. The set is fixed for every team.
 _Avoid_: State, column, stage
 
 **Assignee**:
-The one user responsible for a **Task**, chosen from the **Members** of the task's **Team**. A task may be unassigned.
+The one user responsible for a **Task**, chosen from the **Members** of the task's **Team**. A task may be unassigned only while its **Status** is Open; once work starts it must have an assignee.
 _Avoid_: Owner, responsible
 
 **Priority**:
@@ -47,6 +47,10 @@ _Avoid_: Severity, importance
 **Points**:
 The estimated size of a **Task** on a fixed Fibonacci scale (1, 2, 3, 5, 8). A task without points is **Unestimated**.
 _Avoid_: Estimate, story points, size
+
+**Backlog**:
+A **Team**'s **Tasks** with **Status** Open, whether assigned or not.
+_Avoid_: Todo, queue, icebox
 
 **Archived**:
 A **Task** hidden from everyday views, regardless of its **Status**.

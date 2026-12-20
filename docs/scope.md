@@ -16,7 +16,7 @@ in feature chunks; each chunk gets its own deep-dive session at development time
   stored in a cookie. All code resolves the current user through one function,
   so Google SSO later replaces only what's inside that function.
 - **Status workflow:** one fixed, app-wide set — Open → In Progress → In Review
-  → Done. Archived is a separate flag, not a status, so archiving keeps the
+  → Verification → Done (Verification added in Chunk 3). Archived is a separate flag, not a status, so archiving keeps the
   task's last status intact for Insights.
 - **Backend layering:** two layers. The *service* layer holds business logic
   (e.g. validating that an assignee is a team member); the *repository* layer
@@ -75,9 +75,11 @@ ticket (GCAI-13). See `docs/chunks/02-task-core.md`.
 *Serves: operational efficiency.*
 
 ### 3. Team Home — demo centerpiece
-Backlog grid (priority × points, coloured red → blue by priority), team
-in-progress grid (members × statuses), collapse/expand sections, hover
-quick-view in the sidebar, selecting tasks to edit, list view toggle.
+Backlog grid (a queue that fills left to right, top to bottom, ordered
+by priority then points, coloured red → blue by priority), team
+in-progress grid (a column per member × statuses), collapse/expand
+sections, hover quick-view in the sidebar, selecting tasks to edit. See
+`docs/chunks/03-team-home.md`.
 *Serves: efficiency, standardization.*
 
 ### 4. Regression test suite & CI
@@ -91,7 +93,7 @@ every chunk ships with tests.
 *Serves: protects existing features from regressions as new ones land.*
 
 ### 5. Filters & saved views
-One filter model shared by grid and list, filter state in the URL, views saved
+One filter model shared by the grids (and the list view, if it lands), filter state in the URL, views saved
 per user. *Required feature; standardizes how teams look at work.*
 
 ### 6. Keyboard-first
@@ -132,3 +134,6 @@ shortcut help overlay. Builds the shortcut registry (deferred from Foundation).
 6. Hosted deployment
 7. Workspace selection screen / multiple workspaces in the UI
 8. Command palette (⌘K)
+9. Drag and drop on Team Home's grids (Chunk 3 ships quick-view
+   transition actions instead)
+10. List view toggle on Team Home (moved out of Chunk 3)
