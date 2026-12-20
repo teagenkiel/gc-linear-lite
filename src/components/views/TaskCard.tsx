@@ -4,6 +4,7 @@ import type React from "react";
 
 import { UserAvatar } from "@/components/primitives/UserAvatar";
 import { useTaskQuickView } from "@/hooks/useTaskQuickView";
+import { isOptimisticTask } from "@/lib/tasks/optimistic";
 import {
   PRIORITY_CARD_CLASSES,
   getTaskCardAriaLabel,
@@ -27,7 +28,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
     handleCardHoverEnd,
   } = useTaskQuickView();
 
-  const isOptimistic = task.id.startsWith("optimistic-");
+  const isOptimistic = isOptimisticTask(task);
   const selected = !isOptimistic && selectedTaskId === task.id;
 
   return (

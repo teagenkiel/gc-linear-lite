@@ -172,3 +172,47 @@ export async function updateTaskRecord(
 
   return toTask(updated);
 }
+
+export type AdvanceTaskStatusRecordPatch = {
+  status: TaskStatus;
+  assigneeId?: string | null;
+};
+
+export async function advanceTaskStatusRecord(
+  taskId: string,
+  fromStatus: TaskStatus,
+  patch: AdvanceTaskStatusRecordPatch,
+): Promise<Task | null> {
+  return db.$transaction(async (tx) => {
+    const data: Prisma.TaskUncheckedUpdateManyInput = {
+      status: patch.status,
+    };
+
+    if (patch.assigneeId !== undefined) {
+      data.assigneeId = patch.assigneeId;
+    }
+
+    const updated = await tx.task.updateMany({
+      where: {
+        id: taskId,
+        archivedAt: null,
+        status: fromStatus,
+      },
+      data,
+    });
+
+    if (updated.count === 0) {
+      return null;
+    }
+
+    const record = await tx.task.findFirst({
+      where: {
+        id: taskId,
+        archivedAt: null,
+      },
+      include: taskInclude,
+    });
+
+    return record ? toTask(record) : null;
+  });
+}

@@ -1,6 +1,7 @@
 "use server";
 
 import type { CreateTaskInput, UpdateTaskInput } from "@/lib/schemas/task";
+import type { TaskStatus } from "@/lib/types/task";
 import { getCurrentUser } from "@/server/services/auth";
 import type { TaskMutationResult } from "@/server/services/tasks";
 import {
@@ -35,11 +36,12 @@ export async function updateTaskAction(
 
 export async function advanceTaskStatusAction(
   taskId: string,
+  fromStatus: TaskStatus,
 ): Promise<TaskMutationResult> {
   const currentUser = await getCurrentUser();
   if (!currentUser) {
     return { ok: false, error: "Sign in to update a task." };
   }
 
-  return advanceTaskStatus(taskId, currentUser.id);
+  return advanceTaskStatus(taskId, fromStatus, currentUser.id);
 }

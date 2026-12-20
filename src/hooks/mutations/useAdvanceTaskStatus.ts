@@ -2,18 +2,18 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { advanceTaskStatusAction } from "@/app/actions/tasks";
 import { taskKeys } from "@/lib/tasks/query-keys";
-import type { Task } from "@/lib/types/task";
-import { TaskStatus, getNextTaskStatus } from "@/lib/types/task";
-import type { TeamMember } from "@/lib/types/team";
+import { getForwardTransition } from "@/lib/tasks/transitions";
+import type { Task, TaskAssignee, TaskStatus } from "@/lib/types/task";
 
 export type AdvanceTaskStatusVariables = {
   taskId: string;
+  fromStatus: TaskStatus;
 };
 
 type UseAdvanceTaskStatusOptions = {
-  teamId: string;
-  members: ReadonlyArray<TeamMember>;
-  currentUserId: string;
+  teamId: string | null;
+  currentUser: TaskAssignee;
+  isCurrentUserMember: boolean;
   onAdvanceError?: (
     error: Error,
     variables: AdvanceTaskStatusVariables,
@@ -26,12 +26,12 @@ type AdvanceTaskStatusContext = {
 
 export function useAdvanceTaskStatus({
   teamId,
-  members,
-  currentUserId,
+  currentUser,
+  isCurrentUserMember,
   onAdvanceError,
 }: UseAdvanceTaskStatusOptions) {
   const queryClient = useQueryClient();
-  const queryKey = taskKeys.list(teamId);
+  const queryKey = taskKeys.list(teamId ?? "");
 
   return useMutation<
     Task,
@@ -39,14 +39,18 @@ export function useAdvanceTaskStatus({
     AdvanceTaskStatusVariables,
     AdvanceTaskStatusContext
   >({
-    mutationFn: async ({ taskId }) => {
-      const result = await advanceTaskStatusAction(taskId);
+    mutationFn: async ({ taskId, fromStatus }) => {
+      const result = await advanceTaskStatusAction(taskId, fromStatus);
       if (!result.ok) {
         throw new Error(result.error);
       }
       return result.task;
     },
     onMutate: async ({ taskId }) => {
+      if (!teamId) {
+        return { previousTask: undefined };
+      }
+
       await queryClient.cancelQueries({ queryKey });
 
       const existingTasks = queryClient.getQueryData<Array<Task>>(queryKey);
@@ -56,22 +60,18 @@ export function useAdvanceTaskStatus({
         return { previousTask: undefined };
       }
 
-      const nextStatus = getNextTaskStatus(previousTask.status);
-      if (!nextStatus) {
+      const transition = getForwardTransition(previousTask, {
+        actorId: currentUser.id,
+        actorIsMember: isCurrentUserMember,
+      });
+
+      if (!transition.ok) {
         return { previousTask };
       }
 
-      let nextAssignee = previousTask.assignee;
-      if (
-        previousTask.status === TaskStatus.Open &&
-        previousTask.assignee === null
-      ) {
-        const currentMember =
-          members.find((member) => member.id === currentUserId) ?? null;
-        if (currentMember) {
-          nextAssignee = currentMember;
-        }
-      }
+      const nextAssignee = transition.assignsActor
+        ? currentUser
+        : previousTask.assignee;
 
       queryClient.setQueryData<Array<Task>>(queryKey, (current) => {
         if (!current) {
@@ -85,7 +85,7 @@ export function useAdvanceTaskStatus({
 
           return {
             ...task,
-            status: nextStatus,
+            status: transition.nextStatus,
             assignee: nextAssignee,
             updatedAt: new Date().toISOString(),
           };
@@ -96,7 +96,7 @@ export function useAdvanceTaskStatus({
     },
     onError: (error, variables, context) => {
       const previousTask = context?.previousTask;
-      if (previousTask) {
+      if (previousTask && teamId) {
         queryClient.setQueryData<Array<Task>>(queryKey, (current) =>
           current
             ? current.map((task) =>
@@ -109,16 +109,21 @@ export function useAdvanceTaskStatus({
       onAdvanceError?.(error, variables);
     },
     onSettled: (updatedTask) => {
-      if (!updatedTask) {
+      if (!updatedTask || !teamId) {
         return;
       }
 
-      queryClient.setQueryData<Array<Task>>(queryKey, (current) =>
-        current
-          ? current.map((task) =>
-              task.id === updatedTask.id ? updatedTask : task,
-            )
-          : [updatedTask],
+      const existing = queryClient.getQueryData<Array<Task>>(queryKey);
+      if (!existing) {
+        void queryClient.invalidateQueries({ queryKey });
+        return;
+      }
+
+      queryClient.setQueryData<Array<Task>>(
+        queryKey,
+        existing.map((task) =>
+          task.id === updatedTask.id ? updatedTask : task,
+        ),
       );
     },
   });

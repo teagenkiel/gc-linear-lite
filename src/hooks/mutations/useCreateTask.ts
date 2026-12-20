@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createTaskAction } from "@/app/actions/tasks";
 import type { CreateTaskInput } from "@/lib/schemas/task";
 import { normalizeTaskDescription } from "@/lib/schemas/task";
+import { createOptimisticTaskId } from "@/lib/tasks/optimistic";
 import { taskKeys } from "@/lib/tasks/query-keys";
 import type { Task } from "@/lib/types/task";
 import { TaskStatus } from "@/lib/types/task";
@@ -43,7 +44,7 @@ export function useCreateTask({
       const existingTasks = queryClient.getQueryData<Array<Task>>(queryKey);
       const hadExistingList = existingTasks !== undefined;
       const highestNumber = existingTasks?.[0]?.number ?? 0;
-      const optimisticId = `optimistic-${crypto.randomUUID()}`;
+      const optimisticId = createOptimisticTaskId();
       const now = new Date().toISOString();
       const assignee = input.assigneeId
         ? (members.find((member) => member.id === input.assigneeId) ?? null)

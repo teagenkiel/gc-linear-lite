@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 
-import type { Task } from "@/lib/types/task";
+import type { Task, TaskStatus } from "@/lib/types/task";
 
 const HOVER_INTENT_DELAY_MS = 300;
 
@@ -20,26 +20,20 @@ type ScopedTaskId = {
   taskId: string;
 };
 
-export type AdvanceTaskErrorState = {
+export type TaskMovedEvent = {
   taskId: string;
-  message: string;
+  fromStatus?: TaskStatus;
+  toStatus: TaskStatus;
 };
 
 export type TeamSurfaceRegistration = {
   teamId: string;
-  isCurrentUserMember: boolean;
-  isAdvancingTask: boolean;
-  advanceError: AdvanceTaskErrorState | null;
   onEditTask: (task: Task) => void;
-  onAdvanceTask: (task: Task) => void;
-  onClearAdvanceError: () => void;
+  onTaskMoved?: (event: TaskMovedEvent) => void;
 };
 
 export type TaskQuickViewContextValue = {
   activeTeamId: string | null;
-  isCurrentUserMember: boolean;
-  isAdvancingTask: boolean;
-  advanceError: AdvanceTaskErrorState | null;
   selectedTaskId: string | null;
   activeTaskId: string | null;
   isPinned: boolean;
@@ -50,7 +44,7 @@ export type TaskQuickViewContextValue = {
   handleCardHoverEnd: (taskId: string) => void;
   registerTeamSurface: (registration: TeamSurfaceRegistration | null) => void;
   editTask: (task: Task) => void;
-  advanceTask: (task: Task) => void;
+  notifyTaskMoved: (event: TaskMovedEvent) => void;
 };
 
 export const TaskQuickViewContext =
@@ -65,15 +59,12 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
 }) => {
   const pathname = usePathname();
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const editHandlerRef = useRef<((task: Task) => void) | null>(null);
-  const advanceHandlerRef = useRef<((task: Task) => void) | null>(null);
-  const clearAdvanceErrorRef = useRef<(() => void) | null>(null);
+  const surfaceHandlersRef = useRef<Pick<
+    TeamSurfaceRegistration,
+    "onEditTask" | "onTaskMoved"
+  > | null>(null);
 
   const [activeTeamId, setActiveTeamId] = useState<string | null>(null);
-  const [isCurrentUserMember, setIsCurrentUserMember] = useState(false);
-  const [isAdvancingTask, setIsAdvancingTask] = useState(false);
-  const [advanceError, setAdvanceError] =
-    useState<AdvanceTaskErrorState | null>(null);
   const [selected, setSelected] = useState<ScopedTaskId | null>(null);
   const [hovered, setHovered] = useState<ScopedTaskId | null>(null);
 
@@ -97,7 +88,6 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
 
   const clearSelection = useCallback(() => {
     cancelHoverTimer();
-    clearAdvanceErrorRef.current?.();
     setSelected(null);
     setHovered(null);
   }, [cancelHoverTimer]);
@@ -105,7 +95,6 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
   const selectTask = useCallback(
     (taskId: string) => {
       cancelHoverTimer();
-      clearAdvanceErrorRef.current?.();
       setHovered(null);
       setSelected((previous) =>
         previous && previous.pathname === pathname && previous.taskId === taskId
@@ -148,13 +137,13 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
 
   const registerTeamSurface = useCallback(
     (registration: TeamSurfaceRegistration | null) => {
-      editHandlerRef.current = registration?.onEditTask ?? null;
-      advanceHandlerRef.current = registration?.onAdvanceTask ?? null;
-      clearAdvanceErrorRef.current = registration?.onClearAdvanceError ?? null;
+      surfaceHandlersRef.current = registration
+        ? {
+            onEditTask: registration.onEditTask,
+            onTaskMoved: registration.onTaskMoved,
+          }
+        : null;
       setActiveTeamId(registration?.teamId ?? null);
-      setIsCurrentUserMember(registration?.isCurrentUserMember ?? false);
-      setIsAdvancingTask(registration?.isAdvancingTask ?? false);
-      setAdvanceError(registration?.advanceError ?? null);
 
       if (!registration) {
         cancelHoverTimer();
@@ -166,12 +155,11 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
   );
 
   const editTask = useCallback((task: Task) => {
-    clearAdvanceErrorRef.current?.();
-    editHandlerRef.current?.(task);
+    surfaceHandlersRef.current?.onEditTask(task);
   }, []);
 
-  const advanceTask = useCallback((task: Task) => {
-    advanceHandlerRef.current?.(task);
+  const notifyTaskMoved = useCallback((event: TaskMovedEvent) => {
+    surfaceHandlersRef.current?.onTaskMoved?.(event);
   }, []);
 
   const activeTaskId = selectedTaskId ?? hoveredTaskId;
@@ -180,9 +168,6 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
   const value = useMemo<TaskQuickViewContextValue>(
     () => ({
       activeTeamId,
-      isCurrentUserMember,
-      isAdvancingTask,
-      advanceError,
       selectedTaskId,
       activeTaskId,
       isPinned,
@@ -193,13 +178,10 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
       handleCardHoverEnd,
       registerTeamSurface,
       editTask,
-      advanceTask,
+      notifyTaskMoved,
     }),
     [
       activeTeamId,
-      isCurrentUserMember,
-      isAdvancingTask,
-      advanceError,
       selectedTaskId,
       activeTaskId,
       isPinned,
@@ -210,7 +192,7 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
       handleCardHoverEnd,
       registerTeamSurface,
       editTask,
-      advanceTask,
+      notifyTaskMoved,
     ],
   );
 
