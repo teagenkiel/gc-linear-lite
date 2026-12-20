@@ -13,10 +13,18 @@ function toUser(record: PrismaUser): User {
   };
 }
 
-export async function findFirstUser(): Promise<User | null> {
-  const record = await db.user.findFirst({
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+export async function findUserById(id: string): Promise<User | null> {
+  const record = await db.user.findUnique({
+    where: { id },
   });
 
   return record ? toUser(record) : null;
+}
+
+export async function listUsers(): Promise<Array<User>> {
+  const records = await db.user.findMany({
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+  });
+
+  return records.map(toUser);
 }
