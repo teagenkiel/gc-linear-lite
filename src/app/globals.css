@@ -59,6 +59,9 @@
   --color-status-in-review-surface: #f2ebfa;
   --color-status-in-review-ink: #623494;
   --color-status-in-review-accent: #824bbf;
+  --color-status-verification-surface: #fbeaf2;
+  --color-status-verification-ink: #8c2355;
+  --color-status-verification-accent: #b83b74;
   --color-status-done-surface: #e7f0e5;
   --color-status-done-ink: #2e613d;
   --color-status-done-accent: #3f8052;

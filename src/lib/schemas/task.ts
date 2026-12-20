@@ -26,7 +26,17 @@ export const taskPointsSchema = z.union([
 
 export const taskAssigneeIdSchema = z.string().min(1).nullable();
 
-export const createTaskSchema = z.object({
+export const ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR =
+  "Assign someone before starting work";
+
+export function hasAssigneeForStartedStatus(
+  status: TaskStatus,
+  assigneeId: string | null,
+): boolean {
+  return status === TaskStatus.Open || assigneeId !== null;
+}
+
+const taskFieldsSchema = z.object({
   title: taskTitleSchema,
   description: taskDescriptionSchema,
   status: taskStatusSchema,
@@ -35,12 +45,23 @@ export const createTaskSchema = z.object({
   assigneeId: taskAssigneeIdSchema,
 });
 
-export const updateTaskSchema = createTaskSchema.partial();
+export const createTaskSchema = taskFieldsSchema.superRefine((data, ctx) => {
+  if (!hasAssigneeForStartedStatus(data.status, data.assigneeId)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["assigneeId"],
+      message: ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR,
+    });
+  }
+});
 
-export type TaskFormValues = z.infer<typeof createTaskSchema>;
+export const updateTaskSchema = taskFieldsSchema.partial();
+
+export type TaskFormValues = z.infer<typeof taskFieldsSchema>;
 export type CreateTaskInput = TaskFormValues;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type TaskDirtyFieldMap = Partial<Record<keyof TaskFormValues, boolean>>;
+export type TaskFieldErrors = Partial<Record<keyof TaskFormValues, string>>;
 
 export const DEFAULT_TASK_FORM_VALUES: TaskFormValues = {
   title: "",

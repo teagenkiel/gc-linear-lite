@@ -13,13 +13,18 @@ import type { UpdateTaskVariables } from "@/hooks/mutations/useUpdateTask";
 import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
 import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
 import { useTaskQueryParam } from "@/hooks/useTaskQueryParam";
-import type { TaskFormValues, UpdateTaskInput } from "@/lib/schemas/task";
+import type {
+  TaskFieldErrors,
+  TaskFormValues,
+  UpdateTaskInput,
+} from "@/lib/schemas/task";
 import {
   DEFAULT_TASK_FORM_VALUES,
   applyTaskPatchToFormValues,
   buildTaskUpdatePatch,
   taskToFormValues,
 } from "@/lib/schemas/task";
+import { TaskMutationError } from "@/lib/tasks/errors";
 import type { Task } from "@/lib/types/task";
 import type { Team, TeamMember } from "@/lib/types/team";
 
@@ -34,6 +39,7 @@ type CreateDialogState = {
   sessionKey: number;
   initialDraft?: TaskFormValues;
   serverError: string | null;
+  serverFieldErrors?: TaskFieldErrors;
 };
 
 type EditRecoveryState = {
@@ -41,6 +47,7 @@ type EditRecoveryState = {
   sessionKey: number;
   patch: UpdateTaskInput;
   serverError: string;
+  serverFieldErrors?: TaskFieldErrors;
 };
 
 export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
@@ -81,6 +88,8 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
       const key = variables.taskIdentifier.toUpperCase();
       const serverError =
         error instanceof Error ? error.message : "Could not save task.";
+      const serverFieldErrors =
+        error instanceof TaskMutationError ? error.fieldErrors : undefined;
 
       setFailedEditsByIdentifier((prev) => ({
         ...prev,
@@ -89,6 +98,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
           sessionKey: recoverySessionKey,
           patch: variables.patch,
           serverError,
+          serverFieldErrors,
         },
       }));
 
@@ -144,6 +154,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
       open: true,
       sessionKey: prev.sessionKey + 1,
       serverError: null,
+      serverFieldErrors: undefined,
     }));
   }
 
@@ -154,6 +165,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
       open: false,
       initialDraft: undefined,
       serverError: null,
+      serverFieldErrors: undefined,
     }));
   }
 
@@ -170,6 +182,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
       open: false,
       initialDraft: undefined,
       serverError: null,
+      serverFieldErrors: undefined,
     }));
 
     createTaskMutation.mutate(values, {
@@ -181,6 +194,8 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
           initialDraft: values,
           serverError:
             error instanceof Error ? error.message : "Could not create task.",
+          serverFieldErrors:
+            error instanceof TaskMutationError ? error.fieldErrors : undefined,
         }));
       },
       onSettled: () => {
@@ -380,6 +395,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
         initialDraft={createDialog.initialDraft}
         members={members}
         serverError={createDialog.serverError}
+        serverFieldErrors={createDialog.serverFieldErrors}
         returnFocusToRef={newTaskButtonRef}
         onSubmit={handleCreateSubmit}
         onRequestClose={handleCloseCreateDialog}
@@ -400,6 +416,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
         members={members}
         formerAssignee={editingTask?.assignee ?? null}
         serverError={activeEditRecovery?.serverError ?? null}
+        serverFieldErrors={activeEditRecovery?.serverFieldErrors}
         getReturnFocusElement={getEditReturnFocusElement}
         onSubmit={handleEditSubmit}
         onRequestClose={handleCloseEditDialog}

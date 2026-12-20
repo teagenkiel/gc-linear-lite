@@ -1,12 +1,19 @@
 import "server-only";
 
-import type { CreateTaskInput, UpdateTaskInput } from "@/lib/schemas/task";
+import type {
+  CreateTaskInput,
+  TaskFieldErrors,
+  TaskFormValues,
+  UpdateTaskInput,
+} from "@/lib/schemas/task";
 import {
+  ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR,
   createTaskSchema,
+  hasAssigneeForStartedStatus,
   normalizeTaskDescription,
   updateTaskSchema,
 } from "@/lib/schemas/task";
-import type { Task } from "@/lib/types/task";
+import type { Task, TaskStatus } from "@/lib/types/task";
 import type { UpdateTaskRecordInput } from "@/server/repositories/tasks";
 import {
   createTaskRecord,
@@ -17,7 +24,53 @@ import {
 import { findTeamById, isUserMemberOfTeam } from "@/server/repositories/teams";
 
 export type TaskMutationResult =
-  { ok: true; task: Task } | { ok: false; error: string };
+  | { ok: true; task: Task }
+  | { ok: false; error: string; fieldErrors?: TaskFieldErrors };
+
+const TASK_FORM_FIELDS = new Set<string>([
+  "title",
+  "description",
+  "status",
+  "priority",
+  "points",
+  "assigneeId",
+]);
+
+function isTaskFormField(value: unknown): value is keyof TaskFormValues {
+  return typeof value === "string" && TASK_FORM_FIELDS.has(value);
+}
+
+function extractTaskFieldErrors(
+  issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>,
+): TaskFieldErrors | undefined {
+  const fieldErrors: TaskFieldErrors = {};
+
+  for (const issue of issues) {
+    const field = issue.path[0];
+    if (isTaskFormField(field) && !(field in fieldErrors)) {
+      fieldErrors[field] = issue.message;
+    }
+  }
+
+  return Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined;
+}
+
+export function validateTaskAssigneeRule(
+  status: TaskStatus,
+  assigneeId: string | null,
+): { ok: true } | { ok: false; error: string; fieldErrors: TaskFieldErrors } {
+  if (!hasAssigneeForStartedStatus(status, assigneeId)) {
+    return {
+      ok: false,
+      error: ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR,
+      fieldErrors: {
+        assigneeId: ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR,
+      },
+    };
+  }
+
+  return { ok: true };
+}
 
 export async function listTasks(teamId: string): Promise<Array<Task> | null> {
   const team = await findTeamById(teamId);
@@ -38,7 +91,16 @@ export async function createTask(
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Check the task details.",
+      fieldErrors: extractTaskFieldErrors(parsed.error.issues),
     };
+  }
+
+  const assigneeRule = validateTaskAssigneeRule(
+    parsed.data.status,
+    parsed.data.assigneeId,
+  );
+  if (!assigneeRule.ok) {
+    return assigneeRule;
   }
 
   const team = await findTeamById(teamId);
@@ -52,6 +114,9 @@ export async function createTask(
       return {
         ok: false,
         error: "Assignee must be a member of this team.",
+        fieldErrors: {
+          assigneeId: "Assignee must be a member of this team.",
+        },
       };
     }
   }
@@ -79,12 +144,24 @@ export async function updateTask(
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Check the task details.",
+      fieldErrors: extractTaskFieldErrors(parsed.error.issues),
     };
   }
 
   const existingTask = await findActiveTaskById(taskId);
   if (!existingTask) {
     return { ok: false, error: "Task not found." };
+  }
+
+  const nextStatus = parsed.data.status ?? existingTask.status;
+  const nextAssigneeId =
+    parsed.data.assigneeId !== undefined
+      ? parsed.data.assigneeId
+      : (existingTask.assignee?.id ?? null);
+
+  const assigneeRule = validateTaskAssigneeRule(nextStatus, nextAssigneeId);
+  if (!assigneeRule.ok) {
+    return assigneeRule;
   }
 
   const patch: UpdateTaskRecordInput = {};
@@ -124,6 +201,9 @@ export async function updateTask(
         return {
           ok: false,
           error: "Assignee must be a member of this team.",
+          fieldErrors: {
+            assigneeId: "Assignee must be a member of this team.",
+          },
         };
       }
     }

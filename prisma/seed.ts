@@ -49,6 +49,15 @@ const SEED_TASKS: ReadonlyArray<SeedTaskInput> = [
     points: 2,
     assignedToSeedUser: true,
   },
+  {
+    title: "Verify task edit rollback preserves draft input",
+    description:
+      "Confirm failed saves restore the edited draft and surface an inline error.",
+    status: TaskStatus.VERIFICATION,
+    priority: TaskPriority.LOW,
+    points: 1,
+    assignedToSeedUser: true,
+  },
 ];
 
 async function createSeedTask(
@@ -56,6 +65,12 @@ async function createSeedTask(
   creatorId: string,
   input: SeedTaskInput,
 ): Promise<{ number: number }> {
+  if (input.status !== TaskStatus.OPEN && !input.assignedToSeedUser) {
+    throw new Error(
+      `Seed task "${input.title}" with status ${input.status} must have an assignee.`,
+    );
+  }
+
   return prisma.$transaction(async (tx) => {
     const updatedTeam = await tx.team.update({
       where: { id: teamId },
