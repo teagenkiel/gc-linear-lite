@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { TaskQuickViewProvider } from "@/providers/TaskQuickViewProvider";
 import { AppSidebar } from "@/components/views/AppSidebar";
 import { getCurrentUser } from "@/server/services/auth";
 import { getWorkspaceTeamsForUser } from "@/server/services/teams";
@@ -30,13 +31,15 @@ export default async function WorkspaceLayout({
   const teams = await getWorkspaceTeamsForUser(workspace.id, currentUser.id);
 
   return (
-    <div className="bg-canvas flex min-h-screen">
-      <AppSidebar
-        workspace={workspace}
-        teams={teams}
-        currentUser={currentUser}
-      />
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
+    <TaskQuickViewProvider>
+      <div className="bg-canvas flex min-h-screen">
+        <AppSidebar
+          workspace={workspace}
+          teams={teams}
+          currentUser={currentUser}
+        />
+        <div className="min-w-0 flex-1">{children}</div>
+      </div>
+    </TaskQuickViewProvider>
   );
 }

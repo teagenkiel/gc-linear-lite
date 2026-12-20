@@ -8,6 +8,10 @@ import type React from "react";
 import { signOutAction } from "@/app/actions/auth";
 import { SpectralMark } from "@/components/primitives/SpectralMark";
 import { UserAvatar } from "@/components/primitives/UserAvatar";
+import { TaskQuickView } from "@/components/views/TaskQuickView";
+import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
+import { useTaskQuickView } from "@/hooks/useTaskQuickView";
+import { TaskStatus } from "@/lib/types/task";
 import type { TeamWithMembership } from "@/lib/types/team";
 import type { User } from "@/lib/types/user";
 import type { Workspace } from "@/lib/types/workspace";
@@ -24,6 +28,24 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   currentUser,
 }) => {
   const pathname = usePathname();
+  const {
+    activeTeamId,
+    activeTaskId,
+    selectedTaskId,
+    isPinned,
+    clearSelection,
+    editTask,
+  } = useTaskQuickView();
+  const { data: teamTasks } = useTeamTasks(activeTeamId);
+
+  const activeTask =
+    activeTaskId && teamTasks
+      ? (teamTasks.find(
+          (task) => task.id === activeTaskId && task.status !== TaskStatus.Done,
+        ) ?? null)
+      : null;
+  const isShowingPinnedTask =
+    isPinned && activeTask !== null && activeTask.id === selectedTaskId;
 
   const yourTeams = teams.filter((team) => team.isMember);
   const browseTeams = teams.filter((team) => !team.isMember);
@@ -51,92 +73,104 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         </Link>
       </div>
 
-      <nav
-        aria-label="Workspace teams"
-        className="space-y-lg p-md flex-1 overflow-y-auto"
-      >
-        <section aria-labelledby="your-teams-heading" className="space-y-xs">
-          <h2
-            id="your-teams-heading"
-            className="px-sm text-label-sm text-text-secondary"
+      {activeTask ? (
+        <TaskQuickView
+          task={activeTask}
+          isPinned={isShowingPinnedTask}
+          onClose={() => clearSelection({ restoreFocus: true })}
+          onEdit={editTask}
+        />
+      ) : (
+        <nav
+          aria-label="Workspace teams"
+          className="space-y-lg p-md flex-1 overflow-y-auto"
+        >
+          <section aria-labelledby="your-teams-heading" className="space-y-xs">
+            <h2
+              id="your-teams-heading"
+              className="px-sm text-label-sm text-text-secondary"
+            >
+              Your teams
+            </h2>
+
+            {yourTeams.length === 0 ? (
+              <p className="px-sm py-xs text-caption text-text-secondary">
+                No teams yet.
+              </p>
+            ) : (
+              <ul role="list" className="space-y-xs">
+                {yourTeams.map((team) => {
+                  const href = getTeamHref(team.key);
+                  const isActive = pathname === href;
+
+                  return (
+                    <li key={team.id}>
+                      <Link
+                        href={href}
+                        aria-current={isActive ? "page" : undefined}
+                        className={
+                          isActive
+                            ? "gap-sm bg-accent-soft px-sm text-label-md text-accent-ink flex min-h-8 items-center rounded-md transition-colors duration-150 ease-out"
+                            : "gap-sm px-sm text-label-md text-text-secondary hover:bg-surface-muted hover:text-on-surface flex min-h-8 items-center rounded-md transition-colors duration-150 ease-out"
+                        }
+                      >
+                        <span className="text-mono-sm shrink-0 font-mono">
+                          {team.key}
+                        </span>
+                        <span className="truncate">{team.name}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section
+            aria-labelledby="browse-teams-heading"
+            className="space-y-xs"
           >
-            Your teams
-          </h2>
+            <h2
+              id="browse-teams-heading"
+              className="px-sm text-label-sm text-text-secondary"
+            >
+              Browse teams
+            </h2>
 
-          {yourTeams.length === 0 ? (
-            <p className="px-sm py-xs text-caption text-text-secondary">
-              No teams yet.
-            </p>
-          ) : (
-            <ul role="list" className="space-y-xs">
-              {yourTeams.map((team) => {
-                const href = getTeamHref(team.key);
-                const isActive = pathname === href;
+            {browseTeams.length === 0 ? (
+              <p className="px-sm py-xs text-caption text-text-secondary">
+                No other teams.
+              </p>
+            ) : (
+              <ul role="list" className="space-y-xs">
+                {browseTeams.map((team) => {
+                  const href = getTeamHref(team.key);
+                  const isActive = pathname === href;
 
-                return (
-                  <li key={team.id}>
-                    <Link
-                      href={href}
-                      aria-current={isActive ? "page" : undefined}
-                      className={
-                        isActive
-                          ? "gap-sm bg-accent-soft px-sm text-label-md text-accent-ink flex min-h-8 items-center rounded-md transition-colors duration-150 ease-out"
-                          : "gap-sm px-sm text-label-md text-text-secondary hover:bg-surface-muted hover:text-on-surface flex min-h-8 items-center rounded-md transition-colors duration-150 ease-out"
-                      }
-                    >
-                      <span className="text-mono-sm shrink-0 font-mono">
-                        {team.key}
-                      </span>
-                      <span className="truncate">{team.name}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-
-        <section aria-labelledby="browse-teams-heading" className="space-y-xs">
-          <h2
-            id="browse-teams-heading"
-            className="px-sm text-label-sm text-text-secondary"
-          >
-            Browse teams
-          </h2>
-
-          {browseTeams.length === 0 ? (
-            <p className="px-sm py-xs text-caption text-text-secondary">
-              No other teams.
-            </p>
-          ) : (
-            <ul role="list" className="space-y-xs">
-              {browseTeams.map((team) => {
-                const href = getTeamHref(team.key);
-                const isActive = pathname === href;
-
-                return (
-                  <li key={team.id}>
-                    <Link
-                      href={href}
-                      aria-current={isActive ? "page" : undefined}
-                      className={
-                        isActive
-                          ? "gap-sm bg-accent-soft px-sm text-label-md text-accent-ink flex min-h-8 items-center rounded-md transition-colors duration-150 ease-out"
-                          : "gap-sm px-sm text-label-md text-text-secondary hover:bg-surface-muted hover:text-on-surface flex min-h-8 items-center rounded-md transition-colors duration-150 ease-out"
-                      }
-                    >
-                      <span className="text-mono-sm shrink-0 font-mono">
-                        {team.key}
-                      </span>
-                      <span className="truncate">{team.name}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      </nav>
+                  return (
+                    <li key={team.id}>
+                      <Link
+                        href={href}
+                        aria-current={isActive ? "page" : undefined}
+                        className={
+                          isActive
+                            ? "gap-sm bg-accent-soft px-sm text-label-md text-accent-ink flex min-h-8 items-center rounded-md transition-colors duration-150 ease-out"
+                            : "gap-sm px-sm text-label-md text-text-secondary hover:bg-surface-muted hover:text-on-surface flex min-h-8 items-center rounded-md transition-colors duration-150 ease-out"
+                        }
+                      >
+                        <span className="text-mono-sm shrink-0 font-mono">
+                          {team.key}
+                        </span>
+                        <span className="truncate">{team.name}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </nav>
+      )}
 
       <footer className="border-border p-md border-t">
         <div className="gap-sm flex items-center justify-between">

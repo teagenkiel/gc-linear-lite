@@ -71,9 +71,15 @@ async function fetchTeamTasks(teamId: string): Promise<Array<Task>> {
   return parsed.data.tasks;
 }
 
-export function useTeamTasks(teamId: string) {
+export function useTeamTasks(teamId: string | null) {
   return useQuery({
-    queryKey: taskKeys.list(teamId),
-    queryFn: () => fetchTeamTasks(teamId),
+    queryKey: taskKeys.list(teamId ?? "__none__"),
+    queryFn: () => {
+      if (!teamId) {
+        return Promise.resolve([]);
+      }
+      return fetchTeamTasks(teamId);
+    },
+    enabled: Boolean(teamId),
   });
 }

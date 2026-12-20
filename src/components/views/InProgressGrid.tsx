@@ -25,14 +25,24 @@ type InProgressGridProps = {
   tasks: ReadonlyArray<Task>;
   members: ReadonlyArray<TeamMember>;
   currentUserId: string;
+  selectedTaskId?: string | null;
   onSelectTask?: (task: Task) => void;
+  onHoverStartTask?: (task: Task) => void;
+  onHoverEndTask?: (task: Task) => void;
+  onFocusTask?: (task: Task) => void;
+  onBlurTask?: (task: Task) => void;
 };
 
 export const InProgressGrid: React.FC<InProgressGridProps> = ({
   tasks,
   members,
   currentUserId,
+  selectedTaskId,
   onSelectTask,
+  onHoverStartTask,
+  onHoverEndTask,
+  onFocusTask,
+  onBlurTask,
 }) => {
   if (members.length === 0) {
     return (
@@ -150,7 +160,12 @@ export const InProgressGrid: React.FC<InProgressGridProps> = ({
                           key={task.id}
                           task={task}
                           showAssigneeAvatar={false}
+                          selected={selectedTaskId === task.id}
                           onSelect={onSelectTask}
+                          onHoverStart={onHoverStartTask}
+                          onHoverEnd={onHoverEndTask}
+                          onCardFocus={onFocusTask}
+                          onCardBlur={onBlurTask}
                         />
                       ))}
                     </div>
