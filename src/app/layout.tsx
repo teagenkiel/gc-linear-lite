@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import type { ReactNode } from "react";
 
-import { QueryProvider } from "@/components/providers/QueryProvider";
+import { QueryProvider } from "@/providers/QueryProvider";
 
 import "./globals.css";
 
