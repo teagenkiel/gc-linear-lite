@@ -7,21 +7,28 @@ import { taskKeys } from "@/lib/tasks/query-keys";
 import type { Task } from "@/lib/types/task";
 import type { TeamMember } from "@/lib/types/team";
 
+export type UpdateTaskVariables = {
+  taskId: string;
+  taskIdentifier: string;
+  patch: UpdateTaskInput;
+  submittedSession: number;
+};
+
 type UseUpdateTaskOptions = {
   teamId: string;
   members: ReadonlyArray<TeamMember>;
-};
-
-type UpdateTaskVariables = {
-  taskId: string;
-  patch: UpdateTaskInput;
+  onUpdateError?: (error: Error, variables: UpdateTaskVariables) => void;
 };
 
 type UpdateTaskContext = {
   previousTask: Task | undefined;
 };
 
-export function useUpdateTask({ teamId, members }: UseUpdateTaskOptions) {
+export function useUpdateTask({
+  teamId,
+  members,
+  onUpdateError,
+}: UseUpdateTaskOptions) {
   const queryClient = useQueryClient();
   const queryKey = taskKeys.list(teamId);
 
@@ -77,17 +84,50 @@ export function useUpdateTask({ teamId, members }: UseUpdateTaskOptions) {
 
       return { previousTask };
     },
-    onError: (_error, { taskId }, context) => {
+    onError: (error, variables, context) => {
       const previousTask = context?.previousTask;
-      if (!previousTask) {
-        return;
+      if (previousTask) {
+        const { taskId, patch } = variables;
+
+        queryClient.setQueryData<Array<Task>>(queryKey, (current) =>
+          current
+            ? current.map((task) => {
+                if (task.id !== taskId) {
+                  return task;
+                }
+
+                return {
+                  ...task,
+                  title:
+                    patch.title !== undefined ? previousTask.title : task.title,
+                  description:
+                    patch.description !== undefined
+                      ? previousTask.description
+                      : task.description,
+                  status:
+                    patch.status !== undefined
+                      ? previousTask.status
+                      : task.status,
+                  priority:
+                    patch.priority !== undefined
+                      ? previousTask.priority
+                      : task.priority,
+                  points:
+                    patch.points !== undefined
+                      ? previousTask.points
+                      : task.points,
+                  assignee:
+                    patch.assigneeId !== undefined
+                      ? previousTask.assignee
+                      : task.assignee,
+                  updatedAt: previousTask.updatedAt,
+                };
+              })
+            : current,
+        );
       }
 
-      queryClient.setQueryData<Array<Task>>(queryKey, (current) =>
-        current
-          ? current.map((task) => (task.id === taskId ? previousTask : task))
-          : current,
-      );
+      onUpdateError?.(error, variables);
     },
     onSettled: (updatedTask) => {
       if (!updatedTask) {

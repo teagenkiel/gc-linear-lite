@@ -104,3 +104,19 @@ export function buildTaskUpdatePatch(
 
   return patch;
 }
+
+export function applyTaskPatchToFormValues(
+  base: TaskFormValues,
+  patch: UpdateTaskInput,
+): TaskFormValues {
+  return {
+    title: patch.title !== undefined ? patch.title : base.title,
+    description:
+      patch.description !== undefined ? patch.description : base.description,
+    status: patch.status !== undefined ? patch.status : base.status,
+    priority: patch.priority !== undefined ? patch.priority : base.priority,
+    points: patch.points !== undefined ? patch.points : base.points,
+    assigneeId:
+      patch.assigneeId !== undefined ? patch.assigneeId : base.assigneeId,
+  };
+}

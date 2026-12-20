@@ -2,19 +2,21 @@
 
 import { Plus } from "lucide-react";
 import type React from "react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { TaskDialog } from "@/components/forms/TaskDialog";
 import type { TaskDirtyFields } from "@/components/forms/TaskForm";
 import { Button } from "@/components/primitives/Button";
 import { TaskList } from "@/components/views/TaskList";
 import { useCreateTask } from "@/hooks/mutations/useCreateTask";
+import type { UpdateTaskVariables } from "@/hooks/mutations/useUpdateTask";
 import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
 import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
 import { useTaskQueryParam } from "@/hooks/useTaskQueryParam";
-import type { TaskFormValues } from "@/lib/schemas/task";
+import type { TaskFormValues, UpdateTaskInput } from "@/lib/schemas/task";
 import {
   DEFAULT_TASK_FORM_VALUES,
+  applyTaskPatchToFormValues,
   buildTaskUpdatePatch,
   taskToFormValues,
 } from "@/lib/schemas/task";
@@ -37,7 +39,7 @@ type CreateDialogState = {
 type EditRecoveryState = {
   taskIdentifier: string;
   sessionKey: number;
-  initialDraft: TaskFormValues;
+  patch: UpdateTaskInput;
   serverError: string;
 };
 
@@ -48,7 +50,9 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 }) => {
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null);
   const isCreateInFlightRef = useRef(false);
+  const isAnyDialogOpenRef = useRef(false);
   const lastEditedIdentifierRef = useRef<string | null>(null);
+  const lastSubmittedEditSessionRef = useRef<number | null>(null);
   const editSessionCounterRef = useRef(0);
   const [createDialog, setCreateDialog] = useState<CreateDialogState>({
     open: false,
@@ -56,9 +60,9 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     serverError: null,
   });
   const [editSessionKey, setEditSessionKey] = useState(0);
-  const [editRecovery, setEditRecovery] = useState<EditRecoveryState | null>(
-    null,
-  );
+  const [failedEditsByIdentifier, setFailedEditsByIdentifier] = useState<
+    Record<string, EditRecoveryState>
+  >({});
 
   const { data: tasks } = useTeamTasks(team.id);
   const { taskIdentifier, setTaskIdentifier } = useTaskQueryParam();
@@ -70,9 +74,40 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     members,
   });
 
+  const handleEditMutationError = useCallback(
+    (error: Error, variables: UpdateTaskVariables) => {
+      editSessionCounterRef.current += 1;
+      const recoverySessionKey = editSessionCounterRef.current;
+      const key = variables.taskIdentifier.toUpperCase();
+      const serverError =
+        error instanceof Error ? error.message : "Could not save task.";
+
+      setFailedEditsByIdentifier((prev) => ({
+        ...prev,
+        [key]: {
+          taskIdentifier: variables.taskIdentifier,
+          sessionKey: recoverySessionKey,
+          patch: variables.patch,
+          serverError,
+        },
+      }));
+
+      const isSameSession =
+        variables.submittedSession === lastSubmittedEditSessionRef.current;
+
+      if (!isAnyDialogOpenRef.current && isSameSession) {
+        isAnyDialogOpenRef.current = true;
+        setEditSessionKey(recoverySessionKey);
+        setTaskIdentifier(variables.taskIdentifier);
+      }
+    },
+    [setTaskIdentifier],
+  );
+
   const updateTaskMutation = useUpdateTask({
     teamId: team.id,
     members,
+    onUpdateError: handleEditMutationError,
   });
 
   const isCreatePending = createTaskMutation.isPending;
@@ -85,19 +120,26 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
         ) ?? null)
       : null;
 
-  const activeEditRecovery =
-    editingTask &&
-    editRecovery &&
-    editRecovery.taskIdentifier.toUpperCase() ===
-      editingTask.identifier.toUpperCase()
-      ? editRecovery
-      : null;
+  useEffect(() => {
+    isAnyDialogOpenRef.current = createDialog.open || editingTask !== null;
+  }, [createDialog.open, editingTask]);
+
+  const activeEditKey = editingTask?.identifier.toUpperCase() ?? null;
+  const activeEditRecovery = activeEditKey
+    ? (failedEditsByIdentifier[activeEditKey] ?? null)
+    : null;
+
+  const backgroundFailedEdits = Object.values(failedEditsByIdentifier).filter(
+    (entry) => entry.taskIdentifier.toUpperCase() !== activeEditKey,
+  );
 
   function handleOpenCreateDialog(): void {
     if (isCreateInFlightRef.current || isCreatePending) {
       return;
     }
 
+    isAnyDialogOpenRef.current = true;
+    lastSubmittedEditSessionRef.current = null;
     setCreateDialog((prev) => ({
       open: true,
       sessionKey: prev.sessionKey + 1,
@@ -106,6 +148,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   }
 
   function handleCloseCreateDialog(): void {
+    isAnyDialogOpenRef.current = editingTask !== null;
     setCreateDialog((prev) => ({
       ...prev,
       open: false,
@@ -120,6 +163,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     }
 
     isCreateInFlightRef.current = true;
+    isAnyDialogOpenRef.current = editingTask !== null;
 
     setCreateDialog((prev) => ({
       ...prev,
@@ -130,6 +174,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 
     createTaskMutation.mutate(values, {
       onError: (error) => {
+        isAnyDialogOpenRef.current = true;
         setCreateDialog((prev) => ({
           open: true,
           sessionKey: prev.sessionKey + 1,
@@ -144,25 +189,54 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     });
   }
 
+  function openTaskByIdentifier(identifier: string): void {
+    isAnyDialogOpenRef.current = true;
+    lastSubmittedEditSessionRef.current = null;
+    lastEditedIdentifierRef.current = identifier;
+    editSessionCounterRef.current += 1;
+    setEditSessionKey(editSessionCounterRef.current);
+    setTaskIdentifier(identifier);
+  }
+
   function handleSelectTask(task: Task): void {
     if (task.id.startsWith("optimistic-")) {
       return;
     }
 
-    lastEditedIdentifierRef.current = task.identifier;
-    editSessionCounterRef.current += 1;
-    setEditRecovery(null);
-    setEditSessionKey(editSessionCounterRef.current);
-    setTaskIdentifier(task.identifier);
+    openTaskByIdentifier(task.identifier);
+  }
+
+  function handleDismissFailedEdit(identifier: string): void {
+    const key = identifier.toUpperCase();
+    setFailedEditsByIdentifier((prev) => {
+      if (!(key in prev)) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   }
 
   const handleCloseEditDialog = useCallback(() => {
+    isAnyDialogOpenRef.current = createDialog.open;
+    lastSubmittedEditSessionRef.current = null;
+
     if (editingTask) {
       lastEditedIdentifierRef.current = editingTask.identifier;
+      const key = editingTask.identifier.toUpperCase();
+      setFailedEditsByIdentifier((prev) => {
+        if (!(key in prev)) {
+          return prev;
+        }
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
     }
-    setEditRecovery(null);
+
     setTaskIdentifier(null);
-  }, [editingTask, setTaskIdentifier]);
+  }, [createDialog.open, editingTask, setTaskIdentifier]);
 
   const getEditReturnFocusElement = useCallback((): HTMLElement | null => {
     const targetIdentifier =
@@ -185,34 +259,45 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 
     const targetTask = editingTask;
     const patch = buildTaskUpdatePatch(values, dirtyFields);
+    const key = targetTask.identifier.toUpperCase();
 
+    editSessionCounterRef.current += 1;
+    const submittedSession = editSessionCounterRef.current;
+    lastSubmittedEditSessionRef.current = submittedSession;
     lastEditedIdentifierRef.current = targetTask.identifier;
-    setEditRecovery(null);
+    isAnyDialogOpenRef.current = createDialog.open;
+
+    setFailedEditsByIdentifier((prev) => {
+      if (!(key in prev)) {
+        return prev;
+      }
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
     setTaskIdentifier(null);
 
     if (Object.keys(patch).length === 0) {
+      lastSubmittedEditSessionRef.current = null;
       return;
     }
 
-    updateTaskMutation.mutate(
-      { taskId: targetTask.id, patch },
-      {
-        onError: (error) => {
-          editSessionCounterRef.current += 1;
-          const nextKey = editSessionCounterRef.current;
-          setEditSessionKey(nextKey);
-          setEditRecovery({
-            taskIdentifier: targetTask.identifier,
-            sessionKey: nextKey,
-            initialDraft: values,
-            serverError:
-              error instanceof Error ? error.message : "Could not save task.",
-          });
-          setTaskIdentifier(targetTask.identifier);
-        },
-      },
-    );
+    updateTaskMutation.mutate({
+      taskId: targetTask.id,
+      taskIdentifier: targetTask.identifier,
+      patch,
+      submittedSession,
+    });
   }
+
+  const editDefaultValues = editingTask
+    ? taskToFormValues(editingTask)
+    : DEFAULT_TASK_FORM_VALUES;
+
+  const editInitialDraft =
+    editingTask && activeEditRecovery
+      ? applyTaskPatchToFormValues(editDefaultValues, activeEditRecovery.patch)
+      : undefined;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -243,7 +328,46 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
         </Button>
       </header>
 
-      <main className="px-lg py-xl sm:px-xl flex-1">
+      <main className="px-lg py-xl sm:px-xl space-y-md flex-1">
+        {backgroundFailedEdits.length > 0 ? (
+          <div className="space-y-sm">
+            {backgroundFailedEdits.map((failedEdit) => (
+              <div
+                key={failedEdit.taskIdentifier}
+                role="alert"
+                className="border-error-ink/25 bg-error-surface px-lg py-md gap-md flex flex-col items-start justify-between rounded-lg border sm:flex-row sm:items-center"
+              >
+                <p className="text-body-md text-error-ink">
+                  <span className="text-mono-sm mr-xs font-mono">
+                    {failedEdit.taskIdentifier}
+                  </span>
+                  <span>could not be saved: {failedEdit.serverError}</span>
+                </p>
+                <div className="gap-sm flex shrink-0 items-center">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() =>
+                      openTaskByIdentifier(failedEdit.taskIdentifier)
+                    }
+                  >
+                    Reopen draft
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      handleDismissFailedEdit(failedEdit.taskIdentifier)
+                    }
+                  >
+                    Dismiss
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
         <TaskList teamId={team.id} onSelectTask={handleSelectTask} />
       </main>
 
@@ -271,10 +395,8 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
             : `Edit task in ${team.name}.`
         }
         identifier={editingTask?.identifier}
-        defaultValues={
-          editingTask ? taskToFormValues(editingTask) : DEFAULT_TASK_FORM_VALUES
-        }
-        initialDraft={activeEditRecovery?.initialDraft}
+        defaultValues={editDefaultValues}
+        initialDraft={editInitialDraft}
         members={members}
         formerAssignee={editingTask?.assignee ?? null}
         serverError={activeEditRecovery?.serverError ?? null}
