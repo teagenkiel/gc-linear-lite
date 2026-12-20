@@ -6,10 +6,10 @@ import { getCurrentUser } from "@/server/services/auth";
 import { getWorkspaceTeamsForUser } from "@/server/services/teams";
 import { getWorkspaceBySlug } from "@/server/services/workspaces";
 
-interface WorkspaceLayoutProps {
+type WorkspaceLayoutProps = {
   children: ReactNode;
   params: Promise<{ workspaceSlug: string }>;
-}
+};
 
 export default async function WorkspaceLayout({
   children,

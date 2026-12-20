@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Team, TeamWithMembership } from "@/lib/domain";
+import type { Team, TeamWithMembership } from "@/lib/types/team";
 import {
   findTeamByWorkspaceAndKey,
   listWorkspaceTeamsForUser,

@@ -12,14 +12,14 @@ import {
 const adapter = new PrismaPg({ connectionString: getEnv().DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
 
-interface SeedTaskInput {
+type SeedTaskInput = {
   title: string;
   description: string;
   status: TaskStatus;
   priority: TaskPriority;
   points: 1 | 2 | 3 | 5 | 8 | null;
   assignedToSeedUser: boolean;
-}
+};
 
 const SEED_TASKS: ReadonlyArray<SeedTaskInput> = [
   {
@@ -85,7 +85,7 @@ async function createSeedTask(
 
 async function main(): Promise<void> {
   await prisma.task.deleteMany();
-  await prisma.membership.deleteMany();
+  await prisma.teamMembership.deleteMany();
   await prisma.team.deleteMany();
   await prisma.user.deleteMany();
   await prisma.workspace.deleteMany();
@@ -112,7 +112,7 @@ async function main(): Promise<void> {
     },
   });
 
-  await prisma.membership.create({
+  await prisma.teamMembership.create({
     data: {
       userId: user.id,
       teamId: team.id,

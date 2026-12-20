@@ -5,9 +5,9 @@ import { z } from "zod";
 
 import { signInAsUser, signOutCurrentUser } from "@/server/services/auth";
 
-export interface SignInActionState {
+export type SignInActionState = {
   error: string | null;
-}
+};
 
 const signInSchema = z.object({
   userId: z.string().trim().min(1, "Select a user to sign in."),

@@ -2,7 +2,7 @@ import "server-only";
 
 import { cookies, headers } from "next/headers";
 
-import type { User } from "@/lib/domain";
+import type { User } from "@/lib/types/user";
 import { findUserById, listUsers } from "@/server/repositories/users";
 
 const USER_COOKIE_NAME = "spectral_user_id";

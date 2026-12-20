@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Team, TeamWithMembership } from "@/lib/domain";
+import type { Team, TeamWithMembership } from "@/lib/types/team";
 import { db } from "@/server/db";
 import type { Team as PrismaTeam } from "@/server/generated/prisma/client";
 
@@ -24,7 +24,7 @@ export async function listWorkspaceTeamsForUser(
     where: { workspaceId },
     orderBy: [{ name: "asc" }, { id: "asc" }],
     include: {
-      memberships: {
+      teamMemberships: {
         where: { userId },
         select: { id: true },
       },
@@ -33,7 +33,7 @@ export async function listWorkspaceTeamsForUser(
 
   return records.map((record) => ({
     ...toTeam(record),
-    isMember: record.memberships.length > 0,
+    isMember: record.teamMemberships.length > 0,
   }));
 }
 
@@ -51,7 +51,7 @@ export async function findTeamByWorkspaceAndKey(
       },
     },
     include: {
-      memberships: {
+      teamMemberships: {
         where: { userId },
         select: { id: true },
       },
@@ -64,6 +64,6 @@ export async function findTeamByWorkspaceAndKey(
 
   return {
     ...toTeam(record),
-    isMember: record.memberships.length > 0,
+    isMember: record.teamMemberships.length > 0,
   };
 }

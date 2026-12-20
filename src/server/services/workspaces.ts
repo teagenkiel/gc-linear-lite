@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Workspace } from "@/lib/domain";
+import type { Workspace } from "@/lib/types/workspace";
 import {
   findDefaultWorkspace,
   findWorkspaceBySlug,

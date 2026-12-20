@@ -7,9 +7,9 @@ import { getWorkspaceBySlug } from "@/server/services/workspaces";
 
 export const dynamic = "force-dynamic";
 
-interface WorkspacePageProps {
+type WorkspacePageProps = {
   params: Promise<{ workspaceSlug: string }>;
-}
+};
 
 export default async function WorkspacePage({
   params,

@@ -8,12 +8,12 @@ import { getWorkspaceBySlug } from "@/server/services/workspaces";
 
 export const dynamic = "force-dynamic";
 
-interface TeamPageProps {
+type TeamPageProps = {
   params: Promise<{
     workspaceSlug: string;
     teamKey: string;
   }>;
-}
+};
 
 export async function generateMetadata({
   params,

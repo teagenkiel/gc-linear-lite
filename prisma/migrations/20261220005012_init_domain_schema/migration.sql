@@ -1,3 +1,6 @@
+-- CreateSchema
+CREATE SCHEMA IF NOT EXISTS "public";
+
 -- CreateEnum
 CREATE TYPE "TaskStatus" AS ENUM ('OPEN', 'IN_PROGRESS', 'IN_REVIEW', 'DONE');
 
@@ -39,13 +42,13 @@ CREATE TABLE "User" (
 );
 
 -- CreateTable
-CREATE TABLE "Membership" (
+CREATE TABLE "TeamMembership" (
     "id" TEXT NOT NULL,
     "userId" TEXT NOT NULL,
     "teamId" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "Membership_pkey" PRIMARY KEY ("id")
+    CONSTRAINT "TeamMembership_pkey" PRIMARY KEY ("id")
 );
 
 -- CreateTable
@@ -77,10 +80,10 @@ CREATE INDEX "Team_workspaceId_idx" ON "Team"("workspaceId");
 CREATE UNIQUE INDEX "Team_workspaceId_key_key" ON "Team"("workspaceId", "key");
 
 -- CreateIndex
-CREATE INDEX "Membership_teamId_idx" ON "Membership"("teamId");
+CREATE INDEX "TeamMembership_teamId_idx" ON "TeamMembership"("teamId");
 
 -- CreateIndex
-CREATE UNIQUE INDEX "Membership_userId_teamId_key" ON "Membership"("userId", "teamId");
+CREATE UNIQUE INDEX "TeamMembership_userId_teamId_key" ON "TeamMembership"("userId", "teamId");
 
 -- CreateIndex
 CREATE INDEX "Task_teamId_archivedAt_idx" ON "Task"("teamId", "archivedAt");
@@ -95,10 +98,10 @@ CREATE UNIQUE INDEX "Task_teamId_number_key" ON "Task"("teamId", "number");
 ALTER TABLE "Team" ADD CONSTRAINT "Team_workspaceId_fkey" FOREIGN KEY ("workspaceId") REFERENCES "Workspace"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Membership" ADD CONSTRAINT "Membership_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "TeamMembership" ADD CONSTRAINT "TeamMembership_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Membership" ADD CONSTRAINT "Membership_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "TeamMembership" ADD CONSTRAINT "TeamMembership_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Task" ADD CONSTRAINT "Task_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE;
@@ -108,3 +111,4 @@ ALTER TABLE "Task" ADD CONSTRAINT "Task_assigneeId_fkey" FOREIGN KEY ("assigneeI
 
 -- AddForeignKey
 ALTER TABLE "Task" ADD CONSTRAINT "Task_creatorId_fkey" FOREIGN KEY ("creatorId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+

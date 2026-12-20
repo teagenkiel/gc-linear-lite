@@ -8,13 +8,15 @@ import type { ReactNode } from "react";
 import { signOutAction } from "@/app/actions/auth";
 import { SpectralMark } from "@/components/spectral-mark";
 import { UserAvatar } from "@/components/user-avatar";
-import type { TeamWithMembership, User, Workspace } from "@/lib/domain";
+import type { TeamWithMembership } from "@/lib/types/team";
+import type { User } from "@/lib/types/user";
+import type { Workspace } from "@/lib/types/workspace";
 
-interface AppSidebarProps {
+type AppSidebarProps = {
   workspace: Workspace;
   teams: ReadonlyArray<TeamWithMembership>;
   currentUser: User;
-}
+};
 
 export function AppSidebar({
   workspace,
