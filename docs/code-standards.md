@@ -8,7 +8,7 @@ Source under `src/` is grouped by layer, with a strict boundary between client/U
 
 - `src/app/`: Next.js App Router pages, layouts, Server Actions, and route handlers. Transport only — thin wrappers over `src/server/services/`.
 - `src/components/`: React UI components, organized by role:
-  - `src/components/primitives/`: reusable UI building blocks and shadcn/ui primitives restyled to `DESIGN.md` (e.g. `Button.tsx`, `Dialog.tsx`, `AlertDialog.tsx`, `Input.tsx`, `Select.tsx`, `Textarea.tsx`).
+  - `src/components/primitives/`: basic, reusable UI building blocks — both custom low-level primitives (e.g. `UserAvatar.tsx`) and shadcn/ui primitives restyled to `DESIGN.md` (e.g. `Button.tsx`, `Dialog.tsx`, `AlertDialog.tsx`, `Input.tsx`, `Select.tsx`, `Textarea.tsx`). Any reusable basic building-block component belongs here rather than directly under `src/components/`.
   - `src/components/forms/`: form components and form dialogs (e.g. `TaskForm.tsx`, `TaskDialog.tsx`).
   - `src/components/views/`: feature views and list/grid presentations (e.g. `TeamTasksView.tsx`, `TaskList.tsx`).
 - `src/hooks/`: React hooks, one hook per file with the filename matching the hook name (e.g. `src/hooks/useTaskQueryParam.ts`):

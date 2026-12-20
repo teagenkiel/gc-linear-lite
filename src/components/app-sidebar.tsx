@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 
 import { signOutAction } from "@/app/actions/auth";
 import { SpectralMark } from "@/components/spectral-mark";
-import { UserAvatar } from "@/components/user-avatar";
+import { UserAvatar } from "@/components/primitives/UserAvatar";
 import type { TeamWithMembership } from "@/lib/types/team";
 import type { User } from "@/lib/types/user";
 import type { Workspace } from "@/lib/types/workspace";

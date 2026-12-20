@@ -6,7 +6,7 @@ import { useActionState } from "react";
 
 import type { SignInActionState } from "@/app/actions/auth";
 import { signInAsAction } from "@/app/actions/auth";
-import { UserAvatar } from "@/components/user-avatar";
+import { UserAvatar } from "@/components/primitives/UserAvatar";
 import type { User } from "@/lib/types/user";
 
 type SignInPickerProps = {

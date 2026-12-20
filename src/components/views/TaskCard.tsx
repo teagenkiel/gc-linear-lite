@@ -2,7 +2,7 @@
 
 import type React from "react";
 
-import { UserAvatar } from "@/components/user-avatar";
+import { UserAvatar } from "@/components/primitives/UserAvatar";
 import {
   PRIORITY_CARD_CLASSES,
   getTaskCardAriaLabel,
