@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { TeamMembershipButton } from "@/components/team-membership-button";
 import { getCurrentUser } from "@/server/services/auth";
 import { getTeamForUserByKey } from "@/server/services/teams";
 import { getWorkspaceBySlug } from "@/server/services/workspaces";
@@ -68,27 +67,14 @@ export default async function TeamPage({
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-border bg-surface px-xl py-lg flex items-center justify-between border-b">
-        <div className="space-y-xs min-w-0">
-          <div className="gap-sm flex items-center">
-            <span className="bg-surface-muted px-xs text-mono-sm text-text-secondary rounded-sm py-0.5 font-mono">
-              {team.key}
-            </span>
-            <h1 className="text-headline-lg text-on-surface truncate">
-              {team.name}
-            </h1>
-          </div>
-          <p className="text-caption text-text-secondary">
-            {team.isMember
-              ? "You are a member of this team."
-              : "Not a member — you can still view this team and contribute to its tasks."}
-          </p>
+        <div className="gap-sm flex min-w-0 items-center">
+          <span className="bg-surface-muted px-xs text-mono-sm text-text-secondary rounded-sm py-0.5 font-mono">
+            {team.key}
+          </span>
+          <h1 className="text-headline-lg text-on-surface truncate">
+            {team.name}
+          </h1>
         </div>
-
-        <TeamMembershipButton
-          teamId={team.id}
-          teamName={team.name}
-          isMember={team.isMember}
-        />
       </header>
 
       <main className="px-xl py-xl flex-1">

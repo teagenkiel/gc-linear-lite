@@ -26,10 +26,3 @@ export interface Team {
 export interface TeamWithMembership extends Team {
   isMember: boolean;
 }
-
-export interface Membership {
-  id: string;
-  userId: string;
-  teamId: string;
-  createdAt: Date;
-}

@@ -1,13 +1,12 @@
 "use client";
 
-import { LogOut, Plus } from "lucide-react";
+import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { signOutAction } from "@/app/actions/auth";
 import { SpectralMark } from "@/components/spectral-mark";
-import { useMembershipMutation } from "@/components/use-membership-mutation";
 import { UserAvatar } from "@/components/user-avatar";
 import type { TeamWithMembership, User, Workspace } from "@/lib/domain";
 
@@ -23,7 +22,6 @@ export function AppSidebar({
   currentUser,
 }: AppSidebarProps): ReactNode {
   const pathname = usePathname();
-  const membershipMutation = useMembershipMutation();
 
   const yourTeams = teams.filter((team) => team.isMember);
   const browseTeams = teams.filter((team) => !team.isMember);
@@ -65,7 +63,7 @@ export function AppSidebar({
 
           {yourTeams.length === 0 ? (
             <p className="px-sm py-xs text-caption text-text-secondary">
-              No teams joined yet.
+              No teams yet.
             </p>
           ) : (
             <ul role="list" className="space-y-xs">
@@ -104,37 +102,25 @@ export function AppSidebar({
             Browse teams
           </h2>
 
-          {membershipMutation.error ? (
-            <p
-              role="alert"
-              className="bg-error-surface px-sm py-xs text-caption text-error-ink rounded-md"
-            >
-              {membershipMutation.error.message}
-            </p>
-          ) : null}
-
           {browseTeams.length === 0 ? (
             <p className="px-sm py-xs text-caption text-text-secondary">
-              You belong to every team.
+              No other teams.
             </p>
           ) : (
             <ul role="list" className="space-y-xs">
               {browseTeams.map((team) => {
                 const href = getTeamHref(team.key);
                 const isActive = pathname === href;
-                const isJoiningThisTeam =
-                  membershipMutation.isPending &&
-                  membershipMutation.variables.teamId === team.id;
 
                 return (
-                  <li key={team.id} className="gap-xs flex items-center">
+                  <li key={team.id}>
                     <Link
                       href={href}
                       aria-current={isActive ? "page" : undefined}
                       className={
                         isActive
-                          ? "gap-sm bg-accent-soft px-sm text-label-md text-accent-ink flex min-h-8 min-w-0 flex-1 items-center rounded-md transition-colors duration-150 ease-out"
-                          : "gap-sm px-sm text-label-md text-text-secondary hover:bg-surface-muted hover:text-on-surface flex min-h-8 min-w-0 flex-1 items-center rounded-md transition-colors duration-150 ease-out"
+                          ? "gap-sm bg-accent-soft px-sm text-label-md text-accent-ink flex min-h-8 items-center rounded-md transition-colors duration-150 ease-out"
+                          : "gap-sm px-sm text-label-md text-text-secondary hover:bg-surface-muted hover:text-on-surface flex min-h-8 items-center rounded-md transition-colors duration-150 ease-out"
                       }
                     >
                       <span className="text-mono-sm shrink-0 font-mono">
@@ -142,21 +128,6 @@ export function AppSidebar({
                       </span>
                       <span className="truncate">{team.name}</span>
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        membershipMutation.mutate({
-                          teamId: team.id,
-                          action: "join",
-                        })
-                      }
-                      disabled={membershipMutation.isPending}
-                      aria-label={`Join ${team.name}`}
-                      className="gap-xs border-border-control bg-surface px-sm text-label-sm text-on-surface hover:bg-surface-muted disabled:bg-surface-muted disabled:text-text-disabled inline-flex h-7 shrink-0 items-center rounded-md border transition-colors duration-150 ease-out disabled:cursor-not-allowed"
-                    >
-                      <Plus aria-hidden="true" className="h-3.5 w-3.5" />
-                      <span>{isJoiningThisTeam ? "Joining…" : "Join"}</span>
-                    </button>
                   </li>
                 );
               })}
