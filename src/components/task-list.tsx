@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type React from "react";
 
 import { useTeamTasks } from "@/lib/tasks/queries";
 import type { Task } from "@/lib/types/task";
@@ -11,7 +11,7 @@ type TaskListProps = {
   onSelectTask?: (task: Task) => void;
 };
 
-function TaskListSkeleton(): ReactNode {
+const TaskListSkeleton: React.FC = () => {
   return (
     <div
       role="status"
@@ -38,9 +38,9 @@ function TaskListSkeleton(): ReactNode {
       ))}
     </div>
   );
-}
+};
 
-export function TaskList({ teamId, onSelectTask }: TaskListProps): ReactNode {
+export const TaskList: React.FC<TaskListProps> = ({ teamId, onSelectTask }) => {
   const {
     data: tasks,
     isPending,
@@ -159,4 +159,4 @@ export function TaskList({ teamId, onSelectTask }: TaskListProps): ReactNode {
       </ul>
     </section>
   );
-}
+};

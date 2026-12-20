@@ -35,6 +35,20 @@ export const UserRole = {
 export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 ```
 
+## React components
+
+- Define React components as arrow functions typed with `React.FC<Props>` (`const Component: React.FC<ComponentProps> = (...) => { ... }`). Fall back to a typed function declaration only when a component requires type parameters (generics) or is an async Next.js App Router entry point (`page.tsx`, `layout.tsx`).
+
+```tsx
+type TaskListProps = {
+  teamId: string;
+};
+
+export const TaskList: React.FC<TaskListProps> = ({ teamId }) => {
+  ...
+};
+```
+
 ## Database migrations
 
 - Treat Prisma migrations under `prisma/migrations/` as append-only once created.
