@@ -8,23 +8,9 @@ import type { Task } from "@/lib/types/task";
 
 type BacklogGridProps = {
   tasks: ReadonlyArray<Task>;
-  selectedTaskId?: string | null;
-  onSelectTask?: (task: Task) => void;
-  onHoverStartTask?: (task: Task) => void;
-  onHoverEndTask?: (task: Task) => void;
-  onFocusTask?: (task: Task) => void;
-  onBlurTask?: (task: Task) => void;
 };
 
-export const BacklogGrid: React.FC<BacklogGridProps> = ({
-  tasks,
-  selectedTaskId,
-  onSelectTask,
-  onHoverStartTask,
-  onHoverEndTask,
-  onFocusTask,
-  onBlurTask,
-}) => {
+export const BacklogGrid: React.FC<BacklogGridProps> = ({ tasks }) => {
   const orderedTasks = sortTasksForQueue(tasks);
 
   if (orderedTasks.length === 0) {
@@ -43,16 +29,7 @@ export const BacklogGrid: React.FC<BacklogGridProps> = ({
     >
       {orderedTasks.map((task) => (
         <li key={task.id} className="flex">
-          <TaskCard
-            task={task}
-            showAssigneeAvatar
-            selected={selectedTaskId === task.id}
-            onSelect={onSelectTask}
-            onHoverStart={onHoverStartTask}
-            onHoverEnd={onHoverEndTask}
-            onCardFocus={onFocusTask}
-            onCardBlur={onBlurTask}
-          />
+          <TaskCard task={task} showAssigneeAvatar />
         </li>
       ))}
     </ul>

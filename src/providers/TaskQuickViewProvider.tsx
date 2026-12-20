@@ -48,22 +48,13 @@ type TaskQuickViewProviderProps = {
   children: React.ReactNode;
 };
 
-function focusCardByTaskId(taskId: string): void {
-  const selector = `button[data-task-id="${CSS.escape(taskId)}"]`;
-  const card = document.querySelector<HTMLButtonElement>(selector);
-  if (card) {
-    requestAnimationFrame(() => {
-      card.focus();
-    });
-  }
-}
-
 export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
   children,
 }) => {
   const pathname = usePathname();
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editHandlerRef = useRef<((task: Task) => void) | null>(null);
+  const suppressFocusPreviewRef = useRef<string | null>(null);
 
   const [activeTeamId, setActiveTeamId] = useState<string | null>(null);
   const [selected, setSelected] = useState<ScopedTaskId | null>(null);
@@ -91,23 +82,36 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
     };
   }, [pathname, cancelHoverTimer]);
 
+  const restoreFocusToCard = useCallback((taskId: string) => {
+    const selector = `button[data-task-id="${CSS.escape(taskId)}"]`;
+    const card = document.querySelector<HTMLButtonElement>(selector);
+    if (!card) {
+      return;
+    }
+
+    requestAnimationFrame(() => {
+      suppressFocusPreviewRef.current = taskId;
+      try {
+        card.focus();
+      } finally {
+        suppressFocusPreviewRef.current = null;
+      }
+    });
+  }, []);
+
   const clearSelection = useCallback(
     (options?: { restoreFocus?: boolean }) => {
+      const taskIdToRestore = selectedTaskId;
       cancelHoverTimer();
-      setSelected((previous) => {
-        if (
-          previous &&
-          previous.pathname === pathname &&
-          options?.restoreFocus
-        ) {
-          focusCardByTaskId(previous.taskId);
-        }
-        return null;
-      });
+      setSelected(null);
       setHovered(null);
       setFocused(null);
+
+      if (taskIdToRestore && options?.restoreFocus) {
+        restoreFocusToCard(taskIdToRestore);
+      }
     },
-    [cancelHoverTimer, pathname],
+    [selectedTaskId, cancelHoverTimer, restoreFocusToCard],
   );
 
   const selectTask = useCallback(
@@ -147,6 +151,11 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
 
   const handleCardFocus = useCallback(
     (taskId: string) => {
+      if (suppressFocusPreviewRef.current === taskId) {
+        suppressFocusPreviewRef.current = null;
+        return;
+      }
+
       cancelHoverTimer();
       setHovered(null);
       setFocused({ pathname, taskId });

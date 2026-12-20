@@ -136,12 +136,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   const { taskIdentifier, setTaskIdentifier } = useTaskQueryParam();
   const {
     selectedTaskId,
-    selectTask,
     clearSelection,
-    handleCardHoverStart,
-    handleCardHoverEnd,
-    handleCardFocus,
-    handleCardBlur,
     registerTeamSurface,
     setIsDialogOpen,
   } = useTaskQuickView();
@@ -337,30 +332,6 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     });
   }
 
-  function handleSelectTask(task: Task): void {
-    if (task.id.startsWith("optimistic-")) {
-      return;
-    }
-
-    selectTask(task.id);
-  }
-
-  function handleHoverStartTask(task: Task): void {
-    handleCardHoverStart(task.id);
-  }
-
-  function handleHoverEndTask(task: Task): void {
-    handleCardHoverEnd(task.id);
-  }
-
-  function handleFocusTask(task: Task): void {
-    handleCardFocus(task.id);
-  }
-
-  function handleBlurTask(task: Task): void {
-    handleCardBlur(task.id);
-  }
-
   function handleDismissFailedEdit(identifier: string): void {
     const key = identifier.toUpperCase();
     setFailedEditsByIdentifier((prev) => {
@@ -554,25 +525,11 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
                 tasks={inProgressTasks}
                 members={members}
                 currentUserId={currentUserId}
-                selectedTaskId={selectedTaskId}
-                onSelectTask={handleSelectTask}
-                onHoverStartTask={handleHoverStartTask}
-                onHoverEndTask={handleHoverEndTask}
-                onFocusTask={handleFocusTask}
-                onBlurTask={handleBlurTask}
               />
             </CollapsibleSection>
 
             <CollapsibleSection title="Backlog" count={backlogTasks.length}>
-              <BacklogGrid
-                tasks={backlogTasks}
-                selectedTaskId={selectedTaskId}
-                onSelectTask={handleSelectTask}
-                onHoverStartTask={handleHoverStartTask}
-                onHoverEndTask={handleHoverEndTask}
-                onFocusTask={handleFocusTask}
-                onBlurTask={handleBlurTask}
-              />
+              <BacklogGrid tasks={backlogTasks} />
             </CollapsibleSection>
           </div>
         )}

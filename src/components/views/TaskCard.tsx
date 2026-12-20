@@ -3,6 +3,7 @@
 import type React from "react";
 
 import { UserAvatar } from "@/components/primitives/UserAvatar";
+import { useTaskQuickView } from "@/hooks/useTaskQuickView";
 import {
   PRIORITY_CARD_CLASSES,
   getTaskCardAriaLabel,
@@ -13,25 +14,23 @@ import { cn } from "@/lib/utils";
 type TaskCardProps = {
   task: Task;
   showAssigneeAvatar?: boolean;
-  selected?: boolean;
-  onSelect?: (task: Task) => void;
-  onHoverStart?: (task: Task) => void;
-  onHoverEnd?: (task: Task) => void;
-  onCardFocus?: (task: Task) => void;
-  onCardBlur?: (task: Task) => void;
 };
 
 export const TaskCard: React.FC<TaskCardProps> = ({
   task,
   showAssigneeAvatar = false,
-  selected = false,
-  onSelect,
-  onHoverStart,
-  onHoverEnd,
-  onCardFocus,
-  onCardBlur,
 }) => {
+  const {
+    selectedTaskId,
+    selectTask,
+    handleCardHoverStart,
+    handleCardHoverEnd,
+    handleCardFocus,
+    handleCardBlur,
+  } = useTaskQuickView();
+
   const isOptimistic = task.id.startsWith("optimistic-");
+  const selected = !isOptimistic && selectedTaskId === task.id;
 
   return (
     <button
@@ -42,31 +41,31 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       aria-label={getTaskCardAriaLabel(task, {
         includeAssignee: showAssigneeAvatar,
       })}
-      aria-pressed={onSelect ? selected : undefined}
+      aria-pressed={selected}
       aria-disabled={isOptimistic || undefined}
       onClick={() => {
         if (!isOptimistic) {
-          onSelect?.(task);
+          selectTask(task.id);
         }
       }}
       onMouseEnter={() => {
         if (!isOptimistic) {
-          onHoverStart?.(task);
+          handleCardHoverStart(task.id);
         }
       }}
       onMouseLeave={() => {
         if (!isOptimistic) {
-          onHoverEnd?.(task);
+          handleCardHoverEnd(task.id);
         }
       }}
       onFocus={() => {
         if (!isOptimistic) {
-          onCardFocus?.(task);
+          handleCardFocus(task.id);
         }
       }}
       onBlur={() => {
         if (!isOptimistic) {
-          onCardBlur?.(task);
+          handleCardBlur(task.id);
         }
       }}
       className={cn(
