@@ -14,7 +14,7 @@ import {
 } from "@radix-ui/react-alert-dialog";
 import type React from "react";
 
-import { buttonVariants } from "@/components/Button";
+import { buttonVariants } from "@/components/primitives/Button";
 import { cn } from "@/lib/utils";
 
 export const AlertDialog: React.FC<

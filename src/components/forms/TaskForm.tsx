@@ -5,16 +5,16 @@ import type React from "react";
 import { useEffect, useId } from "react";
 import { Controller, useForm } from "react-hook-form";
 
-import { Button } from "@/components/Button";
-import { Input } from "@/components/Input";
+import { Button } from "@/components/primitives/Button";
+import { Input } from "@/components/primitives/Input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/Select";
-import { Textarea } from "@/components/Textarea";
+} from "@/components/primitives/Select";
+import { Textarea } from "@/components/primitives/Textarea";
 import type { TaskFormValues } from "@/lib/schemas/task";
 import { createTaskSchema } from "@/lib/schemas/task";
 import type { TaskAssignee } from "@/lib/types/task";

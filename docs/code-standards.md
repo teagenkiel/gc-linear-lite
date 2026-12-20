@@ -7,7 +7,10 @@ Coding conventions and structural rules for GC Linear Lite. Read alongside `AGEN
 Source under `src/` is grouped by layer, with a strict boundary between client/UI code and server data access (enforced by ESLint rules in `eslint.config.mjs` and the `server-only` package):
 
 - `src/app/`: Next.js App Router pages, layouts, Server Actions, and route handlers. Transport only — thin wrappers over `src/server/services/`.
-- `src/components/`: React UI components. Standard shadcn/ui primitives go directly in `src/components/` (no `ui/` subfolder); product-specific UI lives alongside them.
+- `src/components/`: React UI components, organized by role:
+  - `src/components/primitives/`: reusable UI building blocks and shadcn/ui primitives restyled to `DESIGN.md` (e.g. `Button.tsx`, `Dialog.tsx`, `AlertDialog.tsx`, `Input.tsx`, `Select.tsx`, `Textarea.tsx`).
+  - `src/components/forms/`: form components and form dialogs (e.g. `TaskForm.tsx`, `TaskDialog.tsx`).
+  - `src/components/views/`: feature views and list/grid presentations (e.g. `TeamTasksView.tsx`, `TaskList.tsx`).
 - `src/hooks/`: React hooks, one hook per file with the filename matching the hook name (e.g. `src/hooks/useTaskQueryParam.ts`):
   - `src/hooks/queries/`: TanStack Query hooks (e.g. `src/hooks/queries/useTeamTasks.ts`).
   - `src/hooks/mutations/`: TanStack Query mutation hooks (e.g. `src/hooks/mutations/useCreateTask.ts`).

@@ -4,9 +4,9 @@ import { Plus } from "lucide-react";
 import type React from "react";
 import { useRef, useState } from "react";
 
-import { Button } from "@/components/Button";
-import { TaskDialog } from "@/components/TaskDialog";
-import { TaskList } from "@/components/TaskList";
+import { TaskDialog } from "@/components/forms/TaskDialog";
+import { Button } from "@/components/primitives/Button";
+import { TaskList } from "@/components/views/TaskList";
 import { useCreateTask } from "@/hooks/mutations/useCreateTask";
 import type { TaskFormValues } from "@/lib/schemas/task";
 import { DEFAULT_TASK_FORM_VALUES } from "@/lib/schemas/task";

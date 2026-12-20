@@ -3,6 +3,8 @@
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 
+import type { TaskDirtyFields } from "@/components/forms/TaskForm";
+import { TaskForm } from "@/components/forms/TaskForm";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -12,16 +14,14 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/AlertDialog";
+} from "@/components/primitives/AlertDialog";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/Dialog";
-import type { TaskDirtyFields } from "@/components/TaskForm";
-import { TaskForm } from "@/components/TaskForm";
+} from "@/components/primitives/Dialog";
 import type { TaskFormValues } from "@/lib/schemas/task";
 import type { TaskAssignee } from "@/lib/types/task";
 import type { TeamMember } from "@/lib/types/team";
