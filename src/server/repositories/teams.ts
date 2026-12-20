@@ -42,12 +42,12 @@ export async function findTeamByWorkspaceAndKey(
   teamKey: string,
   userId: string,
 ): Promise<TeamWithMembership | null> {
-  const record = await db.team.findFirst({
+  const normalizedKey = teamKey.toUpperCase();
+  const record = await db.team.findUnique({
     where: {
-      workspaceId,
-      key: {
-        equals: teamKey,
-        mode: "insensitive",
+      workspaceId_key: {
+        workspaceId,
+        key: normalizedKey,
       },
     },
     include: {
