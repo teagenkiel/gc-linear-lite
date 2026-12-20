@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { TaskList } from "@/components/task-list";
+import { TeamTasksView } from "@/components/team-tasks-view";
 import { getCurrentUser } from "@/server/services/auth";
-import { getTeamForUserByKey } from "@/server/services/teams";
+import { getTeamForUserByKey, getTeamMembers } from "@/server/services/teams";
 import { getWorkspaceBySlug } from "@/server/services/workspaces";
 
 export const dynamic = "force-dynamic";
@@ -65,22 +65,13 @@ export default async function TeamPage({
     redirect(`/w/${workspace.slug}/team/${canonicalKey}`);
   }
 
-  return (
-    <div className="flex min-h-screen flex-col">
-      <header className="border-border bg-surface px-xl py-lg flex items-center justify-between border-b">
-        <div className="gap-sm flex min-w-0 items-center">
-          <span className="bg-surface-muted px-xs text-mono-sm text-text-secondary rounded-sm py-0.5 font-mono">
-            {team.key}
-          </span>
-          <h1 className="text-headline-lg text-on-surface truncate">
-            {team.name}
-          </h1>
-        </div>
-      </header>
+  const members = await getTeamMembers(team.id);
 
-      <main className="px-lg py-xl sm:px-xl flex-1">
-        <TaskList teamId={team.id} />
-      </main>
-    </div>
+  return (
+    <TeamTasksView
+      team={{ id: team.id, name: team.name, key: team.key }}
+      members={members}
+      currentUserId={currentUser.id}
+    />
   );
 }
