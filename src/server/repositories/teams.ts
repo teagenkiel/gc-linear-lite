@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Team, TeamWithMembership } from "@/lib/types/team";
+import type { Team, TeamMember, TeamWithMembership } from "@/lib/types/team";
 import { db } from "@/server/db";
 import type { Team as PrismaTeam } from "@/server/generated/prisma/client";
 
@@ -74,4 +74,43 @@ export async function findTeamByWorkspaceAndKey(
     ...toTeam(record),
     isMember: record.teamMemberships.length > 0,
   };
+}
+
+export async function listTeamMembers(
+  teamId: string,
+): Promise<Array<TeamMember>> {
+  const memberships = await db.teamMembership.findMany({
+    where: { teamId },
+    include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+    },
+    orderBy: [{ user: { name: "asc" } }, { user: { id: "asc" } }],
+  });
+
+  return memberships.map((membership) => ({
+    id: membership.user.id,
+    name: membership.user.name,
+  }));
+}
+
+export async function isUserMemberOfTeam(
+  teamId: string,
+  userId: string,
+): Promise<boolean> {
+  const membership = await db.teamMembership.findUnique({
+    where: {
+      userId_teamId: {
+        userId,
+        teamId,
+      },
+    },
+    select: { id: true },
+  });
+
+  return membership !== null;
 }

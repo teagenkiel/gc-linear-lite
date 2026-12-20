@@ -1,8 +1,9 @@
 import "server-only";
 
-import type { Team, TeamWithMembership } from "@/lib/types/team";
+import type { Team, TeamMember, TeamWithMembership } from "@/lib/types/team";
 import {
   findTeamByWorkspaceAndKey,
+  listTeamMembers,
   listWorkspaceTeamsForUser,
 } from "@/server/repositories/teams";
 
@@ -29,4 +30,10 @@ export async function getLandingTeamForUser(
   const firstJoined = teams.find((team) => team.isMember);
 
   return firstJoined ?? teams.at(0) ?? null;
+}
+
+export async function getTeamMembers(
+  teamId: string,
+): Promise<Array<TeamMember>> {
+  return listTeamMembers(teamId);
 }

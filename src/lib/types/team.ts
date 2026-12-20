@@ -11,3 +11,8 @@ export type Team = {
 export type TeamWithMembership = Team & {
   isMember: boolean;
 };
+
+export type TeamMember = {
+  id: string;
+  name: string;
+};

@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { Task } from "@/lib/types/task";
+import type { Task, TaskPriority, TaskStatus } from "@/lib/types/task";
 import { TaskPoints } from "@/lib/types/task";
 import { db } from "@/server/db";
 import type { Prisma } from "@/server/generated/prisma/client";
@@ -69,4 +69,46 @@ export async function listActiveTasksByTeamId(
   });
 
   return records.map(toTask);
+}
+
+export type CreateTaskRecordInput = {
+  teamId: string;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: TaskPriority;
+  points: TaskPoints | null;
+  assigneeId: string | null;
+  creatorId: string;
+};
+
+export async function createTaskRecord(
+  input: CreateTaskRecordInput,
+): Promise<Task> {
+  const created = await db.$transaction(async (tx) => {
+    const updatedTeam = await tx.team.update({
+      where: { id: input.teamId },
+      data: { nextTaskNumber: { increment: 1 } },
+      select: { nextTaskNumber: true },
+    });
+
+    const number = updatedTeam.nextTaskNumber - 1;
+
+    return tx.task.create({
+      data: {
+        teamId: input.teamId,
+        number,
+        title: input.title,
+        description: input.description,
+        status: input.status,
+        priority: input.priority,
+        points: input.points,
+        assigneeId: input.assigneeId,
+        creatorId: input.creatorId,
+      },
+      include: taskInclude,
+    });
+  });
+
+  return toTask(created);
 }
