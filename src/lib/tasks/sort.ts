@@ -9,8 +9,10 @@ const PRIORITY_SORT_RANK: Record<TaskPriority, number> = {
   [TaskPriority.None]: 4,
 };
 
+const UNESTIMATED_POINTS_RANK = 99;
+
 function getPointsSortRank(points: Task["points"]): number {
-  return points === null ? Number.POSITIVE_INFINITY : points;
+  return points === null ? UNESTIMATED_POINTS_RANK : points;
 }
 
 export function compareTasksForQueue(a: Task, b: Task): number {

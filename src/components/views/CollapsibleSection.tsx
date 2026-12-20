@@ -38,7 +38,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
           <button
             type="button"
             aria-expanded={isExpanded}
-            aria-controls={contentId}
+            aria-controls={isExpanded ? contentId : undefined}
             onClick={() => setIsExpanded((prev) => !prev)}
             className="gap-xs text-title-sm text-on-surface hover:bg-surface-muted -mx-xs px-xs py-xs inline-flex items-center rounded-md transition-colors duration-150 ease-out"
           >
