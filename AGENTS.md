@@ -5,6 +5,8 @@ GC Linear Lite: a lightweight, keyboard-first project tracker built as a 3-day t
 ## Read first
 
 - `docs/scope.md`: feature chunks, priority order, cross-cutting decisions, out-of-scope list. Don't build anything listed as out of scope or stretch unless asked.
+- `docs/code-standards.md`: file structure, client/server layering, and TypeScript conventions. Follow these rules on every change.
+- `docs/chunks/`: one doc per feature chunk, holding the decisions from its deep-dive. Read the current chunk's doc before working on it.
 - `GLOSSARY.md`: domain vocabulary. Use its terms in code, UI copy, and conversation; avoid the terms it lists under _Avoid_.
 - `docs/adr/`: architecture decisions and why. Don't "simplify" against an ADR without discussing it.
 

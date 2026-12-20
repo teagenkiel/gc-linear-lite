@@ -19,7 +19,7 @@ in feature chunks; each chunk gets its own deep-dive session at development time
   → Done. Archived is a separate flag, not a status, so archiving keeps the
   task's last status intact for Insights.
 - **Backend layering:** two layers. The *service* layer holds business logic
-  (e.g. a status change also records the transition); the *repository* layer
+  (e.g. validating that an assignee is a team member); the *repository* layer
   holds data access (Prisma). Transport (Server Actions, route handlers, future
   MCP tools) is a thin wrapper over services.
 - **Optimistic updates vs polling are separate concerns:** optimistic updates
@@ -39,15 +39,17 @@ in feature chunks; each chunk gets its own deep-dive session at development time
   Components are added only when first needed (see `AGENTS.md`).
 - **Running the app:** local-first: `docker compose` for Postgres plus a seed
   script. The seed is required (the user picker depends on seeded users) and
-  should include weeks of status history so Insights and the grids look alive.
+  starts minimal while the schema settles; a full demo seed (including weeks
+  of status history) comes later. See `docs/chunks/01-foundation.md`.
   Deployment (e.g. Vercel + hosted Postgres) is a stretch goal.
 
 ## Feature chunks (priority order)
 
 Each chunk gets its own deep-dive session at development time.
 
-**Keyboard-first is a constraint as well as a chunk:** a shortcut registry is
-part of Foundation, and chunks 2, 3 and 5 are built keyboard-aware from the start.
+**Keyboard-first is a constraint as well as a chunk:** every interactive
+element is keyboard-operable with a visible focus state from the start (native
+elements and Radix). The shortcut registry and global shortcuts are Chunk 6.
 
 **Rough schedule:** Day 1: chunks 1–2. Day 2: chunks 3–5. Day 3: chunks 6–7,
 README, polish.
@@ -62,13 +64,13 @@ task-tracker voice and copy; the app's own name and wordmark. Then generate
 the Tailwind theme tokens from the updated `DESIGN.md`.
 
 Project setup, Postgres via `docker compose`, schema (Workspace, Team, User,
-membership, Task, status transitions), service/repository skeleton, seed
+membership, Task), service/repository skeleton, seed
 script, "sign in as" picker, app shell with sidebar team navigation and
-join/view team, shortcut registry. *Everything else depends on it.*
+join/view team. *Everything else depends on it.*
 
 ### 2. Task core
-Create (modal with protection against losing a draft), edit, status change
-(records a transition), archive, all following the ADR-0001 data flow.
+Create (modal with protection against losing a draft), edit, status change,
+archive, all following the ADR-0001 data flow.
 *Serves: operational efficiency.*
 
 ### 3. Team Home — demo centerpiece
@@ -93,7 +95,8 @@ per user. *Required feature; standardizes how teams look at work.*
 
 ### 6. Keyboard-first
 Shortcuts for navigating, selecting, creating, changing status, and assigning;
-shortcut help overlay. *Required feature; operational efficiency.*
+shortcut help overlay. Builds the shortcut registry (deferred from Foundation).
+*Required feature; operational efficiency.*
 
 ### 7. Team Insights — MVP, last in priority
 - **Serves:** organizational visibility, data-informed decision-making.
@@ -101,7 +104,8 @@ shortcut help overlay. *Required feature; operational efficiency.*
   status distribution, cycle time (In Progress → Done).
 - **Emphasis:** bottleneck visibility: where work piles up or stalls
   (time-in-status, aging tasks, per-assignee load).
-- **Depends on** status transitions being recorded from the first build.
+- **Adds status transitions** (deferred from Chunks 1–2): the transition
+  record, recording it on create and status change, and seeded history.
 - **Not dependent on Sprints:** velocity is weekly.
 
 ## Out of scope
@@ -112,6 +116,9 @@ shortcut help overlay. *Required feature; operational efficiency.*
 - Join / leave / invite workspace
 - Configurable / per-team status workflows (roadmap item)
 - Sprints (velocity is weekly instead)
+- Configurable / per-team point scales (Fibonacci only)
+- Moving a task between teams
+- Labels, due dates, sub-tasks, Markdown descriptions
 
 ## Nice-to-haves (stretch, in priority order)
 
