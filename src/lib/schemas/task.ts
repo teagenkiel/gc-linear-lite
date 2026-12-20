@@ -36,16 +36,25 @@ export function hasAssigneeForStartedStatus(
   return status === TaskStatus.Open || assigneeId !== null;
 }
 
-const taskFieldsSchema = z.object({
+export const createTaskSchema = z.object({
   title: taskTitleSchema,
   description: taskDescriptionSchema,
-  status: taskStatusSchema,
   priority: taskPrioritySchema,
   points: taskPointsSchema.nullable(),
   assigneeId: taskAssigneeIdSchema,
 });
 
-export const createTaskSchema = taskFieldsSchema.superRefine((data, ctx) => {
+const taskFieldsSchema = createTaskSchema.extend({
+  status: taskStatusSchema,
+});
+
+export const updateTaskSchema = taskFieldsSchema.partial();
+
+export type CreateTaskInput = z.infer<typeof createTaskSchema>;
+export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
+
+// Client form schema & aliases — kept strictly for src/components/forms/ and client views.
+export const taskFormSchema = taskFieldsSchema.superRefine((data, ctx) => {
   if (!hasAssigneeForStartedStatus(data.status, data.assigneeId)) {
     ctx.addIssue({
       code: "custom",
@@ -55,14 +64,18 @@ export const createTaskSchema = taskFieldsSchema.superRefine((data, ctx) => {
   }
 });
 
-export const updateTaskSchema = taskFieldsSchema.partial();
-
-export type CreateTaskInput = z.infer<typeof createTaskSchema>;
-export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
-
-// Client form aliases — kept strictly for src/components/forms/ and client views.
-export type TaskFormValues = CreateTaskInput;
+export type TaskFormValues = z.infer<typeof taskFieldsSchema>;
 export type TaskDirtyFieldMap = Partial<Record<keyof TaskFormValues, boolean>>;
+
+export function toCreateTaskInput(values: TaskFormValues): CreateTaskInput {
+  return {
+    title: values.title,
+    description: values.description,
+    priority: values.priority,
+    points: values.points,
+    assigneeId: values.assigneeId,
+  };
+}
 
 export const DEFAULT_TASK_FORM_VALUES: TaskFormValues = {
   title: "",

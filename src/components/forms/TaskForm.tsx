@@ -16,7 +16,7 @@ import {
 } from "@/components/primitives/Select";
 import { Textarea } from "@/components/primitives/Textarea";
 import type { TaskFormValues } from "@/lib/schemas/task";
-import { createTaskSchema } from "@/lib/schemas/task";
+import { taskFormSchema } from "@/lib/schemas/task";
 import type { TaskAssignee } from "@/lib/types/task";
 import {
   TASK_PRIORITY_LABELS,
@@ -37,6 +37,7 @@ const TASK_POINT_VALUES: ReadonlyArray<TaskPoints> = Object.values(TaskPoints);
 export type TaskDirtyFields = Partial<Record<keyof TaskFormValues, boolean>>;
 
 type TaskFormProps = {
+  mode: "create" | "edit";
   defaultValues: TaskFormValues;
   initialDraft?: TaskFormValues;
   members: ReadonlyArray<TeamMember>;
@@ -57,6 +58,7 @@ function parsePointsValue(value: string): TaskPoints | null {
 }
 
 export const TaskForm: React.FC<TaskFormProps> = ({
+  mode,
   defaultValues,
   initialDraft,
   members,
@@ -84,7 +86,7 @@ export const TaskForm: React.FC<TaskFormProps> = ({
     reset,
     formState: { errors, isDirty, dirtyFields },
   } = useForm<TaskFormValues>({
-    resolver: zodResolver(createTaskSchema),
+    resolver: zodResolver(taskFormSchema),
     defaultValues,
   });
 
@@ -185,43 +187,51 @@ export const TaskForm: React.FC<TaskFormProps> = ({
         />
       </div>
 
-      <div className="gap-md grid grid-cols-1 sm:grid-cols-2">
-        <div className="space-y-xs">
-          <label
-            htmlFor={statusId}
-            className="text-label-md text-on-surface block"
-          >
-            Status
-          </label>
-          <Controller
-            control={control}
-            name="status"
-            render={({ field }) => (
-              <Select
-                value={field.value}
-                onValueChange={(value) => {
-                  const matched = TASK_STATUS_VALUES.find(
-                    (status) => status === value,
-                  );
-                  if (matched) {
-                    field.onChange(matched);
-                  }
-                }}
-              >
-                <SelectTrigger id={statusId}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {TASK_STATUS_VALUES.map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {TASK_STATUS_LABELS[status]}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          />
-        </div>
+      <div
+        className={
+          mode === "create"
+            ? "gap-md grid grid-cols-1 sm:grid-cols-3"
+            : "gap-md grid grid-cols-1 sm:grid-cols-2"
+        }
+      >
+        {mode === "edit" ? (
+          <div className="space-y-xs">
+            <label
+              htmlFor={statusId}
+              className="text-label-md text-on-surface block"
+            >
+              Status
+            </label>
+            <Controller
+              control={control}
+              name="status"
+              render={({ field }) => (
+                <Select
+                  value={field.value}
+                  onValueChange={(value) => {
+                    const matched = TASK_STATUS_VALUES.find(
+                      (status) => status === value,
+                    );
+                    if (matched) {
+                      field.onChange(matched);
+                    }
+                  }}
+                >
+                  <SelectTrigger id={statusId}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {TASK_STATUS_VALUES.map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {TASK_STATUS_LABELS[status]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+          </div>
+        ) : null}
 
         <div className="space-y-xs">
           <label

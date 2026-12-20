@@ -8,7 +8,8 @@ import {
   normalizeTaskDescription,
   updateTaskSchema,
 } from "@/lib/schemas/task";
-import type { Task, TaskStatus } from "@/lib/types/task";
+import type { Task } from "@/lib/types/task";
+import { TaskStatus } from "@/lib/types/task";
 import type { UpdateTaskRecordInput } from "@/server/repositories/tasks";
 import {
   createTaskRecord,
@@ -76,7 +77,7 @@ export async function createTask(
     teamId: team.id,
     title: parsed.data.title,
     description: normalizeTaskDescription(parsed.data.description),
-    status: parsed.data.status,
+    status: TaskStatus.Open,
     priority: parsed.data.priority,
     points: parsed.data.points,
     assigneeId: parsed.data.assigneeId,
