@@ -15,7 +15,7 @@ A group of users within a **Workspace** that owns a set of **Tasks** and follows
 _Avoid_: Squad, group, project
 
 **Member**:
-A user who belongs to a **Team**. Only members can be a team's **Assignees**.
+A user who belongs to a **Team**. Only members can be made a team's **Assignees**; a task keeps its assignee if that user later leaves the team.
 _Avoid_: Teammate, participant
 
 **Team Key**:
@@ -37,7 +37,7 @@ The stage of work a **Task** is in: one of Open, In Progress, In Review, or Done
 _Avoid_: State, column, stage
 
 **Assignee**:
-The one **Member** of the task's **Team** responsible for a **Task**. A task may be unassigned.
+The one user responsible for a **Task**, chosen from the **Members** of the task's **Team**. A task may be unassigned.
 _Avoid_: Owner, responsible
 
 **Priority**:
