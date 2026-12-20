@@ -16,6 +16,14 @@ function toTeam(record: PrismaTeam): Team {
   };
 }
 
+export async function findTeamById(teamId: string): Promise<Team | null> {
+  const record = await db.team.findUnique({
+    where: { id: teamId },
+  });
+
+  return record ? toTeam(record) : null;
+}
+
 export async function listWorkspaceTeamsForUser(
   workspaceId: string,
   userId: string,
