@@ -1,39 +1,45 @@
-export const TASK_STATUSES = [
-  "OPEN",
-  "IN_PROGRESS",
-  "IN_REVIEW",
-  "DONE",
-] as const;
+export const TaskStatus = {
+  Open: "OPEN",
+  InProgress: "IN_PROGRESS",
+  InReview: "IN_REVIEW",
+  Done: "DONE",
+} as const;
 
-export type TaskStatus = (typeof TASK_STATUSES)[number];
+export type TaskStatus = (typeof TaskStatus)[keyof typeof TaskStatus];
 
-export const TASK_PRIORITIES = [
-  "URGENT",
-  "HIGH",
-  "MEDIUM",
-  "LOW",
-  "NONE",
-] as const;
+export const TaskPriority = {
+  Urgent: "URGENT",
+  High: "HIGH",
+  Medium: "MEDIUM",
+  Low: "LOW",
+  None: "NONE",
+} as const;
 
-export type TaskPriority = (typeof TASK_PRIORITIES)[number];
+export type TaskPriority = (typeof TaskPriority)[keyof typeof TaskPriority];
 
-export const TASK_POINTS = [1, 2, 3, 5, 8] as const;
+export const TaskPoints = {
+  One: 1,
+  Two: 2,
+  Three: 3,
+  Five: 5,
+  Eight: 8,
+} as const;
 
-export type TaskPoints = (typeof TASK_POINTS)[number];
+export type TaskPoints = (typeof TaskPoints)[keyof typeof TaskPoints];
 
 export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
-  OPEN: "Open",
-  IN_PROGRESS: "In Progress",
-  IN_REVIEW: "In Review",
-  DONE: "Done",
+  [TaskStatus.Open]: "Open",
+  [TaskStatus.InProgress]: "In Progress",
+  [TaskStatus.InReview]: "In Review",
+  [TaskStatus.Done]: "Done",
 };
 
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
-  URGENT: "Urgent",
-  HIGH: "High",
-  MEDIUM: "Medium",
-  LOW: "Low",
-  NONE: "None",
+  [TaskPriority.Urgent]: "Urgent",
+  [TaskPriority.High]: "High",
+  [TaskPriority.Medium]: "Medium",
+  [TaskPriority.Low]: "Low",
+  [TaskPriority.None]: "None",
 };
 
 export type TaskAssignee = {

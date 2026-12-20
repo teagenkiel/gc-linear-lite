@@ -23,6 +23,17 @@ Source under `src/` is grouped by layer, with a strict boundary between client/U
 - All shared and domain types live in `src/lib/types/`.
 - Organize files by domain type — one file per domain concept (e.g. `src/lib/types/user.ts`, `src/lib/types/workspace.ts`, `src/lib/types/team.ts`, `src/lib/types/task.ts`).
 - Always use `type` aliases (`export type User = { ... }`) instead of `interface` declarations across the codebase.
+- Do not use TypeScript `enum` declarations. For enum-like type descriptions (`TaskStatus`, `TaskPriority`, etc.), define a `const` object with `as const` and extract a union type of its values sharing the same name:
+
+```ts
+export const UserRole = {
+  Admin: "ADMIN",
+  Editor: "EDITOR",
+  Viewer: "VIEWER",
+} as const;
+
+export type UserRole = (typeof UserRole)[keyof typeof UserRole];
+```
 
 ## Database migrations
 

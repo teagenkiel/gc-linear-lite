@@ -3,14 +3,14 @@ import { z } from "zod";
 
 import { taskKeys } from "@/lib/tasks/query-keys";
 import type { Task } from "@/lib/types/task";
-import { TASK_POINTS, TASK_PRIORITIES, TASK_STATUSES } from "@/lib/types/task";
+import { TaskPoints, TaskPriority, TaskStatus } from "@/lib/types/task";
 
 const taskPointsSchema = z.union([
-  z.literal(TASK_POINTS[0]),
-  z.literal(TASK_POINTS[1]),
-  z.literal(TASK_POINTS[2]),
-  z.literal(TASK_POINTS[3]),
-  z.literal(TASK_POINTS[4]),
+  z.literal(TaskPoints.One),
+  z.literal(TaskPoints.Two),
+  z.literal(TaskPoints.Three),
+  z.literal(TaskPoints.Five),
+  z.literal(TaskPoints.Eight),
 ]);
 
 const taskSchema = z.object({
@@ -20,8 +20,8 @@ const taskSchema = z.object({
   identifier: z.string(),
   title: z.string(),
   description: z.string().nullable(),
-  status: z.enum(TASK_STATUSES),
-  priority: z.enum(TASK_PRIORITIES),
+  status: z.enum(TaskStatus),
+  priority: z.enum(TaskPriority),
   points: taskPointsSchema.nullable(),
   assignee: z
     .object({

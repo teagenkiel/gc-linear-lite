@@ -1,7 +1,7 @@
 import "server-only";
 
-import type { Task, TaskPoints } from "@/lib/types/task";
-import { TASK_POINTS } from "@/lib/types/task";
+import type { Task } from "@/lib/types/task";
+import { TaskPoints } from "@/lib/types/task";
 import { db } from "@/server/db";
 import type { Prisma } from "@/server/generated/prisma/client";
 
@@ -23,15 +23,14 @@ type TaskRecordWithRelations = Prisma.TaskGetPayload<{
   include: typeof taskInclude;
 }>;
 
-function isTaskPoints(value: number): value is TaskPoints {
-  return (TASK_POINTS as ReadonlyArray<number>).includes(value);
-}
+const TASK_POINT_VALUES: ReadonlyArray<TaskPoints> = Object.values(TaskPoints);
 
 function toTaskPoints(value: number | null): TaskPoints | null {
   if (value === null) {
     return null;
   }
-  return isTaskPoints(value) ? value : null;
+
+  return TASK_POINT_VALUES.find((points) => points === value) ?? null;
 }
 
 function toTask(record: TaskRecordWithRelations): Task {
