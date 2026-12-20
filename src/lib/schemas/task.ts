@@ -62,14 +62,8 @@ export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type TaskInputField = keyof CreateTaskInput;
 export type TaskValidationErrors = Partial<Record<TaskInputField, string>>;
 
-export const TASK_INPUT_FIELDS = [
-  "title",
-  "description",
-  "status",
-  "priority",
-  "points",
-  "assigneeId",
-] as const satisfies ReadonlyArray<TaskInputField>;
+export const TASK_INPUT_FIELDS: ReadonlyArray<TaskInputField> =
+  taskFieldsSchema.keyof().options;
 
 export function getTaskValidationErrors(
   error: z.ZodError<CreateTaskInput | UpdateTaskInput>,
