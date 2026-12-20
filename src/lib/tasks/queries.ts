@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
+import { apiErrorResponseSchema } from "@/lib/schemas/api";
 import { taskKeys } from "@/lib/tasks/query-keys";
 import type { Task } from "@/lib/types/task";
 import { TaskPoints, TaskPriority, TaskStatus } from "@/lib/types/task";
@@ -38,10 +39,6 @@ const listTasksResponseSchema = z.object({
   tasks: z.array(taskSchema),
 });
 
-const errorResponseSchema = z.object({
-  error: z.string().optional(),
-});
-
 async function fetchTeamTasks(teamId: string): Promise<Array<Task>> {
   const response = await fetch(
     `/api/teams/${encodeURIComponent(teamId)}/tasks`,
@@ -56,7 +53,7 @@ async function fetchTeamTasks(teamId: string): Promise<Array<Task>> {
   if (!response.ok) {
     let message = "Failed to load tasks.";
     try {
-      const parsed = errorResponseSchema.safeParse(await response.json());
+      const parsed = apiErrorResponseSchema.safeParse(await response.json());
       if (parsed.success && parsed.data.error) {
         message = parsed.data.error;
       }
