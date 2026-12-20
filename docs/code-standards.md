@@ -23,3 +23,9 @@ Source under `src/` is grouped by layer, with a strict boundary between client/U
 - All shared and domain types live in `src/lib/types/`.
 - Organize files by domain type — one file per domain concept (e.g. `src/lib/types/user.ts`, `src/lib/types/workspace.ts`, `src/lib/types/team.ts`, `src/lib/types/task.ts`).
 - Always use `type` aliases (`export type User = { ... }`) instead of `interface` declarations across the codebase.
+
+## Database migrations
+
+- Treat Prisma migrations under `prisma/migrations/` as append-only once created.
+- Never edit an existing `migration.sql` file in place after it has been applied (even on an unmerged branch). `prisma migrate deploy` (used by `pnpm bootstrap`) skips migration folder names already recorded in `_prisma_migrations`, leaving local databases out of sync with the schema.
+- Always create a new forward migration with `pnpm prisma migrate dev --name <description>` for any schema or constraint change. Only squash migrations explicitly when requested, followed immediately by `pnpm db:reset`.
