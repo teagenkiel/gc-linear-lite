@@ -1,11 +1,18 @@
 import "server-only";
 
-import type { CreateTaskInput } from "@/lib/schemas/task";
-import { createTaskSchema, normalizeTaskDescription } from "@/lib/schemas/task";
+import type { CreateTaskInput, UpdateTaskInput } from "@/lib/schemas/task";
+import {
+  createTaskSchema,
+  normalizeTaskDescription,
+  updateTaskSchema,
+} from "@/lib/schemas/task";
 import type { Task } from "@/lib/types/task";
+import type { UpdateTaskRecordInput } from "@/server/repositories/tasks";
 import {
   createTaskRecord,
+  findActiveTaskById,
   listActiveTasksByTeamId,
+  updateTaskRecord,
 } from "@/server/repositories/tasks";
 import { findTeamById, isUserMemberOfTeam } from "@/server/repositories/teams";
 
@@ -60,5 +67,74 @@ export async function createTask(
     creatorId,
   });
 
+  return { ok: true, task };
+}
+
+export async function updateTask(
+  taskId: string,
+  input: UpdateTaskInput,
+): Promise<TaskMutationResult> {
+  const parsed = updateTaskSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Check the task details.",
+    };
+  }
+
+  const existingTask = await findActiveTaskById(taskId);
+  if (!existingTask) {
+    return { ok: false, error: "Task not found." };
+  }
+
+  const patch: UpdateTaskRecordInput = {};
+
+  if (parsed.data.title !== undefined) {
+    patch.title = parsed.data.title;
+  }
+
+  if (parsed.data.description !== undefined) {
+    patch.description = normalizeTaskDescription(parsed.data.description);
+  }
+
+  if (parsed.data.status !== undefined) {
+    patch.status = parsed.data.status;
+  }
+
+  if (parsed.data.priority !== undefined) {
+    patch.priority = parsed.data.priority;
+  }
+
+  if (parsed.data.points !== undefined) {
+    patch.points = parsed.data.points;
+  }
+
+  if (parsed.data.assigneeId !== undefined) {
+    const storedAssigneeId = existingTask.assignee?.id ?? null;
+
+    if (
+      parsed.data.assigneeId !== null &&
+      parsed.data.assigneeId !== storedAssigneeId
+    ) {
+      const isMember = await isUserMemberOfTeam(
+        existingTask.teamId,
+        parsed.data.assigneeId,
+      );
+      if (!isMember) {
+        return {
+          ok: false,
+          error: "Assignee must be a member of this team.",
+        };
+      }
+    }
+
+    patch.assigneeId = parsed.data.assigneeId;
+  }
+
+  if (Object.keys(patch).length === 0) {
+    return { ok: true, task: existingTask };
+  }
+
+  const task = await updateTaskRecord(existingTask.id, patch);
   return { ok: true, task };
 }

@@ -1,9 +1,9 @@
 "use server";
 
-import type { CreateTaskInput } from "@/lib/schemas/task";
+import type { CreateTaskInput, UpdateTaskInput } from "@/lib/schemas/task";
 import { getCurrentUser } from "@/server/services/auth";
 import type { TaskMutationResult } from "@/server/services/tasks";
-import { createTask } from "@/server/services/tasks";
+import { createTask, updateTask } from "@/server/services/tasks";
 
 export async function createTaskAction(
   teamId: string,
@@ -15,4 +15,16 @@ export async function createTaskAction(
   }
 
   return createTask(teamId, input, currentUser.id);
+}
+
+export async function updateTaskAction(
+  taskId: string,
+  input: UpdateTaskInput,
+): Promise<TaskMutationResult> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) {
+    return { ok: false, error: "Sign in to edit a task." };
+  }
+
+  return updateTask(taskId, input);
 }

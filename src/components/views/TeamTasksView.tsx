@@ -2,14 +2,23 @@
 
 import { Plus } from "lucide-react";
 import type React from "react";
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { TaskDialog } from "@/components/forms/TaskDialog";
+import type { TaskDirtyFields } from "@/components/forms/TaskForm";
 import { Button } from "@/components/primitives/Button";
 import { TaskList } from "@/components/views/TaskList";
 import { useCreateTask } from "@/hooks/mutations/useCreateTask";
+import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
+import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
+import { useTaskQueryParam } from "@/hooks/useTaskQueryParam";
 import type { TaskFormValues } from "@/lib/schemas/task";
-import { DEFAULT_TASK_FORM_VALUES } from "@/lib/schemas/task";
+import {
+  DEFAULT_TASK_FORM_VALUES,
+  buildTaskUpdatePatch,
+  taskToFormValues,
+} from "@/lib/schemas/task";
+import type { Task } from "@/lib/types/task";
 import type { Team, TeamMember } from "@/lib/types/team";
 
 type TeamTasksViewProps = {
@@ -25,6 +34,13 @@ type CreateDialogState = {
   serverError: string | null;
 };
 
+type EditRecoveryState = {
+  taskIdentifier: string;
+  sessionKey: number;
+  initialDraft: TaskFormValues;
+  serverError: string;
+};
+
 export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   team,
   members,
@@ -32,11 +48,20 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 }) => {
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null);
   const isCreateInFlightRef = useRef(false);
+  const lastEditedIdentifierRef = useRef<string | null>(null);
+  const editSessionCounterRef = useRef(0);
   const [createDialog, setCreateDialog] = useState<CreateDialogState>({
     open: false,
     sessionKey: 0,
     serverError: null,
   });
+  const [editSessionKey, setEditSessionKey] = useState(0);
+  const [editRecovery, setEditRecovery] = useState<EditRecoveryState | null>(
+    null,
+  );
+
+  const { data: tasks } = useTeamTasks(team.id);
+  const { taskIdentifier, setTaskIdentifier } = useTaskQueryParam();
 
   const createTaskMutation = useCreateTask({
     teamId: team.id,
@@ -45,7 +70,28 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     members,
   });
 
+  const updateTaskMutation = useUpdateTask({
+    teamId: team.id,
+    members,
+  });
+
   const isCreatePending = createTaskMutation.isPending;
+
+  const normalizedParam = taskIdentifier?.toUpperCase() ?? null;
+  const editingTask =
+    normalizedParam && tasks
+      ? (tasks.find(
+          (task) => task.identifier.toUpperCase() === normalizedParam,
+        ) ?? null)
+      : null;
+
+  const activeEditRecovery =
+    editingTask &&
+    editRecovery &&
+    editRecovery.taskIdentifier.toUpperCase() ===
+      editingTask.identifier.toUpperCase()
+      ? editRecovery
+      : null;
 
   function handleOpenCreateDialog(): void {
     if (isCreateInFlightRef.current || isCreatePending) {
@@ -98,6 +144,76 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     });
   }
 
+  function handleSelectTask(task: Task): void {
+    if (task.id.startsWith("optimistic-")) {
+      return;
+    }
+
+    lastEditedIdentifierRef.current = task.identifier;
+    editSessionCounterRef.current += 1;
+    setEditRecovery(null);
+    setEditSessionKey(editSessionCounterRef.current);
+    setTaskIdentifier(task.identifier);
+  }
+
+  const handleCloseEditDialog = useCallback(() => {
+    if (editingTask) {
+      lastEditedIdentifierRef.current = editingTask.identifier;
+    }
+    setEditRecovery(null);
+    setTaskIdentifier(null);
+  }, [editingTask, setTaskIdentifier]);
+
+  const getEditReturnFocusElement = useCallback((): HTMLElement | null => {
+    const targetIdentifier =
+      editingTask?.identifier ?? lastEditedIdentifierRef.current;
+    if (!targetIdentifier) {
+      return null;
+    }
+
+    const selector = `button[data-task-identifier="${CSS.escape(targetIdentifier)}"]`;
+    return document.querySelector<HTMLButtonElement>(selector);
+  }, [editingTask]);
+
+  function handleEditSubmit(
+    values: TaskFormValues,
+    dirtyFields: TaskDirtyFields,
+  ): void {
+    if (!editingTask) {
+      return;
+    }
+
+    const targetTask = editingTask;
+    const patch = buildTaskUpdatePatch(values, dirtyFields);
+
+    lastEditedIdentifierRef.current = targetTask.identifier;
+    setEditRecovery(null);
+    setTaskIdentifier(null);
+
+    if (Object.keys(patch).length === 0) {
+      return;
+    }
+
+    updateTaskMutation.mutate(
+      { taskId: targetTask.id, patch },
+      {
+        onError: (error) => {
+          editSessionCounterRef.current += 1;
+          const nextKey = editSessionCounterRef.current;
+          setEditSessionKey(nextKey);
+          setEditRecovery({
+            taskIdentifier: targetTask.identifier,
+            sessionKey: nextKey,
+            initialDraft: values,
+            serverError:
+              error instanceof Error ? error.message : "Could not save task.",
+          });
+          setTaskIdentifier(targetTask.identifier);
+        },
+      },
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-border bg-surface px-lg py-lg sm:px-xl gap-md flex items-center justify-between border-b">
@@ -128,7 +244,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
       </header>
 
       <main className="px-lg py-xl sm:px-xl flex-1">
-        <TaskList teamId={team.id} />
+        <TaskList teamId={team.id} onSelectTask={handleSelectTask} />
       </main>
 
       <TaskDialog
@@ -143,6 +259,28 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
         returnFocusToRef={newTaskButtonRef}
         onSubmit={handleCreateSubmit}
         onRequestClose={handleCloseCreateDialog}
+      />
+
+      <TaskDialog
+        open={editingTask !== null}
+        sessionKey={`${editingTask?.id ?? "none"}-${activeEditRecovery?.sessionKey ?? editSessionKey}`}
+        title="Edit task"
+        description={
+          editingTask
+            ? `Edit task ${editingTask.identifier} in ${team.name}.`
+            : `Edit task in ${team.name}.`
+        }
+        identifier={editingTask?.identifier}
+        defaultValues={
+          editingTask ? taskToFormValues(editingTask) : DEFAULT_TASK_FORM_VALUES
+        }
+        initialDraft={activeEditRecovery?.initialDraft}
+        members={members}
+        formerAssignee={editingTask?.assignee ?? null}
+        serverError={activeEditRecovery?.serverError ?? null}
+        getReturnFocusElement={getEditReturnFocusElement}
+        onSubmit={handleEditSubmit}
+        onRequestClose={handleCloseEditDialog}
       />
     </div>
   );

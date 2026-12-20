@@ -28,7 +28,7 @@ import type { TeamMember } from "@/lib/types/team";
 
 type TaskDialogProps = {
   open: boolean;
-  sessionKey: number;
+  sessionKey: string | number;
   title: string;
   description: string;
   identifier?: string;
@@ -39,6 +39,7 @@ type TaskDialogProps = {
   serverError?: string | null;
   submitLabel?: string;
   returnFocusToRef?: React.RefObject<HTMLElement | null>;
+  getReturnFocusElement?: () => HTMLElement | null;
   onSubmit: (values: TaskFormValues, dirtyFields: TaskDirtyFields) => void;
   onRequestClose: () => void;
 };
@@ -57,6 +58,7 @@ export const TaskDialog: React.FC<TaskDialogProps> = ({
   serverError,
   submitLabel = "Save",
   returnFocusToRef,
+  getReturnFocusElement,
   onSubmit,
   onRequestClose,
 }) => {
@@ -79,14 +81,21 @@ export const TaskDialog: React.FC<TaskDialogProps> = ({
     };
   }, [open, isDirty]);
 
+  const resolveReturnFocusTarget = useCallback((): HTMLElement | null => {
+    if (getReturnFocusElement) {
+      return getReturnFocusElement();
+    }
+    return returnFocusToRef?.current ?? null;
+  }, [getReturnFocusElement, returnFocusToRef]);
+
   const restoreFocus = useCallback(() => {
-    const target = returnFocusToRef?.current;
+    const target = resolveReturnFocusTarget();
     if (target) {
       requestAnimationFrame(() => {
         target.focus();
       });
     }
-  }, [returnFocusToRef]);
+  }, [resolveReturnFocusTarget]);
 
   const attemptClose = useCallback(() => {
     if (isDirty) {
@@ -128,9 +137,10 @@ export const TaskDialog: React.FC<TaskDialogProps> = ({
       <Dialog open={open} onOpenChange={handleDialogOpenChange}>
         <DialogContent
           onCloseAutoFocus={(event) => {
-            if (returnFocusToRef?.current) {
+            const target = resolveReturnFocusTarget();
+            if (target) {
               event.preventDefault();
-              returnFocusToRef.current.focus();
+              target.focus();
             }
           }}
         >
