@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { User } from "@/lib/domain";
+import type { User } from "@/lib/types/user";
 import { findFirstUser } from "@/server/repositories/users";
 
 /**

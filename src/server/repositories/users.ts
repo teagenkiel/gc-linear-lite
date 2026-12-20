@@ -1,6 +1,6 @@
 import "server-only";
 
-import type { User } from "@/lib/domain";
+import type { User } from "@/lib/types/user";
 import { db } from "@/server/db";
 import type { User as PrismaUser } from "@/server/generated/prisma/client";
 
