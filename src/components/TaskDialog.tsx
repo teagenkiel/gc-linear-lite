@@ -12,16 +12,16 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-} from "@/components/alert-dialog";
+} from "@/components/AlertDialog";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
-} from "@/components/dialog";
-import type { TaskDirtyFields } from "@/components/task-form";
-import { TaskForm } from "@/components/task-form";
+} from "@/components/Dialog";
+import type { TaskDirtyFields } from "@/components/TaskForm";
+import { TaskForm } from "@/components/TaskForm";
 import type { TaskFormValues } from "@/lib/schemas/task";
 import type { TaskAssignee } from "@/lib/types/task";
 import type { TeamMember } from "@/lib/types/team";

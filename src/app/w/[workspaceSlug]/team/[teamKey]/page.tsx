@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
-import { TeamTasksView } from "@/components/team-tasks-view";
+import { TeamTasksView } from "@/components/TeamTasksView";
 import { getCurrentUser } from "@/server/services/auth";
 import { getTeamForUserByKey, getTeamMembers } from "@/server/services/teams";
 import { getWorkspaceBySlug } from "@/server/services/workspaces";

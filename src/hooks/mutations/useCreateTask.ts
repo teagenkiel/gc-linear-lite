@@ -16,6 +16,7 @@ type UseCreateTaskOptions = {
 
 type CreateTaskContext = {
   optimisticId: string;
+  hadExistingList: boolean;
 };
 
 export function useCreateTask({
@@ -39,6 +40,7 @@ export function useCreateTask({
       await queryClient.cancelQueries({ queryKey });
 
       const existingTasks = queryClient.getQueryData<Array<Task>>(queryKey);
+      const hadExistingList = existingTasks !== undefined;
       const highestNumber = existingTasks?.[0]?.number ?? 0;
       const optimisticId = `optimistic-${crypto.randomUUID()}`;
       const now = new Date().toISOString();
@@ -67,10 +69,15 @@ export function useCreateTask({
         ...(current ?? []),
       ]);
 
-      return { optimisticId };
+      return { optimisticId, hadExistingList };
     },
     onError: (_error, _input, context) => {
       if (!context) {
+        return;
+      }
+
+      if (!context.hadExistingList) {
+        queryClient.setQueryData<Array<Task> | undefined>(queryKey, undefined);
         return;
       }
 
@@ -81,20 +88,22 @@ export function useCreateTask({
       );
     },
     onSettled: (createdTask, _error, _input, context) => {
-      if (!createdTask) {
-        return;
+      if (createdTask) {
+        queryClient.setQueryData<Array<Task>>(queryKey, (current) => {
+          const list = current ?? [];
+          const withoutDuplicate = list.filter(
+            (task) =>
+              task.id !== createdTask.id && task.id !== context?.optimisticId,
+          );
+          return [createdTask, ...withoutDuplicate].toSorted(
+            (a, b) => b.number - a.number,
+          );
+        });
       }
 
-      queryClient.setQueryData<Array<Task>>(queryKey, (current) => {
-        const list = current ?? [];
-        const withoutDuplicate = list.filter(
-          (task) =>
-            task.id !== createdTask.id && task.id !== context?.optimisticId,
-        );
-        return [createdTask, ...withoutDuplicate].toSorted(
-          (a, b) => b.number - a.number,
-        );
-      });
+      if (!context?.hadExistingList) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
     },
   });
 }

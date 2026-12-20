@@ -8,6 +8,9 @@ Source under `src/` is grouped by layer, with a strict boundary between client/U
 
 - `src/app/`: Next.js App Router pages, layouts, Server Actions, and route handlers. Transport only — thin wrappers over `src/server/services/`.
 - `src/components/`: React UI components. Standard shadcn/ui primitives go directly in `src/components/` (no `ui/` subfolder); product-specific UI lives alongside them.
+- `src/hooks/`: React hooks, one hook per file with the filename matching the hook name (e.g. `src/hooks/useTaskQueryParam.ts`):
+  - `src/hooks/queries/`: TanStack Query hooks (e.g. `src/hooks/queries/useTeamTasks.ts`).
+  - `src/hooks/mutations/`: TanStack Query mutation hooks (e.g. `src/hooks/mutations/useCreateTask.ts`).
 - `src/server/`: server-only code (`import "server-only"`):
   - `src/server/services/`: business logic and domain rules. Calls repositories; must never import `src/server/db.ts` or Prisma directly.
   - `src/server/repositories/`: Prisma data access and mapping functions that convert Prisma records into domain types. Prisma types must never leave this layer.
@@ -16,7 +19,7 @@ Source under `src/` is grouped by layer, with a strict boundary between client/U
   - `src/server/generated/prisma/`: generated Prisma client (gitignored).
 - `src/lib/`: shared client/server helpers and domain types.
 
-`src/app/` and `src/components/` must never import `src/server/repositories/`, `src/server/db.ts`, `src/server/env.ts`, or Prisma directly. Always go through `src/server/services/`.
+`src/app/`, `src/components/`, and `src/hooks/` must never import `src/server/repositories/`, `src/server/db.ts`, `src/server/env.ts`, or Prisma directly. Always go through `src/server/services/`.
 
 ## Types
 
@@ -37,6 +40,7 @@ export type UserRole = (typeof UserRole)[keyof typeof UserRole];
 
 ## React components
 
+- Component filenames must match the component's PascalCase name (e.g. `AlertDialog.tsx`, `TaskForm.tsx`).
 - Define React components as arrow functions typed with `React.FC<Props>` (`const Component: React.FC<ComponentProps> = (...) => { ... }`). Fall back to a typed function declaration only when a component requires type parameters (generics) or is an async Next.js App Router entry point (`page.tsx`, `layout.tsx`).
 
 ```tsx

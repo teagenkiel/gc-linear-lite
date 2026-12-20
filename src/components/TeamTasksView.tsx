@@ -4,12 +4,12 @@ import { Plus } from "lucide-react";
 import type React from "react";
 import { useRef, useState } from "react";
 
-import { Button } from "@/components/button";
-import { TaskDialog } from "@/components/task-dialog";
-import { TaskList } from "@/components/task-list";
+import { Button } from "@/components/Button";
+import { TaskDialog } from "@/components/TaskDialog";
+import { TaskList } from "@/components/TaskList";
+import { useCreateTask } from "@/hooks/mutations/useCreateTask";
 import type { TaskFormValues } from "@/lib/schemas/task";
 import { DEFAULT_TASK_FORM_VALUES } from "@/lib/schemas/task";
-import { useCreateTask } from "@/lib/tasks/mutations";
 import type { Team, TeamMember } from "@/lib/types/team";
 
 type TeamTasksViewProps = {
@@ -31,6 +31,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   currentUserId,
 }) => {
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null);
+  const isCreateInFlightRef = useRef(false);
   const [createDialog, setCreateDialog] = useState<CreateDialogState>({
     open: false,
     sessionKey: 0,
@@ -44,7 +45,13 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     members,
   });
 
+  const isCreatePending = createTaskMutation.isPending;
+
   function handleOpenCreateDialog(): void {
+    if (isCreateInFlightRef.current || isCreatePending) {
+      return;
+    }
+
     setCreateDialog((prev) => ({
       open: true,
       sessionKey: prev.sessionKey + 1,
@@ -62,6 +69,12 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   }
 
   function handleCreateSubmit(values: TaskFormValues): void {
+    if (isCreateInFlightRef.current) {
+      return;
+    }
+
+    isCreateInFlightRef.current = true;
+
     setCreateDialog((prev) => ({
       ...prev,
       open: false,
@@ -78,6 +91,9 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
           serverError:
             error instanceof Error ? error.message : "Could not create task.",
         }));
+      },
+      onSettled: () => {
+        isCreateInFlightRef.current = false;
       },
     });
   }
@@ -97,6 +113,13 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
         <Button
           ref={newTaskButtonRef}
           variant="primary"
+          aria-disabled={isCreatePending}
+          aria-busy={isCreatePending}
+          className={
+            isCreatePending
+              ? "bg-surface-muted text-text-disabled hover:bg-surface-muted active:bg-surface-muted cursor-not-allowed"
+              : undefined
+          }
           onClick={handleOpenCreateDialog}
         >
           <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />

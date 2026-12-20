@@ -2,7 +2,7 @@
 
 import type React from "react";
 
-import { useTeamTasks } from "@/lib/tasks/queries";
+import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
 import type { Task } from "@/lib/types/task";
 import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from "@/lib/types/task";
 
