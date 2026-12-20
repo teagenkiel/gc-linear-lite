@@ -24,6 +24,12 @@ Source under `src/` is grouped by layer, with a strict boundary between client/U
 
 `src/app/`, `src/components/`, and `src/hooks/` must never import `src/server/repositories/`, `src/server/db.ts`, `src/server/env.ts`, or Prisma directly. Always go through `src/server/services/`.
 
+## Validation and form boundaries
+
+- Keep form logic, form-specific types (e.g. `TaskFormValues`, `dirtyFields`), and form naming conventions strictly on the client/UI side (`src/components/forms/`, `src/hooks/`). Never reference form concepts or form types from `src/server/` or Server Actions.
+- Validate incoming payloads at the server entry point against shared domain input schemas in `src/lib/schemas/` (e.g. `createTaskSchema`, `updateTaskSchema`), then enforce domain invariants and entity/membership existence checks in `src/server/services/`.
+- Services return domain results keyed by domain input fields rather than UI form concepts; client forms are responsible for mapping those errors onto form controls.
+
 ## Types
 
 - All shared and domain types live in `src/lib/types/`.

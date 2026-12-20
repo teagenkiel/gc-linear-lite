@@ -57,11 +57,39 @@ export const createTaskSchema = taskFieldsSchema.superRefine((data, ctx) => {
 
 export const updateTaskSchema = taskFieldsSchema.partial();
 
-export type TaskFormValues = z.infer<typeof taskFieldsSchema>;
-export type CreateTaskInput = TaskFormValues;
+export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
+export type TaskInputField = keyof CreateTaskInput;
+export type TaskValidationErrors = Partial<Record<TaskInputField, string>>;
+
+export const TASK_INPUT_FIELDS = [
+  "title",
+  "description",
+  "status",
+  "priority",
+  "points",
+  "assigneeId",
+] as const satisfies ReadonlyArray<TaskInputField>;
+
+export function getTaskValidationErrors(
+  error: z.ZodError<CreateTaskInput | UpdateTaskInput>,
+): TaskValidationErrors | undefined {
+  const flattened = z.flattenError(error).fieldErrors;
+  const fieldErrors: TaskValidationErrors = {};
+
+  for (const field of TASK_INPUT_FIELDS) {
+    const firstMessage = flattened[field]?.[0];
+    if (firstMessage) {
+      fieldErrors[field] = firstMessage;
+    }
+  }
+
+  return Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined;
+}
+
+// Client form aliases — kept strictly for src/components/forms/ and client views.
+export type TaskFormValues = CreateTaskInput;
 export type TaskDirtyFieldMap = Partial<Record<keyof TaskFormValues, boolean>>;
-export type TaskFieldErrors = Partial<Record<keyof TaskFormValues, string>>;
 
 export const DEFAULT_TASK_FORM_VALUES: TaskFormValues = {
   title: "",

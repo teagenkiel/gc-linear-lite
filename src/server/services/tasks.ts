@@ -2,13 +2,13 @@ import "server-only";
 
 import type {
   CreateTaskInput,
-  TaskFieldErrors,
-  TaskFormValues,
+  TaskValidationErrors,
   UpdateTaskInput,
 } from "@/lib/schemas/task";
 import {
   ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR,
   createTaskSchema,
+  getTaskValidationErrors,
   hasAssigneeForStartedStatus,
   normalizeTaskDescription,
   updateTaskSchema,
@@ -25,40 +25,14 @@ import { findTeamById, isUserMemberOfTeam } from "@/server/repositories/teams";
 
 export type TaskMutationResult =
   | { ok: true; task: Task }
-  | { ok: false; error: string; fieldErrors?: TaskFieldErrors };
-
-const TASK_FORM_FIELDS = new Set<string>([
-  "title",
-  "description",
-  "status",
-  "priority",
-  "points",
-  "assigneeId",
-]);
-
-function isTaskFormField(value: unknown): value is keyof TaskFormValues {
-  return typeof value === "string" && TASK_FORM_FIELDS.has(value);
-}
-
-function extractTaskFieldErrors(
-  issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>,
-): TaskFieldErrors | undefined {
-  const fieldErrors: TaskFieldErrors = {};
-
-  for (const issue of issues) {
-    const field = issue.path[0];
-    if (isTaskFormField(field) && !(field in fieldErrors)) {
-      fieldErrors[field] = issue.message;
-    }
-  }
-
-  return Object.keys(fieldErrors).length > 0 ? fieldErrors : undefined;
-}
+  | { ok: false; error: string; fieldErrors?: TaskValidationErrors };
 
 export function validateTaskAssigneeRule(
   status: TaskStatus,
   assigneeId: string | null,
-): { ok: true } | { ok: false; error: string; fieldErrors: TaskFieldErrors } {
+):
+  | { ok: true }
+  | { ok: false; error: string; fieldErrors: TaskValidationErrors } {
   if (!hasAssigneeForStartedStatus(status, assigneeId)) {
     return {
       ok: false,
@@ -91,16 +65,8 @@ export async function createTask(
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Check the task details.",
-      fieldErrors: extractTaskFieldErrors(parsed.error.issues),
+      fieldErrors: getTaskValidationErrors(parsed.error),
     };
-  }
-
-  const assigneeRule = validateTaskAssigneeRule(
-    parsed.data.status,
-    parsed.data.assigneeId,
-  );
-  if (!assigneeRule.ok) {
-    return assigneeRule;
   }
 
   const team = await findTeamById(teamId);
@@ -144,7 +110,7 @@ export async function updateTask(
     return {
       ok: false,
       error: parsed.error.issues[0]?.message ?? "Check the task details.",
-      fieldErrors: extractTaskFieldErrors(parsed.error.issues),
+      fieldErrors: getTaskValidationErrors(parsed.error),
     };
   }
 

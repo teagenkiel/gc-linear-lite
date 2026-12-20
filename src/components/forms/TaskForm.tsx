@@ -15,8 +15,8 @@ import {
   SelectValue,
 } from "@/components/primitives/Select";
 import { Textarea } from "@/components/primitives/Textarea";
-import type { TaskFieldErrors, TaskFormValues } from "@/lib/schemas/task";
-import { createTaskSchema } from "@/lib/schemas/task";
+import type { TaskFormValues, TaskValidationErrors } from "@/lib/schemas/task";
+import { TASK_INPUT_FIELDS, createTaskSchema } from "@/lib/schemas/task";
 import type { TaskAssignee } from "@/lib/types/task";
 import {
   TASK_PRIORITY_LABELS,
@@ -33,18 +33,6 @@ const TASK_STATUS_VALUES: ReadonlyArray<TaskStatus> = Object.values(TaskStatus);
 const TASK_PRIORITY_VALUES: ReadonlyArray<TaskPriority> =
   Object.values(TaskPriority);
 const TASK_POINT_VALUES: ReadonlyArray<TaskPoints> = Object.values(TaskPoints);
-const TASK_FORM_FIELDS = new Set<string>([
-  "title",
-  "description",
-  "status",
-  "priority",
-  "points",
-  "assigneeId",
-]);
-
-function isTaskFormField(value: string): value is keyof TaskFormValues {
-  return TASK_FORM_FIELDS.has(value);
-}
 
 export type TaskDirtyFields = Partial<Record<keyof TaskFormValues, boolean>>;
 
@@ -54,7 +42,7 @@ type TaskFormProps = {
   members: ReadonlyArray<TeamMember>;
   formerAssignee?: TaskAssignee | null;
   serverError?: string | null;
-  serverFieldErrors?: TaskFieldErrors;
+  serverFieldErrors?: TaskValidationErrors;
   submitLabel?: string;
   onSubmit: (values: TaskFormValues, dirtyFields: TaskDirtyFields) => void;
   onDirtyChange?: (isDirty: boolean) => void;
@@ -115,8 +103,9 @@ export const TaskForm: React.FC<TaskFormProps> = ({
       return;
     }
 
-    for (const [field, message] of Object.entries(serverFieldErrors)) {
-      if (message && isTaskFormField(field)) {
+    for (const field of TASK_INPUT_FIELDS) {
+      const message = serverFieldErrors[field];
+      if (message) {
         setError(field, { type: "server", message });
       }
     }

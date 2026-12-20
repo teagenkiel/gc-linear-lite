@@ -14,8 +14,8 @@ import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
 import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
 import { useTaskQueryParam } from "@/hooks/useTaskQueryParam";
 import type {
-  TaskFieldErrors,
   TaskFormValues,
+  TaskValidationErrors,
   UpdateTaskInput,
 } from "@/lib/schemas/task";
 import {
@@ -39,7 +39,7 @@ type CreateDialogState = {
   sessionKey: number;
   initialDraft?: TaskFormValues;
   serverError: string | null;
-  serverFieldErrors?: TaskFieldErrors;
+  serverFieldErrors?: TaskValidationErrors;
 };
 
 type EditRecoveryState = {
@@ -47,7 +47,7 @@ type EditRecoveryState = {
   sessionKey: number;
   patch: UpdateTaskInput;
   serverError: string;
-  serverFieldErrors?: TaskFieldErrors;
+  serverFieldErrors?: TaskValidationErrors;
 };
 
 export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
