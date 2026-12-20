@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { skipToken, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { apiErrorResponseSchema } from "@/lib/schemas/api";
@@ -71,9 +71,9 @@ async function fetchTeamTasks(teamId: string): Promise<Array<Task>> {
   return parsed.data.tasks;
 }
 
-export function useTeamTasks(teamId: string) {
+export function useTeamTasks(teamId: string | null) {
   return useQuery({
-    queryKey: taskKeys.list(teamId),
-    queryFn: () => fetchTeamTasks(teamId),
+    queryKey: taskKeys.list(teamId ?? ""),
+    queryFn: teamId ? () => fetchTeamTasks(teamId) : skipToken,
   });
 }

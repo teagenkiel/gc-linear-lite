@@ -8,13 +8,9 @@ import type { Task } from "@/lib/types/task";
 
 type BacklogGridProps = {
   tasks: ReadonlyArray<Task>;
-  onSelectTask?: (task: Task) => void;
 };
 
-export const BacklogGrid: React.FC<BacklogGridProps> = ({
-  tasks,
-  onSelectTask,
-}) => {
+export const BacklogGrid: React.FC<BacklogGridProps> = ({ tasks }) => {
   const orderedTasks = sortTasksForQueue(tasks);
 
   if (orderedTasks.length === 0) {
@@ -33,7 +29,7 @@ export const BacklogGrid: React.FC<BacklogGridProps> = ({
     >
       {orderedTasks.map((task) => (
         <li key={task.id} className="flex">
-          <TaskCard task={task} showAssigneeAvatar onSelect={onSelectTask} />
+          <TaskCard task={task} showAssigneeAvatar />
         </li>
       ))}
     </ul>

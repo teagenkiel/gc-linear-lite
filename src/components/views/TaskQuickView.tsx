@@ -1,0 +1,148 @@
+"use client";
+
+import { Pencil, X } from "lucide-react";
+import type React from "react";
+
+import { Button } from "@/components/primitives/Button";
+import { UserAvatar } from "@/components/primitives/UserAvatar";
+import {
+  PRIORITY_BADGE_CLASSES,
+  STATUS_ACCENT_DOT_CLASSES,
+  STATUS_CHIP_CLASSES,
+} from "@/lib/tasks/presentation";
+import type { Task } from "@/lib/types/task";
+import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from "@/lib/types/task";
+import { cn } from "@/lib/utils";
+
+type TaskQuickViewProps = {
+  task: Task;
+  isPinned: boolean;
+  onClose: () => void;
+  onEdit: (task: Task) => void;
+  primaryAction?: React.ReactNode;
+};
+
+export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
+  task,
+  isPinned,
+  onClose,
+  onEdit,
+  primaryAction,
+}) => {
+  const statusLabel = TASK_STATUS_LABELS[task.status];
+  const priorityLabel = TASK_PRIORITY_LABELS[task.priority];
+  const pointsLabel =
+    task.points === null
+      ? "Unestimated"
+      : `${task.points} ${task.points === 1 ? "pt" : "pts"}`;
+
+  return (
+    <section
+      data-task-quick-view="true"
+      aria-label={`Task ${task.identifier} quick-view`}
+      className="p-md flex flex-1 flex-col overflow-y-auto transition-opacity duration-150 ease-out"
+    >
+      <div className="gap-sm mb-sm flex items-center justify-between">
+        <span className="bg-surface-muted px-xs text-mono-sm text-text-secondary rounded-sm py-0.5 font-mono">
+          {task.identifier}
+        </span>
+
+        {isPinned ? (
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Close quick-view"
+            onClick={onClose}
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+          </Button>
+        ) : (
+          <span className="text-caption text-text-secondary">Preview</span>
+        )}
+      </div>
+
+      <h2 className="text-title-sm text-on-surface mb-md break-words">
+        {task.title}
+      </h2>
+
+      <div className="gap-xs mb-lg flex flex-wrap items-center">
+        <span
+          className={cn(
+            "gap-xs px-sm text-label-sm inline-flex items-center rounded-full py-0.5",
+            STATUS_CHIP_CLASSES[task.status],
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className={cn(
+              "h-1.5 w-1.5 shrink-0 rounded-full",
+              STATUS_ACCENT_DOT_CLASSES[task.status],
+            )}
+          />
+          <span>{statusLabel}</span>
+        </span>
+
+        <span
+          className={cn(
+            "px-xs text-label-sm inline-flex items-center rounded-sm py-0.5",
+            PRIORITY_BADGE_CLASSES[task.priority],
+          )}
+        >
+          {priorityLabel}
+        </span>
+
+        <span className="text-caption text-text-secondary px-xs tabular-nums">
+          {pointsLabel}
+        </span>
+      </div>
+
+      <dl className="space-y-md mb-lg">
+        <div className="space-y-xs">
+          <dt className="text-label-sm text-text-secondary">Assignee</dt>
+          <dd className="gap-xs flex items-center">
+            {task.assignee ? (
+              <>
+                <UserAvatar name={task.assignee.name} size="xs" />
+                <span className="text-body-md text-on-surface truncate">
+                  {task.assignee.name}
+                </span>
+              </>
+            ) : (
+              <span className="text-body-md text-text-secondary">
+                Unassigned
+              </span>
+            )}
+          </dd>
+        </div>
+
+        <div className="space-y-xs">
+          <dt className="text-label-sm text-text-secondary">Description</dt>
+          <dd>
+            {task.description ? (
+              <p className="text-body-md text-on-surface break-words whitespace-pre-wrap">
+                {task.description}
+              </p>
+            ) : (
+              <p className="text-body-md text-text-secondary">No description</p>
+            )}
+          </dd>
+        </div>
+      </dl>
+
+      {isPinned ? (
+        <div className="border-border pt-md space-y-sm mt-auto border-t">
+          {primaryAction}
+          <Button
+            variant="secondary"
+            className="w-full"
+            data-quickview-edit-button="true"
+            onClick={() => onEdit(task)}
+          >
+            <Pencil aria-hidden="true" className="h-4 w-4 shrink-0" />
+            <span>Edit</span>
+          </Button>
+        </div>
+      ) : null}
+    </section>
+  );
+};

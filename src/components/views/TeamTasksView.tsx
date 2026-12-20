@@ -15,6 +15,7 @@ import type { UpdateTaskVariables } from "@/hooks/mutations/useUpdateTask";
 import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
 import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
 import { useTaskQueryParam } from "@/hooks/useTaskQueryParam";
+import { useTaskQuickView } from "@/hooks/useTaskQuickView";
 import type { TaskFormValues, UpdateTaskInput } from "@/lib/schemas/task";
 import {
   DEFAULT_TASK_FORM_VALUES,
@@ -133,6 +134,8 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     refetch,
   } = useTeamTasks(team.id);
   const { taskIdentifier, setTaskIdentifier } = useTaskQueryParam();
+  const { selectedTaskId, clearSelection, registerTeamSurface } =
+    useTaskQuickView();
 
   const createTaskMutation = useCreateTask({
     teamId: team.id,
@@ -189,9 +192,55 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
         ) ?? null)
       : null;
 
+  const openTaskByIdentifier = useCallback(
+    (identifier: string) => {
+      isAnyDialogOpenRef.current = true;
+      lastSubmittedEditSessionRef.current = null;
+      lastEditedIdentifierRef.current = identifier;
+      editSessionCounterRef.current += 1;
+      setEditSessionKey(editSessionCounterRef.current);
+      setTaskIdentifier(identifier);
+    },
+    [setTaskIdentifier],
+  );
+
+  const handleEditTask = useCallback(
+    (task: Task) => {
+      if (task.id.startsWith("optimistic-")) {
+        return;
+      }
+
+      openTaskByIdentifier(task.identifier);
+    },
+    [openTaskByIdentifier],
+  );
+
+  useEffect(() => {
+    registerTeamSurface({
+      teamId: team.id,
+      onEditTask: handleEditTask,
+    });
+
+    return () => {
+      registerTeamSurface(null);
+    };
+  }, [team.id, handleEditTask, registerTeamSurface]);
+
   useEffect(() => {
     isAnyDialogOpenRef.current = createDialog.open || editingTask !== null;
   }, [createDialog.open, editingTask]);
+
+  // Clear selection if the selected task leaves Team Home (e.g. moved to Done).
+  useEffect(() => {
+    if (!selectedTaskId || !tasks) {
+      return;
+    }
+
+    const selectedTask = tasks.find((task) => task.id === selectedTaskId);
+    if (!selectedTask || selectedTask.status === TaskStatus.Done) {
+      clearSelection();
+    }
+  }, [selectedTaskId, tasks, clearSelection]);
 
   const activeEditKey = editingTask?.identifier.toUpperCase() ?? null;
   const activeEditRecovery = activeEditKey
@@ -277,23 +326,6 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     });
   }
 
-  function openTaskByIdentifier(identifier: string): void {
-    isAnyDialogOpenRef.current = true;
-    lastSubmittedEditSessionRef.current = null;
-    lastEditedIdentifierRef.current = identifier;
-    editSessionCounterRef.current += 1;
-    setEditSessionKey(editSessionCounterRef.current);
-    setTaskIdentifier(identifier);
-  }
-
-  function handleSelectTask(task: Task): void {
-    if (task.id.startsWith("optimistic-")) {
-      return;
-    }
-
-    openTaskByIdentifier(task.identifier);
-  }
-
   function handleDismissFailedEdit(identifier: string): void {
     const key = identifier.toUpperCase();
     setFailedEditsByIdentifier((prev) => {
@@ -327,6 +359,13 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   }, [createDialog.open, editingTask, setTaskIdentifier]);
 
   const getEditReturnFocusElement = useCallback((): HTMLElement | null => {
+    const quickViewEditButton = document.querySelector<HTMLButtonElement>(
+      'button[data-quickview-edit-button="true"]',
+    );
+    if (quickViewEditButton) {
+      return quickViewEditButton;
+    }
+
     const targetIdentifier =
       editingTask?.identifier ?? lastEditedIdentifierRef.current;
     if (!targetIdentifier) {
@@ -480,15 +519,11 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
                 tasks={inProgressTasks}
                 members={members}
                 currentUserId={currentUserId}
-                onSelectTask={handleSelectTask}
               />
             </CollapsibleSection>
 
             <CollapsibleSection title="Backlog" count={backlogTasks.length}>
-              <BacklogGrid
-                tasks={backlogTasks}
-                onSelectTask={handleSelectTask}
-              />
+              <BacklogGrid tasks={backlogTasks} />
             </CollapsibleSection>
           </div>
         )}

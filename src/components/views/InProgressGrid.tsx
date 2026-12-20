@@ -25,14 +25,12 @@ type InProgressGridProps = {
   tasks: ReadonlyArray<Task>;
   members: ReadonlyArray<TeamMember>;
   currentUserId: string;
-  onSelectTask?: (task: Task) => void;
 };
 
 export const InProgressGrid: React.FC<InProgressGridProps> = ({
   tasks,
   members,
   currentUserId,
-  onSelectTask,
 }) => {
   if (members.length === 0) {
     return (
@@ -150,7 +148,6 @@ export const InProgressGrid: React.FC<InProgressGridProps> = ({
                           key={task.id}
                           task={task}
                           showAssigneeAvatar={false}
-                          onSelect={onSelectTask}
                         />
                       ))}
                     </div>

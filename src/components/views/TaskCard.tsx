@@ -3,6 +3,7 @@
 import type React from "react";
 
 import { UserAvatar } from "@/components/primitives/UserAvatar";
+import { useTaskQuickView } from "@/hooks/useTaskQuickView";
 import {
   PRIORITY_CARD_CLASSES,
   getTaskCardAriaLabel,
@@ -13,33 +14,53 @@ import { cn } from "@/lib/utils";
 type TaskCardProps = {
   task: Task;
   showAssigneeAvatar?: boolean;
-  onSelect?: (task: Task) => void;
 };
 
 export const TaskCard: React.FC<TaskCardProps> = ({
   task,
   showAssigneeAvatar = false,
-  onSelect,
 }) => {
+  const {
+    selectedTaskId,
+    selectTask,
+    handleCardHoverStart,
+    handleCardHoverEnd,
+  } = useTaskQuickView();
+
   const isOptimistic = task.id.startsWith("optimistic-");
+  const selected = !isOptimistic && selectedTaskId === task.id;
 
   return (
     <button
       type="button"
       data-task-id={task.id}
       data-task-identifier={task.identifier}
+      data-selected={selected ? "true" : undefined}
       aria-label={getTaskCardAriaLabel(task, {
         includeAssignee: showAssigneeAvatar,
       })}
+      aria-pressed={selected}
       aria-disabled={isOptimistic || undefined}
       onClick={() => {
         if (!isOptimistic) {
-          onSelect?.(task);
+          selectTask(task.id);
+        }
+      }}
+      onMouseEnter={() => {
+        if (!isOptimistic) {
+          handleCardHoverStart(task.id);
+        }
+      }}
+      onMouseLeave={() => {
+        if (!isOptimistic) {
+          handleCardHoverEnd(task.id);
         }
       }}
       className={cn(
         "w-task-card-width border-border px-sm py-sm shadow-card hover:border-border-control gap-xs flex shrink-0 flex-col rounded-md border border-l-4 text-left transition-[border-color,background-color,box-shadow] duration-150 ease-out",
         PRIORITY_CARD_CLASSES[task.priority],
+        selected &&
+          "bg-accent-soft border-accent-ink ring-accent-ink hover:border-accent-ink ring-2",
         isOptimistic && "cursor-wait opacity-75",
       )}
     >
