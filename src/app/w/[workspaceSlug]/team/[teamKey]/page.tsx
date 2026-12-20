@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { TaskList } from "@/components/task-list";
 import { getCurrentUser } from "@/server/services/auth";
 import { getTeamForUserByKey } from "@/server/services/teams";
 import { getWorkspaceBySlug } from "@/server/services/workspaces";
@@ -77,15 +78,8 @@ export default async function TeamPage({
         </div>
       </header>
 
-      <main className="px-xl py-xl flex-1">
-        <section className="space-y-sm max-w-prose-max border-border bg-surface p-xl rounded-lg border">
-          <h2 className="text-headline-md text-on-surface">Tasks</h2>
-          <p className="text-body-md text-text-secondary">
-            Tasks for {team.name} will appear here next. Task creation and
-            editing arrive in Chunk 2, followed by the backlog and team grids in
-            Chunk 3.
-          </p>
-        </section>
+      <main className="px-lg py-xl sm:px-xl flex-1">
+        <TaskList teamId={team.id} />
       </main>
     </div>
   );
