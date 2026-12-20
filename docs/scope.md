@@ -70,7 +70,8 @@ join/view team. *Everything else depends on it.*
 
 ### 2. Task core
 Create (modal with protection against losing a draft), edit, status change,
-archive, all following the ADR-0001 data flow.
+all following the ADR-0001 data flow. Archive is deferred to its own backlog
+ticket (GCAI-13). See `docs/chunks/02-task-core.md`.
 *Serves: operational efficiency.*
 
 ### 3. Team Home — demo centerpiece
