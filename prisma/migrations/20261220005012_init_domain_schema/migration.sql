@@ -112,3 +112,9 @@ ALTER TABLE "Task" ADD CONSTRAINT "Task_assigneeId_fkey" FOREIGN KEY ("assigneeI
 -- AddForeignKey
 ALTER TABLE "Task" ADD CONSTRAINT "Task_creatorId_fkey" FOREIGN KEY ("creatorId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
+-- AddCheckConstraint
+ALTER TABLE "Task" ADD CONSTRAINT "Task_title_check" CHECK ("title" ~ '\S' AND "title" !~ '[\r\n]');
+
+-- AddCheckConstraint
+ALTER TABLE "Task" ADD CONSTRAINT "Task_points_check" CHECK ("points" IS NULL OR "points" IN (1, 2, 3, 5, 8));
+
