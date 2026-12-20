@@ -7,7 +7,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TaskDialog } from "@/components/forms/TaskDialog";
 import type { TaskDirtyFields } from "@/components/forms/TaskForm";
 import { Button } from "@/components/primitives/Button";
-import { TaskList } from "@/components/views/TaskList";
+import { BacklogGrid } from "@/components/views/BacklogGrid";
+import { CollapsibleSection } from "@/components/views/CollapsibleSection";
 import { useCreateTask } from "@/hooks/mutations/useCreateTask";
 import type { UpdateTaskVariables } from "@/hooks/mutations/useUpdateTask";
 import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
@@ -22,6 +23,7 @@ import {
   toCreateTaskInput,
 } from "@/lib/schemas/task";
 import type { Task } from "@/lib/types/task";
+import { TaskStatus } from "@/lib/types/task";
 import type { Team, TeamMember } from "@/lib/types/team";
 
 type TeamTasksViewProps = {
@@ -42,6 +44,63 @@ type EditRecoveryState = {
   sessionKey: number;
   patch: UpdateTaskInput;
   serverError: string;
+};
+
+type TeamHomeErrorBannerProps = {
+  message: string;
+  onRetry: () => void;
+};
+
+const TeamHomeErrorBanner: React.FC<TeamHomeErrorBannerProps> = ({
+  message,
+  onRetry,
+}) => {
+  return (
+    <div
+      role="alert"
+      className="border-error-ink/25 bg-error-surface px-lg py-md gap-md flex flex-col items-start justify-between rounded-lg border sm:flex-row sm:items-center"
+    >
+      <p className="text-body-md text-error-ink">{message}</p>
+      <Button variant="secondary" size="sm" onClick={onRetry}>
+        Retry
+      </Button>
+    </div>
+  );
+};
+
+const TeamHomeSkeleton: React.FC = () => {
+  return (
+    <div
+      role="status"
+      aria-busy="true"
+      aria-label="Loading tasks"
+      className="space-y-lg"
+    >
+      <div className="border-border bg-surface p-md space-y-md rounded-lg border">
+        <div className="bg-surface-muted h-5 w-28 animate-pulse rounded-sm" />
+        <div className="gap-sm flex flex-wrap">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <div
+              key={index}
+              className="w-task-card-width bg-surface-muted h-16 animate-pulse rounded-md"
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="border-border bg-surface p-md space-y-md rounded-lg border">
+        <div className="bg-surface-muted h-5 w-24 animate-pulse rounded-sm" />
+        <div className="gap-sm grid grid-cols-[repeat(auto-fill,var(--spacing-task-card-width))]">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div
+              key={index}
+              className="w-task-card-width bg-surface-muted h-16 animate-pulse rounded-md"
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 };
 
 export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
@@ -65,7 +124,13 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     Record<string, EditRecoveryState>
   >({});
 
-  const { data: tasks } = useTeamTasks(team.id);
+  const {
+    data: tasks,
+    isPending,
+    isError,
+    error,
+    refetch,
+  } = useTeamTasks(team.id);
   const { taskIdentifier, setTaskIdentifier } = useTaskQueryParam();
 
   const createTaskMutation = useCreateTask({
@@ -76,12 +141,14 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   });
 
   const handleEditMutationError = useCallback(
-    (error: Error, variables: UpdateTaskVariables) => {
+    (mutationError: Error, variables: UpdateTaskVariables) => {
       editSessionCounterRef.current += 1;
       const recoverySessionKey = editSessionCounterRef.current;
       const key = variables.taskIdentifier.toUpperCase();
       const serverError =
-        error instanceof Error ? error.message : "Could not save task.";
+        mutationError instanceof Error
+          ? mutationError.message
+          : "Could not save task.";
 
       setFailedEditsByIdentifier((prev) => ({
         ...prev,
@@ -134,6 +201,19 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     (entry) => entry.taskIdentifier.toUpperCase() !== activeEditKey,
   );
 
+  const visibleTasks = (tasks ?? []).filter(
+    (task) => task.status !== TaskStatus.Done,
+  );
+  const inProgressTasks = visibleTasks.filter(
+    (task) => task.status !== TaskStatus.Open,
+  );
+  const backlogTasks = visibleTasks.filter(
+    (task) => task.status === TaskStatus.Open,
+  );
+
+  const loadErrorMessage =
+    error instanceof Error ? error.message : "Failed to load tasks.";
+
   function handleOpenCreateDialog(): void {
     if (isCreateInFlightRef.current || isCreatePending) {
       return;
@@ -174,14 +254,16 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     }));
 
     createTaskMutation.mutate(toCreateTaskInput(values), {
-      onError: (error) => {
+      onError: (mutationError) => {
         isAnyDialogOpenRef.current = true;
         setCreateDialog((prev) => ({
           open: true,
           sessionKey: prev.sessionKey + 1,
           initialDraft: values,
           serverError:
-            error instanceof Error ? error.message : "Could not create task.",
+            mutationError instanceof Error
+              ? mutationError.message
+              : "Could not create task.",
         }));
       },
       onSettled: () => {
@@ -302,7 +384,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-border bg-surface px-lg py-lg sm:px-xl gap-md flex items-center justify-between border-b">
+      <header className="border-border bg-surface px-lg py-md sm:px-xl gap-md flex items-center justify-between border-b">
         <div className="gap-sm flex min-w-0 items-center">
           <span className="bg-surface-muted px-xs text-mono-sm text-text-secondary rounded-sm py-0.5 font-mono">
             {team.key}
@@ -329,7 +411,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
         </Button>
       </header>
 
-      <main className="px-lg py-xl sm:px-xl space-y-md flex-1">
+      <main className="px-lg py-lg sm:px-xl space-y-lg flex-1">
         {backgroundFailedEdits.length > 0 ? (
           <div className="space-y-sm">
             {backgroundFailedEdits.map((failedEdit) => (
@@ -369,7 +451,41 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
           </div>
         ) : null}
 
-        <TaskList teamId={team.id} onSelectTask={handleSelectTask} />
+        {isPending ? (
+          <TeamHomeSkeleton />
+        ) : isError && tasks === undefined ? (
+          <TeamHomeErrorBanner
+            message={loadErrorMessage}
+            onRetry={() => void refetch()}
+          />
+        ) : (
+          <div className="space-y-lg">
+            {isError ? (
+              <TeamHomeErrorBanner
+                message={`Could not refresh tasks. ${loadErrorMessage}`}
+                onRetry={() => void refetch()}
+              />
+            ) : null}
+
+            <CollapsibleSection
+              title="In progress"
+              count={inProgressTasks.length}
+            >
+              <div role="status" className="py-lg text-center">
+                <p className="text-body-md text-text-secondary">
+                  In-progress grid coming next.
+                </p>
+              </div>
+            </CollapsibleSection>
+
+            <CollapsibleSection title="Backlog" count={backlogTasks.length}>
+              <BacklogGrid
+                tasks={backlogTasks}
+                onSelectTask={handleSelectTask}
+              />
+            </CollapsibleSection>
+          </div>
+        )}
       </main>
 
       <TaskDialog
