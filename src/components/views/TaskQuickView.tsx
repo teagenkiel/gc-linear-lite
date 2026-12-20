@@ -1,7 +1,8 @@
 "use client";
 
-import { Pencil, X } from "lucide-react";
+import { ArrowRight, Check, Pencil, X } from "lucide-react";
 import type React from "react";
+import { useId } from "react";
 
 import { Button } from "@/components/primitives/Button";
 import { UserAvatar } from "@/components/primitives/UserAvatar";
@@ -10,31 +11,51 @@ import {
   STATUS_ACCENT_DOT_CLASSES,
   STATUS_CHIP_CLASSES,
 } from "@/lib/tasks/presentation";
+import { getForwardTransition } from "@/lib/tasks/transitions";
 import type { Task } from "@/lib/types/task";
-import { TASK_PRIORITY_LABELS, TASK_STATUS_LABELS } from "@/lib/types/task";
+import {
+  TASK_PRIORITY_LABELS,
+  TASK_STATUS_LABELS,
+  TaskStatus,
+} from "@/lib/types/task";
 import { cn } from "@/lib/utils";
 
 type TaskQuickViewProps = {
   task: Task;
   isPinned: boolean;
+  currentUserId: string;
+  isCurrentUserMember: boolean;
+  isAdvancing?: boolean;
+  advanceError?: string | null;
   onClose: () => void;
   onEdit: (task: Task) => void;
-  primaryAction?: React.ReactNode;
+  onAdvance?: (task: Task) => void;
 };
 
 export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
   task,
   isPinned,
+  currentUserId,
+  isCurrentUserMember,
+  isAdvancing = false,
+  advanceError = null,
   onClose,
   onEdit,
-  primaryAction,
+  onAdvance,
 }) => {
+  const startHintId = useId();
   const statusLabel = TASK_STATUS_LABELS[task.status];
   const priorityLabel = TASK_PRIORITY_LABELS[task.priority];
   const pointsLabel =
     task.points === null
       ? "Unestimated"
       : `${task.points} ${task.points === 1 ? "pt" : "pts"}`;
+
+  const transition = getForwardTransition(task, {
+    actorId: currentUserId,
+    actorIsMember: isCurrentUserMember,
+  });
+  const isCompleteAction = task.status === TaskStatus.Verification;
 
   return (
     <section
@@ -131,7 +152,45 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
 
       {isPinned ? (
         <div className="border-border pt-md space-y-sm mt-auto border-t">
-          {primaryAction}
+          {advanceError ? (
+            <div
+              role="alert"
+              className="border-error-ink/25 bg-error-surface px-sm py-xs text-caption text-error-ink rounded-md border"
+            >
+              {advanceError}
+            </div>
+          ) : null}
+
+          {onAdvance &&
+          (transition.ok || transition.reason === "unassigned") ? (
+            <div className="space-y-xs">
+              <Button
+                variant="primary"
+                className="w-full"
+                disabled={!transition.ok || isAdvancing}
+                aria-busy={isAdvancing || undefined}
+                aria-describedby={!transition.ok ? startHintId : undefined}
+                onClick={() => onAdvance(task)}
+              >
+                {isCompleteAction ? (
+                  <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
+                ) : (
+                  <ArrowRight aria-hidden="true" className="h-4 w-4 shrink-0" />
+                )}
+                <span>{transition.label}</span>
+              </Button>
+
+              {!transition.ok ? (
+                <p
+                  id={startHintId}
+                  className="text-caption text-text-secondary"
+                >
+                  {transition.hint}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
           <Button
             variant="secondary"
             className="w-full"

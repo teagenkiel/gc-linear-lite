@@ -24,9 +24,11 @@ import {
   taskToFormValues,
   toCreateTaskInput,
 } from "@/lib/schemas/task";
+import { isOptimisticTask } from "@/lib/tasks/optimistic";
 import type { Task } from "@/lib/types/task";
 import { TaskStatus } from "@/lib/types/task";
 import type { Team, TeamMember } from "@/lib/types/team";
+import type { TaskMovedEvent } from "@/providers/TaskQuickViewProvider";
 
 type TeamTasksViewProps = {
   team: Pick<Team, "id" | "name" | "key">;
@@ -122,6 +124,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     serverError: null,
   });
   const [editSessionKey, setEditSessionKey] = useState(0);
+  const [isInProgressExpanded, setIsInProgressExpanded] = useState(true);
   const [failedEditsByIdentifier, setFailedEditsByIdentifier] = useState<
     Record<string, EditRecoveryState>
   >({});
@@ -206,7 +209,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 
   const handleEditTask = useCallback(
     (task: Task) => {
-      if (task.id.startsWith("optimistic-")) {
+      if (isOptimisticTask(task)) {
         return;
       }
 
@@ -215,16 +218,47 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     [openTaskByIdentifier],
   );
 
+  const handleTaskMoved = useCallback((event: TaskMovedEvent) => {
+    if (
+      event.toStatus !== TaskStatus.Open &&
+      event.toStatus !== TaskStatus.Done
+    ) {
+      setIsInProgressExpanded(true);
+    }
+
+    // Scroll the moved (or rolled-back) card into view and move keyboard focus to it.
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const selector = `button[data-task-id="${CSS.escape(event.taskId)}"]`;
+        const card = document.querySelector<HTMLButtonElement>(selector);
+        if (card) {
+          const prefersReducedMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+          ).matches;
+          card.scrollIntoView({
+            block: "nearest",
+            inline: "nearest",
+            behavior: prefersReducedMotion ? "auto" : "smooth",
+          });
+          card.focus({ preventScroll: true });
+        }
+      });
+    });
+  }, []);
+
   useEffect(() => {
     registerTeamSurface({
       teamId: team.id,
       onEditTask: handleEditTask,
+      onTaskMoved: handleTaskMoved,
     });
+  }, [team.id, handleEditTask, handleTaskMoved, registerTeamSurface]);
 
+  useEffect(() => {
     return () => {
       registerTeamSurface(null);
     };
-  }, [team.id, handleEditTask, registerTeamSurface]);
+  }, [registerTeamSurface]);
 
   useEffect(() => {
     isAnyDialogOpenRef.current = createDialog.open || editingTask !== null;
@@ -514,6 +548,8 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
             <CollapsibleSection
               title="In progress"
               count={inProgressTasks.length}
+              expanded={isInProgressExpanded}
+              onExpandedChange={setIsInProgressExpanded}
             >
               <InProgressGrid
                 tasks={inProgressTasks}

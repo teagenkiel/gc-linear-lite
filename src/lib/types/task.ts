@@ -36,6 +36,30 @@ export const TASK_STATUS_LABELS: Record<TaskStatus, string> = {
   [TaskStatus.Done]: "Done",
 };
 
+export const NEXT_TASK_STATUS: Record<TaskStatus, TaskStatus | null> = {
+  [TaskStatus.Open]: TaskStatus.InProgress,
+  [TaskStatus.InProgress]: TaskStatus.InReview,
+  [TaskStatus.InReview]: TaskStatus.Verification,
+  [TaskStatus.Verification]: TaskStatus.Done,
+  [TaskStatus.Done]: null,
+};
+
+export const TASK_FORWARD_ACTION_LABELS: Record<TaskStatus, string | null> = {
+  [TaskStatus.Open]: "Start",
+  [TaskStatus.InProgress]: "Send to review",
+  [TaskStatus.InReview]: "Send to verification",
+  [TaskStatus.Verification]: "Complete",
+  [TaskStatus.Done]: null,
+};
+
+export function getNextTaskStatus(status: TaskStatus): TaskStatus | null {
+  return NEXT_TASK_STATUS[status];
+}
+
+export function getForwardStatusActionLabel(status: TaskStatus): string | null {
+  return TASK_FORWARD_ACTION_LABELS[status];
+}
+
 export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
   [TaskPriority.Urgent]: "Urgent",
   [TaskPriority.High]: "High",

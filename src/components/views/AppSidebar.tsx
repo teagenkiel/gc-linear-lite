@@ -4,13 +4,19 @@ import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type React from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { signOutAction } from "@/app/actions/auth";
 import { SpectralMark } from "@/components/primitives/SpectralMark";
 import { UserAvatar } from "@/components/primitives/UserAvatar";
 import { TaskQuickView } from "@/components/views/TaskQuickView";
+import type { AdvanceTaskStatusVariables } from "@/hooks/mutations/useAdvanceTaskStatus";
+import { useAdvanceTaskStatus } from "@/hooks/mutations/useAdvanceTaskStatus";
 import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
 import { useTaskQuickView } from "@/hooks/useTaskQuickView";
+import { isOptimisticTask } from "@/lib/tasks/optimistic";
+import { getForwardTransition } from "@/lib/tasks/transitions";
+import type { Task } from "@/lib/types/task";
 import { TaskStatus } from "@/lib/types/task";
 import type { TeamWithMembership } from "@/lib/types/team";
 import type { User } from "@/lib/types/user";
@@ -22,21 +28,59 @@ type AppSidebarProps = {
   currentUser: User;
 };
 
+type AdvanceErrorState = {
+  taskId: string;
+  message: string;
+};
+
 export const AppSidebar: React.FC<AppSidebarProps> = ({
   workspace,
   teams,
   currentUser,
 }) => {
   const pathname = usePathname();
+  const isAdvanceInFlightRef = useRef(false);
+  const [advanceError, setAdvanceError] = useState<AdvanceErrorState | null>(
+    null,
+  );
+
   const {
     activeTeamId,
     activeTaskId,
     selectedTaskId,
     isPinned,
+    pinTask,
     clearSelection,
     editTask,
+    notifyTaskMoved,
   } = useTaskQuickView();
   const { data: teamTasks } = useTeamTasks(activeTeamId);
+
+  const activeTeam = teams.find((team) => team.id === activeTeamId) ?? null;
+  const isCurrentUserMember = activeTeam?.isMember ?? false;
+
+  const handleAdvanceError = useCallback(
+    (mutationError: Error, variables: AdvanceTaskStatusVariables) => {
+      const message =
+        mutationError instanceof Error
+          ? mutationError.message
+          : "Could not advance task status.";
+      setAdvanceError({ taskId: variables.taskId, message });
+      pinTask(variables.taskId);
+      notifyTaskMoved({
+        taskId: variables.taskId,
+        toStatus: variables.fromStatus,
+      });
+    },
+    [pinTask, notifyTaskMoved],
+  );
+
+  const advanceTaskStatusMutation = useAdvanceTaskStatus({
+    teamId: activeTeamId,
+    currentUser: { id: currentUser.id, name: currentUser.name },
+    isCurrentUserMember,
+    onAdvanceError: handleAdvanceError,
+  });
 
   const activeTask =
     activeTaskId && teamTasks
@@ -46,6 +90,57 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       : null;
   const isShowingPinnedTask =
     isPinned && activeTask !== null && activeTask.id === selectedTaskId;
+
+  function handleAdvanceTask(task: Task): void {
+    if (
+      isAdvanceInFlightRef.current ||
+      advanceTaskStatusMutation.isPending ||
+      isOptimisticTask(task)
+    ) {
+      return;
+    }
+
+    const transition = getForwardTransition(task, {
+      actorId: currentUser.id,
+      actorIsMember: isCurrentUserMember,
+    });
+    if (!transition.ok) {
+      return;
+    }
+
+    isAdvanceInFlightRef.current = true;
+    setAdvanceError(null);
+
+    advanceTaskStatusMutation.mutate(
+      { taskId: task.id, fromStatus: task.status },
+      {
+        onSettled: () => {
+          isAdvanceInFlightRef.current = false;
+        },
+      },
+    );
+
+    if (transition.nextStatus === TaskStatus.Done) {
+      clearSelection();
+      return;
+    }
+
+    notifyTaskMoved({
+      taskId: task.id,
+      fromStatus: task.status,
+      toStatus: transition.nextStatus,
+    });
+  }
+
+  function handleCloseQuickView(): void {
+    setAdvanceError(null);
+    clearSelection();
+  }
+
+  function handleEditQuickViewTask(task: Task): void {
+    setAdvanceError(null);
+    editTask(task);
+  }
 
   const yourTeams = teams.filter((team) => team.isMember);
   const browseTeams = teams.filter((team) => !team.isMember);
@@ -77,8 +172,15 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         <TaskQuickView
           task={activeTask}
           isPinned={isShowingPinnedTask}
-          onClose={clearSelection}
-          onEdit={editTask}
+          currentUserId={currentUser.id}
+          isCurrentUserMember={isCurrentUserMember}
+          isAdvancing={advanceTaskStatusMutation.isPending}
+          advanceError={
+            advanceError?.taskId === activeTask.id ? advanceError.message : null
+          }
+          onClose={handleCloseQuickView}
+          onEdit={handleEditQuickViewTask}
+          onAdvance={handleAdvanceTask}
         />
       ) : (
         <nav

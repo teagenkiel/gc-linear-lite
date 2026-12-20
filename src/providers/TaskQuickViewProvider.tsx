@@ -11,7 +11,7 @@ import {
   useState,
 } from "react";
 
-import type { Task } from "@/lib/types/task";
+import type { Task, TaskStatus } from "@/lib/types/task";
 
 const HOVER_INTENT_DELAY_MS = 300;
 
@@ -20,9 +20,16 @@ type ScopedTaskId = {
   taskId: string;
 };
 
+export type TaskMovedEvent = {
+  taskId: string;
+  fromStatus?: TaskStatus;
+  toStatus: TaskStatus;
+};
+
 export type TeamSurfaceRegistration = {
   teamId: string;
   onEditTask: (task: Task) => void;
+  onTaskMoved?: (event: TaskMovedEvent) => void;
 };
 
 export type TaskQuickViewContextValue = {
@@ -31,11 +38,13 @@ export type TaskQuickViewContextValue = {
   activeTaskId: string | null;
   isPinned: boolean;
   selectTask: (taskId: string) => void;
+  pinTask: (taskId: string) => void;
   clearSelection: () => void;
   handleCardHoverStart: (taskId: string) => void;
   handleCardHoverEnd: (taskId: string) => void;
   registerTeamSurface: (registration: TeamSurfaceRegistration | null) => void;
   editTask: (task: Task) => void;
+  notifyTaskMoved: (event: TaskMovedEvent) => void;
 };
 
 export const TaskQuickViewContext =
@@ -50,7 +59,10 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
 }) => {
   const pathname = usePathname();
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const editHandlerRef = useRef<((task: Task) => void) | null>(null);
+  const surfaceHandlersRef = useRef<Pick<
+    TeamSurfaceRegistration,
+    "onEditTask" | "onTaskMoved"
+  > | null>(null);
 
   const [activeTeamId, setActiveTeamId] = useState<string | null>(null);
   const [selected, setSelected] = useState<ScopedTaskId | null>(null);
@@ -93,6 +105,15 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
     [cancelHoverTimer, pathname],
   );
 
+  const pinTask = useCallback(
+    (taskId: string) => {
+      cancelHoverTimer();
+      setHovered(null);
+      setSelected({ pathname, taskId });
+    },
+    [cancelHoverTimer, pathname],
+  );
+
   const handleCardHoverStart = useCallback(
     (taskId: string) => {
       cancelHoverTimer();
@@ -116,7 +137,12 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
 
   const registerTeamSurface = useCallback(
     (registration: TeamSurfaceRegistration | null) => {
-      editHandlerRef.current = registration?.onEditTask ?? null;
+      surfaceHandlersRef.current = registration
+        ? {
+            onEditTask: registration.onEditTask,
+            onTaskMoved: registration.onTaskMoved,
+          }
+        : null;
       setActiveTeamId(registration?.teamId ?? null);
 
       if (!registration) {
@@ -129,7 +155,11 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
   );
 
   const editTask = useCallback((task: Task) => {
-    editHandlerRef.current?.(task);
+    surfaceHandlersRef.current?.onEditTask(task);
+  }, []);
+
+  const notifyTaskMoved = useCallback((event: TaskMovedEvent) => {
+    surfaceHandlersRef.current?.onTaskMoved?.(event);
   }, []);
 
   const activeTaskId = selectedTaskId ?? hoveredTaskId;
@@ -142,11 +172,13 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
       activeTaskId,
       isPinned,
       selectTask,
+      pinTask,
       clearSelection,
       handleCardHoverStart,
       handleCardHoverEnd,
       registerTeamSurface,
       editTask,
+      notifyTaskMoved,
     }),
     [
       activeTeamId,
@@ -154,11 +186,13 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
       activeTaskId,
       isPinned,
       selectTask,
+      pinTask,
       clearSelection,
       handleCardHoverStart,
       handleCardHoverEnd,
       registerTeamSurface,
       editTask,
+      notifyTaskMoved,
     ],
   );
 

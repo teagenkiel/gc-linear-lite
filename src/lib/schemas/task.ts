@@ -50,8 +50,14 @@ const taskFieldsSchema = createTaskSchema.extend({
 
 export const updateTaskSchema = taskFieldsSchema.partial();
 
+export const advanceTaskStatusSchema = z.object({
+  taskId: z.string().min(1),
+  fromStatus: taskStatusSchema,
+});
+
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
+export type AdvanceTaskStatusInput = z.infer<typeof advanceTaskStatusSchema>;
 
 // Client form schema & aliases — kept strictly for src/components/forms/ and client views.
 export const taskFormSchema = taskFieldsSchema.superRefine((data, ctx) => {

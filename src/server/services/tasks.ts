@@ -3,15 +3,18 @@ import "server-only";
 import type { CreateTaskInput, UpdateTaskInput } from "@/lib/schemas/task";
 import {
   ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR,
+  advanceTaskStatusSchema,
   createTaskSchema,
   hasAssigneeForStartedStatus,
   normalizeTaskDescription,
   updateTaskSchema,
 } from "@/lib/schemas/task";
+import { getForwardTransition } from "@/lib/tasks/transitions";
 import type { Task } from "@/lib/types/task";
 import { TaskStatus } from "@/lib/types/task";
 import type { UpdateTaskRecordInput } from "@/server/repositories/tasks";
 import {
+  advanceTaskStatusRecord,
   createTaskRecord,
   findActiveTaskById,
   listActiveTasksByTeamId,
@@ -164,5 +167,71 @@ export async function updateTask(
   }
 
   const task = await updateTaskRecord(existingTask.id, patch);
+  return { ok: true, task };
+}
+
+export async function advanceTaskStatus(
+  taskId: string,
+  fromStatus: TaskStatus,
+  actorUserId: string,
+): Promise<TaskMutationResult> {
+  const parsed = advanceTaskStatusSchema.safeParse({ taskId, fromStatus });
+  if (!parsed.success) {
+    return {
+      ok: false,
+      error: parsed.error.issues[0]?.message ?? "Check the task details.",
+    };
+  }
+
+  const existingTask = await findActiveTaskById(parsed.data.taskId);
+  if (!existingTask) {
+    return { ok: false, error: "Task not found." };
+  }
+
+  if (existingTask.status !== parsed.data.fromStatus) {
+    return { ok: false, error: "This task changed, refresh" };
+  }
+
+  const needsMembershipCheck =
+    existingTask.status === TaskStatus.Open && existingTask.assignee === null;
+  const actorIsMember = needsMembershipCheck
+    ? await isUserMemberOfTeam(existingTask.teamId, actorUserId)
+    : false;
+
+  const transition = getForwardTransition(existingTask, {
+    actorId: actorUserId,
+    actorIsMember,
+  });
+
+  if (!transition.ok) {
+    if (transition.reason === "already_done") {
+      return { ok: false, error: "Task is already Done." };
+    }
+
+    return { ok: false, error: ASSIGNEE_REQUIRED_FOR_STARTED_TASK_ERROR };
+  }
+
+  const assigneeRule = validateTaskAssigneeRule(
+    transition.nextStatus,
+    transition.nextAssigneeId,
+  );
+  if (!assigneeRule.ok) {
+    return assigneeRule;
+  }
+
+  const patch = transition.assignsActor
+    ? { status: transition.nextStatus, assigneeId: transition.nextAssigneeId }
+    : { status: transition.nextStatus };
+
+  const task = await advanceTaskStatusRecord(
+    existingTask.id,
+    parsed.data.fromStatus,
+    patch,
+  );
+
+  if (!task) {
+    return { ok: false, error: "This task changed, refresh" };
+  }
+
   return { ok: true, task };
 }
