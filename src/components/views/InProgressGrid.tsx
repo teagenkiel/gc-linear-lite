@@ -43,15 +43,10 @@ export const InProgressGrid: React.FC<InProgressGridProps> = ({
   }
 
   const orderedMembers = sortTeamMembersForGrid(members, currentUserId);
-  const memberIds = new Set(orderedMembers.map((member) => member.id));
 
   const tasksByCell = new Map<string, Array<Task>>();
   for (const task of tasks) {
-    if (
-      !task.assignee ||
-      !memberIds.has(task.assignee.id) ||
-      !IN_PROGRESS_STATUS_ROWS.includes(task.status)
-    ) {
+    if (!task.assignee) {
       continue;
     }
 
@@ -142,7 +137,7 @@ export const InProgressGrid: React.FC<InProgressGridProps> = ({
                 <div
                   key={`${member.id}:${status}`}
                   className={cn(
-                    "border-border p-sm min-w-[calc(var(--spacing-task-card-width)+var(--spacing-lg))] align-top",
+                    "border-border p-sm min-w-[calc(var(--spacing-task-card-width)+var(--spacing-lg))]",
                     !isLastRow && "border-b",
                     !isLastColumn && "border-r",
                   )}
