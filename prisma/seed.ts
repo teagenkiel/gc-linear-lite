@@ -108,7 +108,7 @@ async function main(): Promise<void> {
 
   const user = await prisma.user.create({
     data: {
-      name: "Alex Rivera",
+      name: "Teagen Kiel",
     },
   });
 
