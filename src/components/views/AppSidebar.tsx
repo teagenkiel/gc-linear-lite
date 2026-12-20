@@ -77,7 +77,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         <TaskQuickView
           task={activeTask}
           isPinned={isShowingPinnedTask}
-          onClose={() => clearSelection({ restoreFocus: true })}
+          onClose={clearSelection}
           onEdit={editTask}
         />
       ) : (

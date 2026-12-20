@@ -134,12 +134,8 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     refetch,
   } = useTeamTasks(team.id);
   const { taskIdentifier, setTaskIdentifier } = useTaskQueryParam();
-  const {
-    selectedTaskId,
-    clearSelection,
-    registerTeamSurface,
-    setIsDialogOpen,
-  } = useTaskQuickView();
+  const { selectedTaskId, clearSelection, registerTeamSurface } =
+    useTaskQuickView();
 
   const createTaskMutation = useCreateTask({
     teamId: team.id,
@@ -231,10 +227,8 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   }, [team.id, handleEditTask, registerTeamSurface]);
 
   useEffect(() => {
-    const dialogOpen = createDialog.open || editingTask !== null;
-    isAnyDialogOpenRef.current = dialogOpen;
-    setIsDialogOpen(dialogOpen);
-  }, [createDialog.open, editingTask, setIsDialogOpen]);
+    isAnyDialogOpenRef.current = createDialog.open || editingTask !== null;
+  }, [createDialog.open, editingTask]);
 
   // Clear selection if the selected task leaves Team Home (e.g. moved to Done).
   useEffect(() => {

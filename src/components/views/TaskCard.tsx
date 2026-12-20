@@ -25,8 +25,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({
     selectTask,
     handleCardHoverStart,
     handleCardHoverEnd,
-    handleCardFocus,
-    handleCardBlur,
   } = useTaskQuickView();
 
   const isOptimistic = task.id.startsWith("optimistic-");
@@ -56,16 +54,6 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       onMouseLeave={() => {
         if (!isOptimistic) {
           handleCardHoverEnd(task.id);
-        }
-      }}
-      onFocus={() => {
-        if (!isOptimistic) {
-          handleCardFocus(task.id);
-        }
-      }}
-      onBlur={() => {
-        if (!isOptimistic) {
-          handleCardBlur(task.id);
         }
       }}
       className={cn(

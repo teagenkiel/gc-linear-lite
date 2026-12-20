@@ -31,13 +31,10 @@ export type TaskQuickViewContextValue = {
   activeTaskId: string | null;
   isPinned: boolean;
   selectTask: (taskId: string) => void;
-  clearSelection: (options?: { restoreFocus?: boolean }) => void;
+  clearSelection: () => void;
   handleCardHoverStart: (taskId: string) => void;
   handleCardHoverEnd: (taskId: string) => void;
-  handleCardFocus: (taskId: string) => void;
-  handleCardBlur: (taskId: string) => void;
   registerTeamSurface: (registration: TeamSurfaceRegistration | null) => void;
-  setIsDialogOpen: (open: boolean) => void;
   editTask: (task: Task) => void;
 };
 
@@ -54,20 +51,15 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
   const pathname = usePathname();
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const editHandlerRef = useRef<((task: Task) => void) | null>(null);
-  const suppressFocusPreviewRef = useRef<string | null>(null);
 
   const [activeTeamId, setActiveTeamId] = useState<string | null>(null);
   const [selected, setSelected] = useState<ScopedTaskId | null>(null);
   const [hovered, setHovered] = useState<ScopedTaskId | null>(null);
-  const [focused, setFocused] = useState<ScopedTaskId | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const selectedTaskId =
     selected && selected.pathname === pathname ? selected.taskId : null;
   const hoveredTaskId =
     hovered && hovered.pathname === pathname ? hovered.taskId : null;
-  const focusedTaskId =
-    focused && focused.pathname === pathname ? focused.taskId : null;
 
   const cancelHoverTimer = useCallback(() => {
     if (hoverTimerRef.current !== null) {
@@ -82,43 +74,16 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
     };
   }, [pathname, cancelHoverTimer]);
 
-  const restoreFocusToCard = useCallback((taskId: string) => {
-    const selector = `button[data-task-id="${CSS.escape(taskId)}"]`;
-    const card = document.querySelector<HTMLButtonElement>(selector);
-    if (!card) {
-      return;
-    }
-
-    requestAnimationFrame(() => {
-      suppressFocusPreviewRef.current = taskId;
-      try {
-        card.focus();
-      } finally {
-        suppressFocusPreviewRef.current = null;
-      }
-    });
-  }, []);
-
-  const clearSelection = useCallback(
-    (options?: { restoreFocus?: boolean }) => {
-      const taskIdToRestore = selectedTaskId;
-      cancelHoverTimer();
-      setSelected(null);
-      setHovered(null);
-      setFocused(null);
-
-      if (taskIdToRestore && options?.restoreFocus) {
-        restoreFocusToCard(taskIdToRestore);
-      }
-    },
-    [selectedTaskId, cancelHoverTimer, restoreFocusToCard],
-  );
+  const clearSelection = useCallback(() => {
+    cancelHoverTimer();
+    setSelected(null);
+    setHovered(null);
+  }, [cancelHoverTimer]);
 
   const selectTask = useCallback(
     (taskId: string) => {
       cancelHoverTimer();
       setHovered(null);
-      setFocused(null);
       setSelected((previous) =>
         previous && previous.pathname === pathname && previous.taskId === taskId
           ? null
@@ -149,26 +114,6 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
     [cancelHoverTimer],
   );
 
-  const handleCardFocus = useCallback(
-    (taskId: string) => {
-      if (suppressFocusPreviewRef.current === taskId) {
-        suppressFocusPreviewRef.current = null;
-        return;
-      }
-
-      cancelHoverTimer();
-      setHovered(null);
-      setFocused({ pathname, taskId });
-    },
-    [cancelHoverTimer, pathname],
-  );
-
-  const handleCardBlur = useCallback((taskId: string) => {
-    setFocused((previous) =>
-      previous && previous.taskId === taskId ? null : previous,
-    );
-  }, []);
-
   const registerTeamSurface = useCallback(
     (registration: TeamSurfaceRegistration | null) => {
       editHandlerRef.current = registration?.onEditTask ?? null;
@@ -178,8 +123,6 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
         cancelHoverTimer();
         setSelected(null);
         setHovered(null);
-        setFocused(null);
-        setIsDialogOpen(false);
       }
     },
     [cancelHoverTimer],
@@ -189,36 +132,7 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
     editHandlerRef.current?.(task);
   }, []);
 
-  // Deselect on Escape when no modal dialog is open.
-  useEffect(() => {
-    if (!selectedTaskId || isDialogOpen) {
-      return;
-    }
-
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key !== "Escape" || event.defaultPrevented) {
-        return;
-      }
-
-      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) {
-        return;
-      }
-
-      const quickViewElement = document.querySelector("[data-task-quick-view]");
-      const focusInsideQuickView =
-        quickViewElement !== null &&
-        quickViewElement.contains(document.activeElement);
-
-      clearSelection({ restoreFocus: focusInsideQuickView });
-    }
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [selectedTaskId, isDialogOpen, clearSelection]);
-
-  const activeTaskId = selectedTaskId ?? focusedTaskId ?? hoveredTaskId;
+  const activeTaskId = selectedTaskId ?? hoveredTaskId;
   const isPinned = selectedTaskId !== null;
 
   const value = useMemo<TaskQuickViewContextValue>(
@@ -231,10 +145,7 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
       clearSelection,
       handleCardHoverStart,
       handleCardHoverEnd,
-      handleCardFocus,
-      handleCardBlur,
       registerTeamSurface,
-      setIsDialogOpen,
       editTask,
     }),
     [
@@ -246,8 +157,6 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
       clearSelection,
       handleCardHoverStart,
       handleCardHoverEnd,
-      handleCardFocus,
-      handleCardBlur,
       registerTeamSurface,
       editTask,
     ],
