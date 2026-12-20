@@ -269,7 +269,7 @@ Priority uses a four-level thermal ramp from warm red to cool blue, plus a neutr
 - **Low (`priority-low-*`)**: Slate blue — nice to have / lower urgency.
 - **None (`priority-none-*`)**: Neutral warm gray — unprioritized.
 
-On backlog cards, pair the soft tinted `priority-*-surface` fill with a 4px (`spacing.xs`) left `priority-*-accent` stripe and a labeled `priority-*-ink` badge, keeping titles in `on-surface` for strong legibility. Never convey priority through color alone.
+On cards in Team Home's grids, encode priority with the soft tinted `priority-*-surface` fill and a 4px (`spacing.xs`) left `priority-*-accent` stripe, keeping titles in `on-surface` for strong legibility. These cards are the one place priority may appear without a visible label, to keep dense grids clean: the card's accessible name must include the priority (e.g. "ENG-12, Urgent, Fix login redirect, 2 points"), and the quick-view always shows a labeled `priority-*-ink` badge. Everywhere else, never convey priority through color alone.
 
 ### Status Workflow (Non-Overlapping Hues)
 
@@ -333,14 +333,14 @@ Pair each status surface with its matching ink, optional accent indicator dot, a
 
 - **Buttons & icon controls.** Use one filled `primary` button for a view's main action; keep secondary actions on `surface` with a 1px `border-control` outline. Icon buttons use a neutral hover fill, accessible name, and tooltip showing the action's shortcut when one exists.
 - **Navigation & quick-view sidebar.** Highlight the active navigation item with `accent-soft`/`accent-ink` and `aria-current="page"`. Keep quick-view previews scannable (identifier in `mono-sm`, title, status chip, priority badge, assignee, description) without breaking keyboard focus.
-- **Cards & dense grids.** Keep cards compact and scannable with a clear visual hierarchy: title in `on-surface`, metadata in `text-secondary` or `mono-sm`, priority encoded via soft surface tint + 4px left accent bar + badge, and selection indicated with a clear ring/fill distinct from keyboard focus.
+- **Cards & dense grids.** Keep cards compact and scannable with a clear visual hierarchy: title in `on-surface`, metadata in `text-secondary` or `mono-sm`, priority encoded via soft surface tint + 4px left accent bar (no visible badge on Team Home grid cards; see Priority Spectrum), and selection indicated with a clear ring/fill distinct from keyboard focus.
 - **Chips, badges & keycaps.** Status uses rounded-full chips (`status-*`); priority uses compact rounded-sm badges (`priority-*`); keyboard shortcuts render in `keycap` (`mono-sm` on `surface-muted` with a subtle 1px `border`).
 - **Fields & forms.** Place labels above inputs and helper or error text below. Use `border-control` at rest, `focus` on keyboard focus, and `error-ink` on validation errors while preserving entered values.
 - **Menus, popovers & dialogs.** Built on Radix/shadcn primitives restyled through theme tokens. Trap focus inside modal dialogs, support `Escape` to dismiss (guarding unsaved drafts when appropriate), and restore focus to the trigger on close.
 
 ## Do's and Don'ts
 
-- **Do** use the priority spectrum and status hues consistently and always pair color with an explicit text label.
+- **Do** use the priority spectrum and status hues consistently and pair color with an explicit text label (the one exception is priority on Team Home grid cards; see Priority Spectrum).
 - **Do** design keyboard focus, selection, hover, empty, loading, disabled, and error states alongside every default state.
 - **Do** use theme tokens exclusively — add new tokens to `DESIGN.md` before introducing them in code.
 - **Don't** mix priority hues with status hues or invent ad-hoc hex colors outside the token system.
