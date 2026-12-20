@@ -1,5 +1,6 @@
 import type { Task } from "@/lib/types/task";
 import { TaskPriority } from "@/lib/types/task";
+import type { TeamMember } from "@/lib/types/team";
 
 const PRIORITY_SORT_RANK: Record<TaskPriority, number> = {
   [TaskPriority.Urgent]: 0,
@@ -32,4 +33,25 @@ export function compareTasksForQueue(a: Task, b: Task): number {
 
 export function sortTasksForQueue(tasks: ReadonlyArray<Task>): Array<Task> {
   return tasks.toSorted(compareTasksForQueue);
+}
+
+export function sortTeamMembersForGrid(
+  members: ReadonlyArray<TeamMember>,
+  currentUserId: string,
+): Array<TeamMember> {
+  return members.toSorted((a, b) => {
+    if (a.id === currentUserId && b.id !== currentUserId) {
+      return -1;
+    }
+    if (b.id === currentUserId && a.id !== currentUserId) {
+      return 1;
+    }
+
+    const nameDiff = a.name.localeCompare(b.name);
+    if (nameDiff !== 0) {
+      return nameDiff;
+    }
+
+    return a.id.localeCompare(b.id);
+  });
 }
