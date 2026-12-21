@@ -20,7 +20,7 @@ import { useTaskQueryParam } from "@/hooks/useTaskQueryParam";
 import { useTaskQuickView } from "@/hooks/useTaskQuickView";
 import {
   filterTeamTasks,
-  getVisibleInProgressMembers,
+  getVisibleInFlightMembers,
 } from "@/lib/filters/match";
 import type { TaskFormValues, UpdateTaskInput } from "@/lib/schemas/task";
 import {
@@ -278,7 +278,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     (entry) => entry.taskIdentifier.toUpperCase() !== activeEditKey,
   );
 
-  const visibleMembers = getVisibleInProgressMembers(members, filters);
+  const visibleMembers = getVisibleInFlightMembers(members, filters);
   const visibleMemberIds = new Set(visibleMembers.map((member) => member.id));
   const visibleTasks = (tasks ?? []).filter(
     (task) => task.status !== TaskStatus.Done,

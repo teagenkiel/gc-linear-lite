@@ -30,7 +30,7 @@ export function filterTeamTasks(
   return tasks.filter((task) => matchesTaskFilters(task, filters));
 }
 
-export function getVisibleInProgressMembers(
+export function getVisibleInFlightMembers(
   members: ReadonlyArray<TeamMember>,
   filters: TaskFilters,
 ): Array<TeamMember> {
