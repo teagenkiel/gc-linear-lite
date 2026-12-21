@@ -59,6 +59,8 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
       ? "Unestimated"
       : `${task.points} ${task.points === 1 ? "pt" : "pts"}`;
 
+  const canEdit = isPinned && task.status !== TaskStatus.Done;
+  const showFooter = canEdit || (isPinned && notice !== null);
   const transition = getForwardTransition(task, {
     actorId: currentUserId,
     actorIsMember: isCurrentUserMember,
@@ -109,7 +111,7 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
             />
             <span>{statusLabel}</span>
           </span>
-          {isPinned ? <Keycap>S</Keycap> : null}
+          {canEdit ? <Keycap>S</Keycap> : null}
         </span>
 
         <span className="gap-xs inline-flex items-center">
@@ -126,7 +128,7 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
             ) : null}
             <span>{priorityLabel}</span>
           </span>
-          {isPinned ? <Keycap>P</Keycap> : null}
+          {canEdit ? <Keycap>P</Keycap> : null}
         </span>
 
         <span className="gap-xs inline-flex items-center">
@@ -134,14 +136,14 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
             <TaskTypeIcon type={task.type} className="h-3.5 w-3.5" />
             <span>{typeLabel}</span>
           </span>
-          {isPinned ? <Keycap>T</Keycap> : null}
+          {canEdit ? <Keycap>T</Keycap> : null}
         </span>
 
         <span className="gap-xs inline-flex items-center">
           <span className="text-caption text-text-secondary px-xs tabular-nums">
             {pointsLabel}
           </span>
-          {isPinned ? <Keycap>⇧P</Keycap> : null}
+          {canEdit ? <Keycap>⇧P</Keycap> : null}
         </span>
       </div>
 
@@ -149,7 +151,7 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
         <div className="space-y-xs">
           <dt className="gap-xs text-label-sm text-text-secondary flex items-center justify-between">
             <span>Assignee</span>
-            {isPinned ? <Keycap>A</Keycap> : null}
+            {canEdit ? <Keycap>A</Keycap> : null}
           </dt>
           <dd className="gap-xs flex items-center">
             {task.assignee ? (
@@ -185,7 +187,7 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
         </div>
       </dl>
 
-      {isPinned ? (
+      {showFooter ? (
         <div className="border-border pt-md space-y-sm mt-auto border-t">
           {notice ? (
             <div
@@ -201,7 +203,8 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
             </div>
           ) : null}
 
-          {onAdvance &&
+          {canEdit &&
+          onAdvance &&
           (transition.ok || transition.reason === "unassigned") ? (
             <div className="space-y-xs">
               <Button
@@ -231,18 +234,20 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
             </div>
           ) : null}
 
-          <Button
-            variant="secondary"
-            className="w-full justify-between"
-            data-quickview-edit-button="true"
-            onClick={() => onEdit(task)}
-          >
-            <span className="gap-xs inline-flex items-center">
-              <Pencil aria-hidden="true" className="h-4 w-4 shrink-0" />
-              <span>Edit</span>
-            </span>
-            <Keycap>Enter</Keycap>
-          </Button>
+          {canEdit ? (
+            <Button
+              variant="secondary"
+              className="w-full justify-between"
+              data-quickview-edit-button="true"
+              onClick={() => onEdit(task)}
+            >
+              <span className="gap-xs inline-flex items-center">
+                <Pencil aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span>Edit</span>
+              </span>
+              <Keycap>Enter</Keycap>
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </section>

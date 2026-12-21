@@ -108,6 +108,10 @@ export async function updateTask(
     return { ok: false, error: "Task not found." };
   }
 
+  if (existingTask.status === TaskStatus.Done) {
+    return { ok: false, error: "Done tasks cannot be edited." };
+  }
+
   const nextStatus = parsed.data.status ?? existingTask.status;
   const nextAssigneeId =
     parsed.data.assigneeId !== undefined

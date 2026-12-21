@@ -30,6 +30,7 @@ type UseTaskFieldShortcutsOptions = {
   members: ReadonlyArray<TeamMember>;
   currentUserId: string;
   renderedSelectableTasks: ReadonlyArray<Task>;
+  isDoneExpanded: boolean;
 };
 
 export function useTaskFieldShortcuts({
@@ -37,6 +38,7 @@ export function useTaskFieldShortcuts({
   members,
   currentUserId,
   renderedSelectableTasks,
+  isDoneExpanded,
 }: UseTaskFieldShortcutsOptions): void {
   const pendingErrorRef = useRef<PendingQuickActionError | null>(null);
   const { openDialog, activeDialogKey, isDialogOpenRef } = useDialog();
@@ -44,7 +46,6 @@ export function useTaskFieldShortcuts({
     selectedTaskId,
     activeTaskId,
     pinTask,
-    clearSelection,
     setQuickViewNotice,
     clearQuickViewNotice,
     notifyTaskMoved,
@@ -117,7 +118,7 @@ export function useTaskFieldShortcuts({
     const currentTask = renderedSelectableTasks.find(
       (task) => task.id === activeTaskId,
     );
-    if (!currentTask) {
+    if (!currentTask || currentTask.status === TaskStatus.Done) {
       return null;
     }
 
@@ -139,10 +140,6 @@ export function useTaskFieldShortcuts({
     });
 
     const nextStatus = patch.status ?? targetTask.status;
-    if (nextStatus === TaskStatus.Done) {
-      clearSelection();
-      return;
-    }
 
     notifyTaskMoved({
       taskId: targetTask.id,
@@ -166,7 +163,7 @@ export function useTaskFieldShortcuts({
     };
     const config = buildTaskFieldPickerConfig(field, fieldContext);
 
-    let movedToDone = false;
+    let suppressReturnFocus = false;
 
     openDialog({
       key: `task-field:${field}:${targetTask.id}`,
@@ -175,7 +172,7 @@ export function useTaskFieldShortcuts({
       contentClassName: "p-lg gap-md",
       titleClassName: "text-title-sm",
       getReturnFocusElement: () => {
-        if (movedToDone) {
+        if (suppressReturnFocus) {
           return null;
         }
         const selector = `button[data-task-id="${CSS.escape(targetTask.id)}"]`;
@@ -191,8 +188,8 @@ export function useTaskFieldShortcuts({
             if (!patch) {
               return;
             }
-            if (patch.status === TaskStatus.Done) {
-              movedToDone = true;
+            if (patch.status === TaskStatus.Done && !isDoneExpanded) {
+              suppressReturnFocus = true;
             }
             applyFieldPatch(targetTask, patch);
           }}
