@@ -8,10 +8,12 @@ import { useTaskQuickView } from "@/hooks/useTaskQuickView";
 import type { GridSection } from "@/lib/shortcuts/grid-navigation";
 import { isOptimisticTask } from "@/lib/tasks/optimistic";
 import {
+  DONE_CARD_CLASSES,
   PRIORITY_CARD_CLASSES,
   getTaskCardAriaLabel,
 } from "@/lib/tasks/presentation";
 import type { Task } from "@/lib/types/task";
+import { TaskStatus } from "@/lib/types/task";
 import { cn } from "@/lib/utils";
 
 type TaskCardProps = {
@@ -74,7 +76,9 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       }}
       className={cn(
         "size-task-card-size px-sm py-md shadow-card gap-sm flex shrink-0 flex-col rounded-md text-left transition-[filter,box-shadow,opacity] duration-150 ease-out hover:brightness-95",
-        PRIORITY_CARD_CLASSES[task.priority],
+        task.status === TaskStatus.Done
+          ? DONE_CARD_CLASSES
+          : PRIORITY_CARD_CLASSES[task.priority],
         selected &&
           "ring-on-surface ring-offset-surface ring-2 ring-offset-2 focus-visible:outline-offset-4",
         isOptimistic && "cursor-wait opacity-75",

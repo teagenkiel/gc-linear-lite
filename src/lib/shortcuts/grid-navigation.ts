@@ -1,4 +1,18 @@
-export type GridSection = "in-flight" | "backlog";
+export type GridSection = "done" | "in-flight" | "backlog";
+
+const SECTION_ORDER: Record<GridSection, number> = {
+  done: 0,
+  "in-flight": 1,
+  backlog: 2,
+};
+
+function isWrappingSection(section: GridSection): boolean {
+  return section === "done" || section === "backlog";
+}
+
+function isGridSection(value: string | undefined): value is GridSection {
+  return value === "done" || value === "in-flight" || value === "backlog";
+}
 
 export type ArrowDirection = "left" | "right" | "up" | "down";
 
@@ -14,6 +28,8 @@ export type PositionedCard = {
   centerY: number;
   /** Horizontal center within the section's scroll content (invariant to horizontal scroll). */
   contentX: number;
+  /** Vertical center within the section's scroll content (invariant to vertical scroll). */
+  contentY: number;
 };
 
 export type VisualRow = {
@@ -33,6 +49,10 @@ function getCardX(card: PositionedCard, useContentX: boolean): number {
   return useContentX ? card.contentX : card.centerX;
 }
 
+function getCardY(card: PositionedCard, useContentY: boolean): number {
+  return useContentY ? card.contentY : card.centerY;
+}
+
 function groupSectionIntoRows(
   section: GridSection,
   sectionCards: ReadonlyArray<PositionedCard>,
@@ -42,7 +62,7 @@ function groupSectionIntoRows(
   }
 
   const sortedByY = [...sectionCards].sort(
-    (a, b) => a.centerY - b.centerY || a.centerX - b.centerX,
+    (a, b) => a.contentY - b.contentY || a.centerX - b.centerX,
   );
 
   const rows: Array<VisualRow> = [];
@@ -53,17 +73,17 @@ function groupSectionIntoRows(
 
     if (
       currentRow &&
-      Math.abs(card.centerY - currentRow.centerY) <= tolerance
+      Math.abs(card.contentY - currentRow.centerY) <= tolerance
     ) {
       const nextCount = currentRow.cards.length + 1;
       currentRow.centerY =
-        (currentRow.centerY * currentRow.cards.length + card.centerY) /
+        (currentRow.centerY * currentRow.cards.length + card.contentY) /
         nextCount;
       currentRow.cards.push(card);
     } else {
       rows.push({
         section,
-        centerY: card.centerY,
+        centerY: card.contentY,
         cards: [card],
       });
     }
@@ -79,10 +99,12 @@ function groupSectionIntoRows(
 export function groupCardsIntoVisualRows(
   cards: ReadonlyArray<PositionedCard>,
 ): Array<VisualRow> {
+  const doneCards = cards.filter((card) => card.section === "done");
   const inFlightCards = cards.filter((card) => card.section === "in-flight");
   const backlogCards = cards.filter((card) => card.section === "backlog");
 
   return [
+    ...groupSectionIntoRows("done", doneCards),
     ...groupSectionIntoRows("in-flight", inFlightCards),
     ...groupSectionIntoRows("backlog", backlogCards),
   ];
@@ -139,14 +161,15 @@ function findClosestInRowByX(
   return bestCard;
 }
 
-function getAdjacentBacklogEdgeCard(
+function getAdjacentWrappedEdgeCard(
   rows: ReadonlyArray<VisualRow>,
   rowIndex: number,
+  section: GridSection,
   direction: "left" | "right",
 ): string | null {
   const adjacentRow =
     direction === "right" ? rows[rowIndex + 1] : rows[rowIndex - 1];
-  if (!adjacentRow || adjacentRow.section !== "backlog") {
+  if (!adjacentRow || adjacentRow.section !== section) {
     return null;
   }
 
@@ -164,7 +187,7 @@ function findNearestHorizontal(
   const rowIndex = rows.findIndex(
     (row) =>
       row.section === anchor.section &&
-      Math.abs(row.centerY - anchor.centerY) <= sameRowTolerance,
+      Math.abs(row.centerY - anchor.contentY) <= sameRowTolerance,
   );
   const row = rowIndex === -1 ? undefined : rows[rowIndex];
   if (!row) {
@@ -179,8 +202,8 @@ function findNearestHorizontal(
     return candidate.taskId;
   }
 
-  if (row.section === "backlog") {
-    return getAdjacentBacklogEdgeCard(rows, rowIndex, direction);
+  if (isWrappingSection(row.section)) {
+    return getAdjacentWrappedEdgeCard(rows, rowIndex, row.section, direction);
   }
 
   return null;
@@ -193,21 +216,21 @@ function isRowInVerticalDirection(
   sameRowTolerance: number,
 ): boolean {
   if (direction === "down") {
-    if (anchor.section === "in-flight" && row.section === "backlog") {
+    if (SECTION_ORDER[row.section] > SECTION_ORDER[anchor.section]) {
       return true;
     }
     return (
       row.section === anchor.section &&
-      row.centerY > anchor.centerY + sameRowTolerance
+      row.centerY > anchor.contentY + sameRowTolerance
     );
   }
 
-  if (anchor.section === "backlog" && row.section === "in-flight") {
+  if (SECTION_ORDER[row.section] < SECTION_ORDER[anchor.section]) {
     return true;
   }
   return (
     row.section === anchor.section &&
-    row.centerY < anchor.centerY - sameRowTolerance
+    row.centerY < anchor.contentY - sameRowTolerance
   );
 }
 
@@ -251,8 +274,9 @@ function findClosestByDistance(
     const sameSection = card.section === anchor.section;
     const cardX = getCardX(card, sameSection);
     const anchorX = getCardX(anchor, sameSection);
-    const score =
-      Math.abs(card.centerY - anchor.centerY) * 2 + Math.abs(cardX - anchorX);
+    const cardY = getCardY(card, sameSection);
+    const anchorY = getCardY(anchor, sameSection);
+    const score = Math.abs(cardY - anchorY) * 2 + Math.abs(cardX - anchorX);
 
     const prefersRightOnTie =
       score === bestScore &&
@@ -278,7 +302,11 @@ export function getStartingCardId(
   }
 
   const rows = groupCardsIntoVisualRows(cards);
-  return rows[0]?.cards[0]?.taskId ?? null;
+  const preferredRow =
+    rows.find((row) => row.section === "in-flight") ??
+    rows.find((row) => row.section === "backlog") ??
+    rows[0];
+  return preferredRow?.cards[0]?.taskId ?? null;
 }
 
 export function findNextCardInDirection(
@@ -301,8 +329,8 @@ export function findNextCardInDirection(
       return neighbor.taskId;
     }
 
-    if (row.section === "backlog") {
-      return getAdjacentBacklogEdgeCard(rows, rowIndex, direction);
+    if (isWrappingSection(row.section)) {
+      return getAdjacentWrappedEdgeCard(rows, rowIndex, row.section, direction);
     }
 
     return null;
@@ -367,6 +395,12 @@ export function collectRenderedTaskCards(
     inFlightScroller?.getBoundingClientRect() ?? null;
   const inFlightScrollLeft = inFlightScroller?.scrollLeft ?? 0;
 
+  const doneScroller = root.querySelector<HTMLElement>(
+    '[data-grid-scroll-container="done"]',
+  );
+  const doneScrollerRect = doneScroller?.getBoundingClientRect() ?? null;
+  const doneScrollTop = doneScroller?.scrollTop ?? 0;
+
   const buttons = root.querySelectorAll<HTMLButtonElement>(
     'button[data-task-id][data-grid-section]:not([aria-disabled="true"])',
   );
@@ -376,7 +410,7 @@ export function collectRenderedTaskCards(
   for (const button of buttons) {
     const taskId = button.dataset.taskId;
     const section = button.dataset.gridSection;
-    if (!taskId || (section !== "in-flight" && section !== "backlog")) {
+    if (!taskId || !isGridSection(section)) {
       continue;
     }
 
@@ -398,6 +432,10 @@ export function collectRenderedTaskCards(
           inFlightScrollLeft +
           rect.width / 2
         : centerX;
+    const contentY =
+      section === "done" && doneScrollerRect
+        ? rect.top - doneScrollerRect.top + doneScrollTop + rect.height / 2
+        : centerY;
 
     positioned.push({
       taskId,
@@ -409,6 +447,7 @@ export function collectRenderedTaskCards(
       centerX,
       centerY,
       contentX,
+      contentY,
     });
   }
 

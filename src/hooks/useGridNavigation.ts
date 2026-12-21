@@ -15,7 +15,11 @@ import {
   getStartingCardId,
 } from "@/lib/shortcuts/grid-navigation";
 import { isOptimisticTask } from "@/lib/tasks/optimistic";
-import { sortTasksForQueue, sortTeamMembersForGrid } from "@/lib/tasks/sort";
+import {
+  sortTasksForDone,
+  sortTasksForQueue,
+  sortTeamMembersForGrid,
+} from "@/lib/tasks/sort";
 import type { TaskFilters } from "@/lib/types/filter";
 import { ShortcutGroup } from "@/lib/types/shortcut";
 import type { Task } from "@/lib/types/task";
@@ -44,9 +48,10 @@ function getFocusedTaskCardId(): string | null {
   return document.activeElement?.getAttribute("data-task-id") ?? null;
 }
 
-function getFirstReadingOrderTaskId(
+function getDefaultTabStopTaskId(
   inFlightTasks: ReadonlyArray<Task>,
   backlogTasks: ReadonlyArray<Task>,
+  doneTasks: ReadonlyArray<Task>,
   visibleMembers: ReadonlyArray<TeamMember>,
   currentUserId: string,
 ): string | null {
@@ -69,7 +74,18 @@ function getFirstReadingOrderTaskId(
     }
   }
 
-  return sortTasksForQueue(backlogTasks)[0]?.id ?? null;
+  return (
+    sortTasksForQueue(backlogTasks)[0]?.id ??
+    sortTasksForDone(doneTasks)[0]?.id ??
+    null
+  );
+}
+
+function getSelectableSectionTasks(
+  tasks: ReadonlyArray<Task>,
+  isExpanded: boolean,
+): Array<Task> {
+  return isExpanded ? tasks.filter((task) => !isOptimisticTask(task)) : [];
 }
 
 function firstVisibleTaskId(
@@ -84,6 +100,7 @@ function firstVisibleTaskId(
 
 type UseGridNavigationOptions = {
   tasks: ReadonlyArray<Task> | undefined;
+  doneTasks: ReadonlyArray<Task>;
   inFlightTasks: ReadonlyArray<Task>;
   backlogTasks: ReadonlyArray<Task>;
   visibleMembers: ReadonlyArray<TeamMember>;
@@ -94,6 +111,7 @@ type UseGridNavigationOptions = {
 
 export function useGridNavigation({
   tasks,
+  doneTasks,
   inFlightTasks,
   backlogTasks,
   visibleMembers,
@@ -106,6 +124,7 @@ export function useGridNavigation({
   const lastCardAnchorRef = useRef<PositionedCard | null>(null);
   const pendingRemovedAnchorRef = useRef<PositionedCard | null>(null);
 
+  const [isDoneExpanded, setIsDoneExpanded] = useState(false);
   const [isInFlightExpanded, setIsInFlightExpanded] = useState(true);
   const [isBacklogExpanded, setIsBacklogExpanded] = useState(true);
   const [lastFocusedCardId, setLastFocusedCardId] = useState<string | null>(
@@ -186,6 +205,9 @@ export function useGridNavigation({
         setIsInFlightExpanded(true);
       } else if (event.toStatus === TaskStatus.Open) {
         setIsBacklogExpanded(true);
+      } else if (event.toStatus === TaskStatus.Done && !isDoneExpanded) {
+        clearSelection();
+        return;
       }
 
       // Wait two animation frames so the moved card has mounted in its new grid cell.
@@ -195,7 +217,7 @@ export function useGridNavigation({
         });
       });
     },
-    [focusTaskCard],
+    [clearSelection, focusTaskCard, isDoneExpanded],
   );
 
   const handleQuickViewClosed = useCallback(
@@ -222,13 +244,17 @@ export function useGridNavigation({
     };
   }, []);
 
-  const visibleInFlightTasks = isInFlightExpanded
-    ? inFlightTasks.filter((task) => !isOptimisticTask(task))
-    : [];
-  const visibleBacklogTasks = isBacklogExpanded
-    ? backlogTasks.filter((task) => !isOptimisticTask(task))
-    : [];
+  const visibleDoneTasks = getSelectableSectionTasks(doneTasks, isDoneExpanded);
+  const visibleInFlightTasks = getSelectableSectionTasks(
+    inFlightTasks,
+    isInFlightExpanded,
+  );
+  const visibleBacklogTasks = getSelectableSectionTasks(
+    backlogTasks,
+    isBacklogExpanded,
+  );
   const renderedSelectableTasks = [
+    ...visibleDoneTasks,
     ...visibleInFlightTasks,
     ...visibleBacklogTasks,
   ];
@@ -236,9 +262,10 @@ export function useGridNavigation({
     renderedSelectableTasks.map((task) => task.id),
   );
 
-  const firstReadingOrderTaskId = getFirstReadingOrderTaskId(
+  const defaultTabStopTaskId = getDefaultTabStopTaskId(
     visibleInFlightTasks,
     visibleBacklogTasks,
+    visibleDoneTasks,
     visibleMembers,
     currentUserId,
   );
@@ -247,7 +274,7 @@ export function useGridNavigation({
     firstVisibleTaskId(
       [selectedTaskId, lastFocusedCardId, hoveredTaskId],
       renderedSelectableIds,
-    ) ?? firstReadingOrderTaskId;
+    ) ?? defaultTabStopTaskId;
 
   const trackedAnchorTaskId = selectedTaskId ?? lastFocusedCardId;
   const visibleTrackedAnchorId =
@@ -271,6 +298,7 @@ export function useGridNavigation({
     visibleTrackedAnchorId,
     tasks,
     filters,
+    isDoneExpanded,
     isInFlightExpanded,
     isBacklogExpanded,
     snapshotCardAnchor,
@@ -402,6 +430,11 @@ export function useGridNavigation({
         return;
       }
 
+      if (targetTask.status === TaskStatus.Done) {
+        event.preventDefault();
+        return;
+      }
+
       event.preventDefault();
       pinTask(targetTask.id);
       onEditTask(targetTask);
@@ -426,6 +459,8 @@ export function useGridNavigation({
   });
 
   return {
+    isDoneExpanded,
+    setIsDoneExpanded,
     isInFlightExpanded,
     setIsInFlightExpanded,
     isBacklogExpanded,

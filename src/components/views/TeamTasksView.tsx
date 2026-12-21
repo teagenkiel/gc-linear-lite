@@ -8,6 +8,7 @@ import { Button } from "@/components/primitives/Button";
 import { CollapsibleSection } from "@/components/primitives/CollapsibleSection";
 import { Keycap } from "@/components/primitives/Keycap";
 import { BacklogGrid } from "@/components/views/BacklogGrid";
+import { DoneGrid } from "@/components/views/DoneGrid";
 import { InFlightGrid } from "@/components/views/InFlightGrid";
 import { SavedViewControl } from "@/components/views/SavedViewControl";
 import { TeamFilterBar } from "@/components/views/TeamFilterBar";
@@ -68,10 +69,10 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 
   const visibleMembers = getVisibleInFlightMembers(members, filters);
   const visibleMemberIds = new Set(visibleMembers.map((member) => member.id));
-  const visibleTasks = (tasks ?? []).filter(
-    (task) => task.status !== TaskStatus.Done,
+  const filteredTasks = filterTeamTasks(tasks ?? [], filters);
+  const doneTasks = filteredTasks.filter(
+    (task) => task.status === TaskStatus.Done,
   );
-  const filteredTasks = filterTeamTasks(visibleTasks, filters);
   const inFlightTasks = filteredTasks.filter(
     (task) =>
       isInFlightStatus(task.status) &&
@@ -84,6 +85,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 
   const gridNav = useGridNavigation({
     tasks,
+    doneTasks,
     inFlightTasks,
     backlogTasks,
     visibleMembers,
@@ -97,6 +99,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     members,
     currentUserId,
     renderedSelectableTasks: gridNav.renderedSelectableTasks,
+    isDoneExpanded: gridNav.isDoneExpanded,
   });
 
   useEffect(() => {
@@ -200,6 +203,23 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
                 onRetry={() => void refetch()}
               />
             ) : null}
+
+            <CollapsibleSection
+              title="Done"
+              count={doneTasks.length}
+              expanded={gridNav.isDoneExpanded}
+              onExpandedChange={gridNav.setIsDoneExpanded}
+              contentClassName="p-0 overflow-x-visible"
+            >
+              <DoneGrid
+                tasks={doneTasks}
+                tabStopTaskId={gridNav.tabStopTaskId}
+                onCardFocus={gridNav.handleCardFocus}
+                emptyMessage={
+                  hasActiveFilters ? "No matching tasks" : undefined
+                }
+              />
+            </CollapsibleSection>
 
             <CollapsibleSection
               title="In Flight"

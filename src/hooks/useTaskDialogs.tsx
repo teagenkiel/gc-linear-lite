@@ -10,6 +10,7 @@ import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
 import { useDialog } from "@/hooks/useDialog";
 import { useShortcut } from "@/hooks/useShortcut";
 import { useTaskQueryParam } from "@/hooks/useTaskQueryParam";
+import { useTaskQuickView } from "@/hooks/useTaskQuickView";
 import type { TaskFormValues, UpdateTaskInput } from "@/lib/schemas/task";
 import {
   DEFAULT_TASK_FORM_VALUES,
@@ -21,6 +22,7 @@ import {
 import { isOptimisticTask } from "@/lib/tasks/optimistic";
 import { ShortcutGroup } from "@/lib/types/shortcut";
 import type { Task } from "@/lib/types/task";
+import { TaskStatus } from "@/lib/types/task";
 import type { Team, TeamMember } from "@/lib/types/team";
 import type { DialogCloseReason } from "@/providers/DialogProvider";
 
@@ -68,6 +70,7 @@ export function useTaskDialogs({
   const { openDialog, closeDialog, activeDialogKey, isDialogOpenRef } =
     useDialog();
   const { taskIdentifier, setTaskIdentifier } = useTaskQueryParam();
+  const { notifyTaskMoved } = useTaskQuickView();
 
   // --- Edit task dialog ---
   const lastSubmittedEditSessionRef = useRef<number | null>(null);
@@ -145,7 +148,7 @@ export function useTaskDialogs({
 
   const openEditTask = useCallback(
     (task: Task) => {
-      if (isOptimisticTask(task)) {
+      if (isOptimisticTask(task) || task.status === TaskStatus.Done) {
         return;
       }
 
@@ -202,8 +205,16 @@ export function useTaskDialogs({
         patch,
         submittedSession,
       });
+
+      if (patch.status !== undefined && patch.status !== targetTask.status) {
+        notifyTaskMoved({
+          taskId: targetTask.id,
+          fromStatus: targetTask.status,
+          toStatus: patch.status,
+        });
+      }
     },
-    [clearFailedEdit, closeDialog, updateTaskMutation],
+    [clearFailedEdit, closeDialog, notifyTaskMoved, updateTaskMutation],
   );
 
   const activeEditKey = editingTask?.identifier.toUpperCase() ?? null;
@@ -232,6 +243,11 @@ export function useTaskDialogs({
       activeDialogKey === desiredEditDialogKey ||
       lastClosedEditDialogKeyRef.current === desiredEditDialogKey
     ) {
+      return;
+    }
+
+    if (editingTask.status === TaskStatus.Done && !activeEditRecovery) {
+      setTaskIdentifier(null);
       return;
     }
 

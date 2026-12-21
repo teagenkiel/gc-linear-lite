@@ -14,6 +14,8 @@ export const PRIORITY_CARD_CLASSES: Record<TaskPriority, string> = {
   [TaskPriority.None]: "bg-priority-none-accent text-on-primary",
 };
 
+export const DONE_CARD_CLASSES = "bg-status-done-accent text-on-primary";
+
 export const PRIORITY_EMOJIS: Record<TaskPriority, string | null> = {
   [TaskPriority.Urgent]: "🚨",
   [TaskPriority.High]: "🔥",

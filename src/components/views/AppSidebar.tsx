@@ -24,7 +24,6 @@ import { isOptimisticTask } from "@/lib/tasks/optimistic";
 import { getForwardTransition } from "@/lib/tasks/transitions";
 import { ShortcutGroup } from "@/lib/types/shortcut";
 import type { Task } from "@/lib/types/task";
-import { TaskStatus } from "@/lib/types/task";
 import type { TeamWithMembership } from "@/lib/types/team";
 import type { User } from "@/lib/types/user";
 import type { Workspace } from "@/lib/types/workspace";
@@ -52,7 +51,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     isPinned,
     quickViewNotice,
     pinTask,
-    clearSelection,
     closeQuickView,
     setQuickViewNotice,
     clearQuickViewNotice,
@@ -94,9 +92,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 
   const activeTask =
     activeTaskId && teamTasks
-      ? (teamTasks.find(
-          (task) => task.id === activeTaskId && task.status !== TaskStatus.Done,
-        ) ?? null)
+      ? (teamTasks.find((task) => task.id === activeTaskId) ?? null)
       : null;
   const isShowingPinnedTask =
     isPinned && activeTask !== null && activeTask.id === selectedTaskId;
@@ -129,11 +125,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         },
       },
     );
-
-    if (transition.nextStatus === TaskStatus.Done) {
-      clearSelection();
-      return;
-    }
 
     notifyTaskMoved({
       taskId: task.id,

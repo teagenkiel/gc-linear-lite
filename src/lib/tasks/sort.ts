@@ -35,6 +35,19 @@ export function sortTasksForQueue(tasks: ReadonlyArray<Task>): Array<Task> {
   return tasks.toSorted(compareTasksForQueue);
 }
 
+export function compareTasksForDone(a: Task, b: Task): number {
+  const updatedDiff = Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
+  if (updatedDiff !== 0) {
+    return updatedDiff;
+  }
+
+  return b.number - a.number;
+}
+
+export function sortTasksForDone(tasks: ReadonlyArray<Task>): Array<Task> {
+  return tasks.toSorted(compareTasksForDone);
+}
+
 export function sortTeamMembersForGrid(
   members: ReadonlyArray<TeamMember>,
   currentUserId: string,

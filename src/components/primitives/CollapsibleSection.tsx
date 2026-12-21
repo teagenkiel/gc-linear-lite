@@ -12,6 +12,7 @@ type CollapsibleSectionProps = {
   defaultExpanded?: boolean;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
+  contentClassName?: string;
   children: React.ReactNode;
 };
 
@@ -21,6 +22,7 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   defaultExpanded = true,
   expanded,
   onExpandedChange,
+  contentClassName,
   children,
 }) => {
   const [uncontrolledExpanded, setUncontrolledExpanded] =
@@ -75,7 +77,10 @@ export const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
       </div>
 
       {isExpanded ? (
-        <div id={contentId} className="p-md overflow-x-auto">
+        <div
+          id={contentId}
+          className={cn("p-md overflow-x-auto", contentClassName)}
+        >
           {children}
         </div>
       ) : null}
