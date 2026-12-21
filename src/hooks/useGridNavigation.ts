@@ -458,6 +458,47 @@ export function useGridNavigation({
     },
   });
 
+  const areSectionsVisible = tasks !== undefined;
+
+  useShortcut({
+    id: "toggle-done-section",
+    keys: ["1"],
+    label: "Toggle Done",
+    group: ShortcutGroup.Navigate,
+    order: 30,
+    enabled: areSectionsVisible,
+    handler: (event) => {
+      event.preventDefault();
+      setIsDoneExpanded((previous) => !previous);
+    },
+  });
+
+  useShortcut({
+    id: "toggle-in-flight-section",
+    keys: ["2"],
+    label: "Toggle In Flight",
+    group: ShortcutGroup.Navigate,
+    order: 40,
+    enabled: areSectionsVisible,
+    handler: (event) => {
+      event.preventDefault();
+      setIsInFlightExpanded((previous) => !previous);
+    },
+  });
+
+  useShortcut({
+    id: "toggle-backlog-section",
+    keys: ["3"],
+    label: "Toggle Backlog",
+    group: ShortcutGroup.Navigate,
+    order: 50,
+    enabled: areSectionsVisible,
+    handler: (event) => {
+      event.preventDefault();
+      setIsBacklogExpanded((previous) => !previous);
+    },
+  });
+
   return {
     isDoneExpanded,
     setIsDoneExpanded,
