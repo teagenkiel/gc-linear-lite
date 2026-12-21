@@ -23,13 +23,15 @@ import {
 } from "@/lib/types/task";
 import { cn } from "@/lib/utils";
 
+import type { QuickViewNotice } from "@/providers/TaskQuickViewProvider";
+
 type TaskQuickViewProps = {
   task: Task;
   isPinned: boolean;
   currentUserId: string;
   isCurrentUserMember: boolean;
   isAdvancing?: boolean;
-  advanceError?: string | null;
+  notice?: Pick<QuickViewNotice, "tone" | "message"> | null;
   onClose: () => void;
   onEdit: (task: Task) => void;
   onAdvance?: (task: Task) => void;
@@ -41,7 +43,7 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
   currentUserId,
   isCurrentUserMember,
   isAdvancing = false,
-  advanceError = null,
+  notice = null,
   onClose,
   onEdit,
   onAdvance,
@@ -169,12 +171,17 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
 
       {isPinned ? (
         <div className="border-border pt-md space-y-sm mt-auto border-t">
-          {advanceError ? (
+          {notice ? (
             <div
-              role="alert"
-              className="border-error-ink/25 bg-error-surface px-sm py-xs text-caption text-error-ink rounded-md border"
+              role={notice.tone === "error" ? "alert" : "status"}
+              className={cn(
+                "px-sm py-xs text-caption rounded-md border",
+                notice.tone === "error"
+                  ? "border-error-ink/25 bg-error-surface text-error-ink"
+                  : "border-border bg-surface-muted text-text-secondary",
+              )}
             >
-              {advanceError}
+              {notice.message}
             </div>
           ) : null}
 

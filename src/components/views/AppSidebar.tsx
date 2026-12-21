@@ -4,7 +4,7 @@ import { LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type React from "react";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef } from "react";
 
 import { signOutAction } from "@/app/actions/auth";
 import type { PickerOption } from "@/components/primitives/PickerList";
@@ -33,11 +33,6 @@ type AppSidebarProps = {
   currentUser: User;
 };
 
-type AdvanceErrorState = {
-  taskId: string;
-  message: string;
-};
-
 export const AppSidebar: React.FC<AppSidebarProps> = ({
   workspace,
   teams,
@@ -47,18 +42,18 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   const router = useRouter();
   const { openDialog } = useDialog();
   const isAdvanceInFlightRef = useRef(false);
-  const [advanceError, setAdvanceError] = useState<AdvanceErrorState | null>(
-    null,
-  );
 
   const {
     activeTeamId,
     activeTaskId,
     selectedTaskId,
     isPinned,
+    quickViewNotice,
     pinTask,
     clearSelection,
     closeQuickView,
+    setQuickViewNotice,
+    clearQuickViewNotice,
     editTask,
     notifyTaskMoved,
   } = useTaskQuickView();
@@ -69,18 +64,19 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 
   const handleAdvanceError = useCallback(
     (mutationError: Error, variables: AdvanceTaskStatusVariables) => {
-      const message =
-        mutationError instanceof Error
-          ? mutationError.message
-          : "Could not advance task status.";
-      setAdvanceError({ taskId: variables.taskId, message });
+      const message = mutationError.message || "Could not advance task status.";
       pinTask(variables.taskId);
+      setQuickViewNotice({
+        taskId: variables.taskId,
+        tone: "error",
+        message,
+      });
       notifyTaskMoved({
         taskId: variables.taskId,
         toStatus: variables.fromStatus,
       });
     },
-    [pinTask, notifyTaskMoved],
+    [pinTask, setQuickViewNotice, notifyTaskMoved],
   );
 
   const advanceTaskStatusMutation = useAdvanceTaskStatus({
@@ -121,7 +117,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     }
 
     isAdvanceInFlightRef.current = true;
-    setAdvanceError(null);
+    clearQuickViewNotice();
 
     advanceTaskStatusMutation.mutate(
       { taskId: task.id, fromStatus: task.status },
@@ -145,12 +141,11 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   }
 
   function handleCloseQuickView(): void {
-    setAdvanceError(null);
     closeQuickView();
   }
 
   function handleEditQuickViewTask(task: Task): void {
-    setAdvanceError(null);
+    clearQuickViewNotice();
     editTask(task);
   }
 
@@ -253,8 +248,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           currentUserId={currentUser.id}
           isCurrentUserMember={isCurrentUserMember}
           isAdvancing={advanceTaskStatusMutation.isPending}
-          advanceError={
-            advanceError?.taskId === activeTask.id ? advanceError.message : null
+          notice={
+            quickViewNotice?.taskId === activeTask.id ? quickViewNotice : null
           }
           onClose={handleCloseQuickView}
           onEdit={handleEditQuickViewTask}
