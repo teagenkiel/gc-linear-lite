@@ -7,6 +7,7 @@ import {
   PrismaClient,
   TaskPriority,
   TaskStatus,
+  TaskType,
 } from "../src/server/generated/prisma/client";
 
 const adapter = new PrismaPg({ connectionString: getEnv().DATABASE_URL });
@@ -17,6 +18,7 @@ type SeedTaskInput = {
   description: string;
   status: TaskStatus;
   priority: TaskPriority;
+  type: TaskType;
   points: 1 | 2 | 3 | 5 | 8 | null;
   assignedToSeedUser: boolean;
 };
@@ -28,6 +30,7 @@ const SEED_TASKS: ReadonlyArray<SeedTaskInput> = [
       "Verify visible 2px focus outlines and tab order on all interactive controls.",
     status: TaskStatus.OPEN,
     priority: TaskPriority.URGENT,
+    type: TaskType.CHORE,
     points: 3,
     assignedToSeedUser: false,
   },
@@ -37,6 +40,7 @@ const SEED_TASKS: ReadonlyArray<SeedTaskInput> = [
       "Render priority rows by Fibonacci points columns with thermal priority styling.",
     status: TaskStatus.IN_PROGRESS,
     priority: TaskPriority.HIGH,
+    type: TaskType.FEATURE,
     points: 5,
     assignedToSeedUser: true,
   },
@@ -46,6 +50,7 @@ const SEED_TASKS: ReadonlyArray<SeedTaskInput> = [
       "Keep grid and list filters synced with query parameters so views can be shared.",
     status: TaskStatus.IN_REVIEW,
     priority: TaskPriority.MEDIUM,
+    type: TaskType.FEATURE,
     points: 2,
     assignedToSeedUser: true,
   },
@@ -55,6 +60,7 @@ const SEED_TASKS: ReadonlyArray<SeedTaskInput> = [
       "Confirm failed saves restore the edited draft and surface an inline error.",
     status: TaskStatus.VERIFICATION,
     priority: TaskPriority.LOW,
+    type: TaskType.BUG,
     points: 1,
     assignedToSeedUser: true,
   },
@@ -88,6 +94,7 @@ async function createSeedTask(
         description: input.description,
         status: input.status,
         priority: input.priority,
+        type: input.type,
         points: input.points,
         assigneeId: input.assignedToSeedUser ? creatorId : null,
         creatorId,

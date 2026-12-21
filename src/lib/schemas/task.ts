@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 import type { Task } from "@/lib/types/task";
-import { TaskPoints, TaskPriority, TaskStatus } from "@/lib/types/task";
+import {
+  TaskPoints,
+  TaskPriority,
+  TaskStatus,
+  TaskType,
+} from "@/lib/types/task";
 
 export const taskTitleSchema = z
   .string()
@@ -15,6 +20,8 @@ export const taskDescriptionSchema = z.string().nullable();
 export const taskStatusSchema = z.enum(TaskStatus);
 
 export const taskPrioritySchema = z.enum(TaskPriority);
+
+export const taskTypeSchema = z.enum(TaskType);
 
 export const taskPointsSchema = z.union([
   z.literal(TaskPoints.One),
@@ -36,15 +43,20 @@ export function hasAssigneeForStartedStatus(
   return status === TaskStatus.Open || assigneeId !== null;
 }
 
-export const createTaskSchema = z.object({
+const baseTaskFieldsSchema = z.object({
   title: taskTitleSchema,
   description: taskDescriptionSchema,
   priority: taskPrioritySchema,
+  type: taskTypeSchema,
   points: taskPointsSchema.nullable(),
   assigneeId: taskAssigneeIdSchema,
 });
 
-const taskFieldsSchema = createTaskSchema.extend({
+export const createTaskSchema = baseTaskFieldsSchema.extend({
+  type: taskTypeSchema.default(TaskType.Feature),
+});
+
+const taskFieldsSchema = baseTaskFieldsSchema.extend({
   status: taskStatusSchema,
 });
 
@@ -55,7 +67,7 @@ export const advanceTaskStatusSchema = z.object({
   fromStatus: taskStatusSchema,
 });
 
-export type CreateTaskInput = z.infer<typeof createTaskSchema>;
+export type CreateTaskInput = z.input<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type AdvanceTaskStatusInput = z.infer<typeof advanceTaskStatusSchema>;
 
@@ -78,6 +90,7 @@ export function toCreateTaskInput(values: TaskFormValues): CreateTaskInput {
     title: values.title,
     description: values.description,
     priority: values.priority,
+    type: values.type,
     points: values.points,
     assigneeId: values.assigneeId,
   };
@@ -88,6 +101,7 @@ export const DEFAULT_TASK_FORM_VALUES: TaskFormValues = {
   description: null,
   status: TaskStatus.Open,
   priority: TaskPriority.None,
+  type: TaskType.Feature,
   points: null,
   assigneeId: null,
 };
@@ -108,6 +122,7 @@ export function taskToFormValues(task: Task): TaskFormValues {
     description: task.description,
     status: task.status,
     priority: task.priority,
+    type: task.type,
     points: task.points,
     assigneeId: task.assignee?.id ?? null,
   };
@@ -135,6 +150,10 @@ export function buildTaskUpdatePatch(
     patch.priority = values.priority;
   }
 
+  if (dirtyFields.type) {
+    patch.type = values.type;
+  }
+
   if (dirtyFields.points) {
     patch.points = values.points;
   }
@@ -156,6 +175,7 @@ export function applyTaskPatchToFormValues(
       patch.description !== undefined ? patch.description : base.description,
     status: patch.status !== undefined ? patch.status : base.status,
     priority: patch.priority !== undefined ? patch.priority : base.priority,
+    type: patch.type !== undefined ? patch.type : base.type,
     points: patch.points !== undefined ? patch.points : base.points,
     assigneeId:
       patch.assigneeId !== undefined ? patch.assigneeId : base.assigneeId,

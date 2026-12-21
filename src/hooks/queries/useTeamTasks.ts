@@ -4,7 +4,12 @@ import { z } from "zod";
 import { apiErrorResponseSchema } from "@/lib/schemas/api";
 import { taskKeys } from "@/lib/tasks/query-keys";
 import type { Task } from "@/lib/types/task";
-import { TaskPoints, TaskPriority, TaskStatus } from "@/lib/types/task";
+import {
+  TaskPoints,
+  TaskPriority,
+  TaskStatus,
+  TaskType,
+} from "@/lib/types/task";
 
 const taskPointsSchema = z.union([
   z.literal(TaskPoints.One),
@@ -23,6 +28,7 @@ const taskSchema = z.object({
   description: z.string().nullable(),
   status: z.enum(TaskStatus),
   priority: z.enum(TaskPriority),
+  type: z.enum(TaskType),
   points: taskPointsSchema.nullable(),
   assignee: z
     .object({

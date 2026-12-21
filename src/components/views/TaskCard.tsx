@@ -2,6 +2,7 @@
 
 import type React from "react";
 
+import { TaskTypeIcon } from "@/components/primitives/TaskTypeIcon";
 import { UserAvatar } from "@/components/primitives/UserAvatar";
 import { useTaskQuickView } from "@/hooks/useTaskQuickView";
 import { isOptimisticTask } from "@/lib/tasks/optimistic";
@@ -66,8 +67,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       )}
     >
       <div className="gap-xs flex items-center justify-between">
-        <span className="text-mono-sm text-text-secondary truncate font-mono">
-          {task.identifier}
+        <span className="gap-xs flex min-w-0 items-center">
+          <TaskTypeIcon type={task.type} className="h-3.5 w-3.5" />
+          <span className="text-mono-sm text-text-secondary truncate font-mono">
+            {task.identifier}
+          </span>
         </span>
 
         <div className="gap-xs flex shrink-0 items-center">

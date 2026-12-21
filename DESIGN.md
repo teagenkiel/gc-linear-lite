@@ -322,6 +322,7 @@ Pair each status surface with its matching ink, optional accent indicator dot, a
 - Use `rounded.sm` (4px) for keycaps and priority badges, `rounded.md` (6px) for buttons, inputs, nav items, and cards, `rounded.lg` (12px) for panels, popovers, and dialogs, and `rounded.full` (9999px) for status chips and avatars.
 - Keep full-bleed structural dividers and sidebar edges crisp and square.
 - Use a consistent outline icon set (Lucide) sized at `16px` alongside text and `18–20px` for standalone icon controls.
+- **Task Type icons.** Every Task carries a fixed Task Type icon rendered in muted `text-text-secondary` (no semantic color tint) so it never competes with Priority or Status hues: `Sparkles` for **Feature**, `Bug` for **Bug**, and `Wrench` for **Chore**. Size at `12–14px` next to the Task Identifier on compact cards and `14–16px` alongside the explicit text label in quick-view, selects, and filters.
 
 ## Motion & Micro-interaction
 
@@ -340,8 +341,8 @@ Pair each status surface with its matching ink, optional accent indicator dot, a
 ## Components
 
 - **Buttons & icon controls.** Use one filled `primary` button for a view's main action; keep secondary actions on `surface` with a 1px `border-control` outline. Icon buttons use a neutral hover fill, accessible name, and tooltip showing the action's shortcut when one exists.
-- **Navigation & quick-view sidebar.** Highlight the active navigation item with `accent-soft`/`accent-ink` and `aria-current="page"`. Keep quick-view previews scannable (identifier in `mono-sm`, title, status chip, priority badge, assignee, description) without breaking keyboard focus.
-- **Cards & dense grids.** Keep cards compact and scannable with a clear visual hierarchy: title in `on-surface`, metadata in `text-secondary` or `mono-sm`, priority encoded via soft surface tint + 4px left accent bar (no visible badge on Team Home grid cards; see Priority Spectrum), and selection indicated with a clear ring/fill distinct from keyboard focus.
+- **Navigation & quick-view sidebar.** Highlight the active navigation item with `accent-soft`/`accent-ink` and `aria-current="page"`. Keep quick-view previews scannable (identifier in `mono-sm`, title, status chip, priority badge, Task Type icon + label, assignee, description) without breaking keyboard focus.
+- **Cards & dense grids.** Keep cards compact and scannable with a clear visual hierarchy: title in `on-surface`, metadata in `text-secondary` or `mono-sm` (including a muted Task Type icon next to the Task Identifier), priority encoded via soft surface tint + 4px left accent bar (no visible badge on Team Home grid cards; see Priority Spectrum), and selection indicated with a clear ring/fill distinct from keyboard focus.
 - **Chips, badges & keycaps.** Status uses rounded-full chips (`status-*`); priority uses compact rounded-sm badges (`priority-*`); keyboard shortcuts render in `keycap` (`mono-sm` on `surface-muted` with a subtle 1px `border`).
 - **Fields & forms.** Place labels above inputs and helper or error text below. Use `border-control` at rest, `focus` on keyboard focus, and `error-ink` on validation errors while preserving entered values.
 - **Menus, popovers & dialogs.** Built on Radix/shadcn primitives restyled through theme tokens. Trap focus inside modal dialogs, support `Escape` to dismiss (guarding unsaved drafts when appropriate), and restore focus to the trigger on close.

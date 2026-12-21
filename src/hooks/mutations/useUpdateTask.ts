@@ -75,6 +75,7 @@ export function useUpdateTask({
             status: patch.status !== undefined ? patch.status : task.status,
             priority:
               patch.priority !== undefined ? patch.priority : task.priority,
+            type: patch.type !== undefined ? patch.type : task.type,
             points: patch.points !== undefined ? patch.points : task.points,
             assignee: nextAssignee,
             updatedAt: new Date().toISOString(),
@@ -112,6 +113,8 @@ export function useUpdateTask({
                     patch.priority !== undefined
                       ? previousTask.priority
                       : task.priority,
+                  type:
+                    patch.type !== undefined ? previousTask.type : task.type,
                   points:
                     patch.points !== undefined
                       ? previousTask.points

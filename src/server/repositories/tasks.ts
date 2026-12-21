@@ -1,6 +1,11 @@
 import "server-only";
 
-import type { Task, TaskPriority, TaskStatus } from "@/lib/types/task";
+import type {
+  Task,
+  TaskPriority,
+  TaskStatus,
+  TaskType,
+} from "@/lib/types/task";
 import { TaskPoints } from "@/lib/types/task";
 import { db } from "@/server/db";
 import type { Prisma } from "@/server/generated/prisma/client";
@@ -43,6 +48,7 @@ function toTask(record: TaskRecordWithRelations): Task {
     description: record.description,
     status: record.status,
     priority: record.priority,
+    type: record.type,
     points: toTaskPoints(record.points),
     assignee: record.assignee
       ? {
@@ -77,6 +83,7 @@ export type CreateTaskRecordInput = {
   description: string | null;
   status: TaskStatus;
   priority: TaskPriority;
+  type: TaskType;
   points: TaskPoints | null;
   assigneeId: string | null;
   creatorId: string;
@@ -102,6 +109,7 @@ export async function createTaskRecord(
         description: input.description,
         status: input.status,
         priority: input.priority,
+        type: input.type,
         points: input.points,
         assigneeId: input.assigneeId,
         creatorId: input.creatorId,
@@ -130,6 +138,7 @@ export type UpdateTaskRecordInput = {
   description?: string | null;
   status?: TaskStatus;
   priority?: TaskPriority;
+  type?: TaskType;
   points?: TaskPoints | null;
   assigneeId?: string | null;
 };
@@ -154,6 +163,10 @@ export async function updateTaskRecord(
 
   if (patch.priority !== undefined) {
     data.priority = patch.priority;
+  }
+
+  if (patch.type !== undefined) {
+    data.type = patch.type;
   }
 
   if (patch.points !== undefined) {
