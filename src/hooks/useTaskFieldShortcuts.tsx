@@ -158,13 +158,13 @@ export function useTaskFieldShortcuts({
     }
 
     event.preventDefault();
-    const config = buildTaskFieldPickerConfig(
-      field,
-      targetTask,
+    const fieldContext = {
+      task: targetTask,
       members,
       currentUserId,
       isCurrentUserMember,
-    );
+    };
+    const config = buildTaskFieldPickerConfig(field, fieldContext);
 
     let movedToDone = false;
 
@@ -187,13 +187,7 @@ export function useTaskFieldShortcuts({
           initialHighlightedId={config.initialHighlightedId}
           listLabel={config.title}
           onSelect={(optionId) => {
-            const patch = resolveTaskFieldPatch(
-              field,
-              targetTask,
-              optionId,
-              currentUserId,
-              isCurrentUserMember,
-            );
+            const patch = resolveTaskFieldPatch(field, optionId, fieldContext);
             if (!patch) {
               return;
             }

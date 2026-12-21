@@ -95,141 +95,151 @@ export type TaskFieldPickerConfig = {
   initialHighlightedId: string | null;
 };
 
-export function buildTaskFieldPickerConfig(
-  field: TaskFieldMenuKind,
-  task: Task,
-  members: ReadonlyArray<TeamMember>,
-  currentUserId: string,
-  isCurrentUserMember: boolean,
-): TaskFieldPickerConfig {
-  const title = `${task.identifier} · ${FIELD_ACTION_TITLES[field]}`;
+export type TaskFieldContext = {
+  task: Task;
+  members: ReadonlyArray<TeamMember>;
+  currentUserId: string;
+  isCurrentUserMember: boolean;
+};
 
-  if (field === "status") {
-    const cannotAutoAssign = task.assignee === null && !isCurrentUserMember;
-    const options: Array<PickerOption> = STATUS_MENU_ORDER.map(
-      ({ value, shortcutKey }) => {
-        const disabled = cannotAutoAssign && value !== TaskStatus.Open;
-        return {
-          id: value,
-          label: TASK_STATUS_LABELS[value],
-          shortcutKey,
-          checked: task.status === value,
-          disabled,
-          disabledReason: disabled ? ASSIGN_SOMEONE_TO_START_HINT : undefined,
-          leading: (
-            <span
-              aria-hidden="true"
-              className={cn(
-                "h-2 w-2 shrink-0 rounded-full",
-                STATUS_ACCENT_DOT_CLASSES[value],
-              )}
-            />
-          ),
-        };
-      },
-    );
+type PickerOptionsResult = Pick<
+  TaskFieldPickerConfig,
+  "options" | "initialHighlightedId"
+>;
 
-    const initialHighlightedId = cannotAutoAssign
-      ? task.status
-      : (getNextTaskStatus(task.status) ?? task.status);
-
-    return { title, options, initialHighlightedId };
-  }
-
-  if (field === "priority") {
-    const options: Array<PickerOption> = PRIORITY_MENU_ORDER.map(
-      ({ value, shortcutKey }) => {
-        const emoji = PRIORITY_EMOJIS[value];
-        return {
-          id: value,
-          label: TASK_PRIORITY_LABELS[value],
-          shortcutKey,
-          checked: task.priority === value,
-          leading: emoji ? (
-            <span aria-hidden="true" className="w-4 text-center leading-none">
-              {emoji}
-            </span>
-          ) : (
-            <span aria-hidden="true" className="w-4" />
-          ),
-        };
-      },
-    );
-
-    return { title, options, initialHighlightedId: task.priority };
-  }
-
-  if (field === "points") {
-    const options: Array<PickerOption> = POINTS_MENU_ORDER.map((item) => ({
-      id: item.id,
-      label: item.label,
-      shortcutKey: item.shortcutKey,
-      checked: task.points === item.value,
-    }));
-
-    return {
-      title,
-      options,
-      initialHighlightedId:
-        task.points === null ? UNESTIMATED_OPTION_ID : String(task.points),
-    };
-  }
-
-  if (field === "assignee") {
-    const orderedMembers = sortTeamMembersForGrid(members, currentUserId);
-    const options: Array<PickerOption> = orderedMembers.map((member) => ({
-      id: member.id,
-      label: member.name,
-      meta: member.id === currentUserId ? "You" : undefined,
-      checked: task.assignee?.id === member.id,
-      leading: (
-        <UserAvatar name={member.name} avatarUrl={member.avatarUrl} size="xs" />
-      ),
-    }));
-
-    if (
-      task.assignee !== null &&
-      !orderedMembers.some((member) => member.id === task.assignee?.id)
-    ) {
-      options.push({
-        id: task.assignee.id,
-        label: task.assignee.name,
-        meta: "Former member",
-        checked: true,
+function buildStatusPicker({
+  task,
+  isCurrentUserMember,
+}: TaskFieldContext): PickerOptionsResult {
+  const cannotAutoAssign = task.assignee === null && !isCurrentUserMember;
+  const options: Array<PickerOption> = STATUS_MENU_ORDER.map(
+    ({ value, shortcutKey }) => {
+      const disabled = cannotAutoAssign && value !== TaskStatus.Open;
+      return {
+        id: value,
+        label: TASK_STATUS_LABELS[value],
+        shortcutKey,
+        checked: task.status === value,
+        disabled,
+        disabledReason: disabled ? ASSIGN_SOMEONE_TO_START_HINT : undefined,
         leading: (
-          <UserAvatar
-            name={task.assignee.name}
-            avatarUrl={task.assignee.avatarUrl}
-            size="xs"
+          <span
+            aria-hidden="true"
+            className={cn(
+              "h-2 w-2 shrink-0 rounded-full",
+              STATUS_ACCENT_DOT_CLASSES[value],
+            )}
           />
         ),
-      });
-    }
+      };
+    },
+  );
 
-    const unassignedDisabled = isInFlightStatus(task.status);
+  const initialHighlightedId = cannotAutoAssign
+    ? task.status
+    : (getNextTaskStatus(task.status) ?? task.status);
+
+  return { options, initialHighlightedId };
+}
+
+function buildPriorityPicker(task: Task): PickerOptionsResult {
+  const options: Array<PickerOption> = PRIORITY_MENU_ORDER.map(
+    ({ value, shortcutKey }) => {
+      const emoji = PRIORITY_EMOJIS[value];
+      return {
+        id: value,
+        label: TASK_PRIORITY_LABELS[value],
+        shortcutKey,
+        checked: task.priority === value,
+        leading: emoji ? (
+          <span aria-hidden="true" className="w-4 text-center leading-none">
+            {emoji}
+          </span>
+        ) : (
+          <span aria-hidden="true" className="w-4" />
+        ),
+      };
+    },
+  );
+
+  return { options, initialHighlightedId: task.priority };
+}
+
+function buildPointsPicker(task: Task): PickerOptionsResult {
+  const options: Array<PickerOption> = POINTS_MENU_ORDER.map((item) => ({
+    id: item.id,
+    label: item.label,
+    shortcutKey: item.shortcutKey,
+    checked: task.points === item.value,
+  }));
+
+  return {
+    options,
+    initialHighlightedId:
+      task.points === null ? UNESTIMATED_OPTION_ID : String(task.points),
+  };
+}
+
+function buildAssigneePicker({
+  task,
+  members,
+  currentUserId,
+}: TaskFieldContext): PickerOptionsResult {
+  const orderedMembers = sortTeamMembersForGrid(members, currentUserId);
+  const options: Array<PickerOption> = orderedMembers.map((member) => ({
+    id: member.id,
+    label: member.name,
+    meta: member.id === currentUserId ? "You" : undefined,
+    checked: task.assignee?.id === member.id,
+    leading: (
+      <UserAvatar name={member.name} avatarUrl={member.avatarUrl} size="xs" />
+    ),
+  }));
+
+  const currentAssignee = task.assignee;
+  if (
+    currentAssignee !== null &&
+    !orderedMembers.some((member) => member.id === currentAssignee.id)
+  ) {
     options.push({
-      id: UNASSIGNED_OPTION_ID,
-      label: "Unassigned",
-      checked: task.assignee === null,
-      disabled: unassignedDisabled,
-      disabledReason: unassignedDisabled
-        ? "In Flight tasks must have an assignee"
-        : undefined,
+      id: currentAssignee.id,
+      label: currentAssignee.name,
+      meta: "Former member",
+      checked: true,
       leading: (
-        <UserMinus
-          aria-hidden="true"
-          className="text-text-secondary h-4 w-4 shrink-0"
+        <UserAvatar
+          name={currentAssignee.name}
+          avatarUrl={currentAssignee.avatarUrl}
+          size="xs"
         />
       ),
     });
-
-    return {
-      title,
-      options,
-      initialHighlightedId: task.assignee?.id ?? UNASSIGNED_OPTION_ID,
-    };
   }
 
+  const unassignedDisabled = isInFlightStatus(task.status);
+  options.push({
+    id: UNASSIGNED_OPTION_ID,
+    label: "Unassigned",
+    checked: currentAssignee === null,
+    disabled: unassignedDisabled,
+    disabledReason: unassignedDisabled
+      ? "In Flight tasks must have an assignee"
+      : undefined,
+    leading: (
+      <UserMinus
+        aria-hidden="true"
+        className="text-text-secondary h-4 w-4 shrink-0"
+      />
+    ),
+  });
+
+  return {
+    options,
+    initialHighlightedId: currentAssignee?.id ?? UNASSIGNED_OPTION_ID,
+  };
+}
+
+function buildTypePicker(task: Task): PickerOptionsResult {
   const options: Array<PickerOption> = TYPE_MENU_ORDER.map(
     ({ value, shortcutKey }) => ({
       id: value,
@@ -240,71 +250,88 @@ export function buildTaskFieldPickerConfig(
     }),
   );
 
-  return { title, options, initialHighlightedId: task.type };
+  return { options, initialHighlightedId: task.type };
+}
+
+export function buildTaskFieldPickerConfig(
+  field: TaskFieldMenuKind,
+  context: TaskFieldContext,
+): TaskFieldPickerConfig {
+  const title = `${context.task.identifier} · ${FIELD_ACTION_TITLES[field]}`;
+
+  switch (field) {
+    case "status":
+      return { title, ...buildStatusPicker(context) };
+    case "priority":
+      return { title, ...buildPriorityPicker(context.task) };
+    case "points":
+      return { title, ...buildPointsPicker(context.task) };
+    case "assignee":
+      return { title, ...buildAssigneePicker(context) };
+    case "type":
+      return { title, ...buildTypePicker(context.task) };
+  }
 }
 
 export function resolveTaskFieldPatch(
   field: TaskFieldMenuKind,
-  task: Task,
   optionId: string,
-  currentUserId: string,
-  isCurrentUserMember: boolean,
+  {
+    task,
+    currentUserId,
+    isCurrentUserMember,
+  }: Pick<TaskFieldContext, "task" | "currentUserId" | "isCurrentUserMember">,
 ): UpdateTaskInput | null {
-  if (field === "status") {
-    const nextStatus = STATUS_MENU_ORDER.find(
-      (item) => item.value === optionId,
-    )?.value;
-    if (!nextStatus || nextStatus === task.status) {
-      return null;
-    }
-
-    if (task.assignee === null && nextStatus !== TaskStatus.Open) {
-      if (!isCurrentUserMember) {
+  switch (field) {
+    case "status": {
+      const nextStatus = STATUS_MENU_ORDER.find(
+        (item) => item.value === optionId,
+      )?.value;
+      if (!nextStatus || nextStatus === task.status) {
         return null;
       }
-      return { status: nextStatus, assigneeId: currentUserId };
-    }
 
-    return { status: nextStatus };
-  }
-
-  if (field === "priority") {
-    const nextPriority = PRIORITY_MENU_ORDER.find(
-      (item) => item.value === optionId,
-    )?.value;
-    if (!nextPriority || nextPriority === task.priority) {
-      return null;
-    }
-    return { priority: nextPriority };
-  }
-
-  if (field === "points") {
-    const matched = POINTS_MENU_ORDER.find((item) => item.id === optionId);
-    if (!matched || matched.value === task.points) {
-      return null;
-    }
-    return { points: matched.value };
-  }
-
-  if (field === "assignee") {
-    if (optionId === UNASSIGNED_OPTION_ID) {
-      if (task.assignee === null || isInFlightStatus(task.status)) {
-        return null;
+      if (task.assignee === null && nextStatus !== TaskStatus.Open) {
+        if (!isCurrentUserMember) {
+          return null;
+        }
+        return { status: nextStatus, assigneeId: currentUserId };
       }
-      return { assigneeId: null };
+
+      return { status: nextStatus };
     }
 
-    if (optionId === task.assignee?.id) {
-      return null;
+    case "priority": {
+      const nextPriority = PRIORITY_MENU_ORDER.find(
+        (item) => item.value === optionId,
+      )?.value;
+      return !nextPriority || nextPriority === task.priority
+        ? null
+        : { priority: nextPriority };
     }
-    return { assigneeId: optionId };
-  }
 
-  const nextType = TYPE_MENU_ORDER.find(
-    (item) => item.value === optionId,
-  )?.value;
-  if (!nextType || nextType === task.type) {
-    return null;
+    case "points": {
+      const matched = POINTS_MENU_ORDER.find((item) => item.id === optionId);
+      return !matched || matched.value === task.points
+        ? null
+        : { points: matched.value };
+    }
+
+    case "assignee": {
+      if (optionId === UNASSIGNED_OPTION_ID) {
+        return task.assignee === null || isInFlightStatus(task.status)
+          ? null
+          : { assigneeId: null };
+      }
+
+      return optionId === task.assignee?.id ? null : { assigneeId: optionId };
+    }
+
+    case "type": {
+      const nextType = TYPE_MENU_ORDER.find(
+        (item) => item.value === optionId,
+      )?.value;
+      return !nextType || nextType === task.type ? null : { type: nextType };
+    }
   }
-  return { type: nextType };
 }

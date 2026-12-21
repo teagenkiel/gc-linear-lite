@@ -140,10 +140,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     });
   }
 
-  function handleCloseQuickView(): void {
-    closeQuickView();
-  }
-
   function handleEditQuickViewTask(task: Task): void {
     clearQuickViewNotice();
     editTask(task);
@@ -251,7 +247,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           notice={
             quickViewNotice?.taskId === activeTask.id ? quickViewNotice : null
           }
-          onClose={handleCloseQuickView}
+          onClose={closeQuickView}
           onEdit={handleEditQuickViewTask}
           onAdvance={handleAdvanceTask}
         />

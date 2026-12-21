@@ -32,6 +32,46 @@ function getPatchedFields(patch: UpdateTaskInput): Array<PatchFieldKey> {
   return PATCH_FIELD_KEYS.filter((field) => patch[field] !== undefined);
 }
 
+function getOwnedFields(
+  taskId: string,
+  context: UpdateTaskContext,
+): Array<PatchFieldKey> {
+  return context.patchedFields.filter(
+    (field) =>
+      latestSeqByTaskField.get(fieldSeqKey(taskId, field)) === context.seq,
+  );
+}
+
+function applyOptimisticPatch(
+  task: Task,
+  patch: UpdateTaskInput,
+  members: ReadonlyArray<TeamMember>,
+): Task {
+  let nextAssignee = task.assignee;
+  if (patch.assigneeId !== undefined) {
+    nextAssignee =
+      patch.assigneeId === null
+        ? null
+        : (members.find((member) => member.id === patch.assigneeId) ??
+          task.assignee);
+  }
+
+  return {
+    ...task,
+    title: patch.title !== undefined ? patch.title : task.title,
+    description:
+      patch.description !== undefined
+        ? normalizeTaskDescription(patch.description)
+        : task.description,
+    status: patch.status !== undefined ? patch.status : task.status,
+    priority: patch.priority !== undefined ? patch.priority : task.priority,
+    type: patch.type !== undefined ? patch.type : task.type,
+    points: patch.points !== undefined ? patch.points : task.points,
+    assignee: nextAssignee,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 function mergeTaskFields(
   target: Task,
   source: Task,
@@ -119,53 +159,22 @@ export function useUpdateTask({
       const existingTasks = queryClient.getQueryData<Array<Task>>(queryKey);
       const previousTask = existingTasks?.find((task) => task.id === taskId);
 
-      queryClient.setQueryData<Array<Task>>(queryKey, (current) => {
-        if (!current) {
-          return current;
-        }
-
-        return current.map((task) => {
-          if (task.id !== taskId) {
-            return task;
-          }
-
-          let nextAssignee = task.assignee;
-          if (patch.assigneeId !== undefined) {
-            nextAssignee =
-              patch.assigneeId === null
-                ? null
-                : (members.find((member) => member.id === patch.assigneeId) ??
-                  task.assignee);
-          }
-
-          return {
-            ...task,
-            title: patch.title !== undefined ? patch.title : task.title,
-            description:
-              patch.description !== undefined
-                ? normalizeTaskDescription(patch.description)
-                : task.description,
-            status: patch.status !== undefined ? patch.status : task.status,
-            priority:
-              patch.priority !== undefined ? patch.priority : task.priority,
-            type: patch.type !== undefined ? patch.type : task.type,
-            points: patch.points !== undefined ? patch.points : task.points,
-            assignee: nextAssignee,
-            updatedAt: new Date().toISOString(),
-          };
-        });
-      });
+      queryClient.setQueryData<Array<Task>>(queryKey, (current) =>
+        current
+          ? current.map((task) =>
+              task.id === taskId
+                ? applyOptimisticPatch(task, patch, members)
+                : task,
+            )
+          : current,
+      );
 
       return { previousTask, seq, patchedFields };
     },
     onError: (error, variables, context) => {
       const previousTask = context?.previousTask;
       if (previousTask && context) {
-        const ownedFields = context.patchedFields.filter(
-          (field) =>
-            latestSeqByTaskField.get(fieldSeqKey(variables.taskId, field)) ===
-            context.seq,
-        );
+        const ownedFields = getOwnedFields(variables.taskId, context);
 
         if (ownedFields.length > 0) {
           queryClient.setQueryData<Array<Task>>(queryKey, (current) =>
@@ -184,11 +193,7 @@ export function useUpdateTask({
     },
     onSettled: (updatedTask, _error, variables, context) => {
       if (context) {
-        const ownedFields = context.patchedFields.filter(
-          (field) =>
-            latestSeqByTaskField.get(fieldSeqKey(variables.taskId, field)) ===
-            context.seq,
-        );
+        const ownedFields = getOwnedFields(variables.taskId, context);
 
         for (const field of ownedFields) {
           latestSeqByTaskField.delete(fieldSeqKey(variables.taskId, field));
