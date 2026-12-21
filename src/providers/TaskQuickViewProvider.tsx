@@ -13,7 +13,8 @@ import {
 
 import type { Task, TaskStatus } from "@/lib/types/task";
 
-const HOVER_INTENT_DELAY_MS = 300;
+const HOVER_INTENT_DELAY_MS = 50;
+const HOVER_LEAVE_DELAY_MS = 50;
 
 type ScopedTaskId = {
   pathname: string;
@@ -59,6 +60,7 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
 }) => {
   const pathname = usePathname();
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pointerTaskIdRef = useRef<string | null>(null);
   const surfaceHandlersRef = useRef<Pick<
     TeamSurfaceRegistration,
     "onEditTask" | "onTaskMoved"
@@ -82,11 +84,13 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
 
   useEffect(() => {
     return () => {
+      pointerTaskIdRef.current = null;
       cancelHoverTimer();
     };
   }, [pathname, cancelHoverTimer]);
 
   const clearSelection = useCallback(() => {
+    pointerTaskIdRef.current = null;
     cancelHoverTimer();
     setSelected(null);
     setHovered(null);
@@ -94,6 +98,7 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
 
   const selectTask = useCallback(
     (taskId: string) => {
+      pointerTaskIdRef.current = null;
       cancelHoverTimer();
       setHovered(null);
       setSelected((previous) =>
@@ -107,6 +112,7 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
 
   const pinTask = useCallback(
     (taskId: string) => {
+      pointerTaskIdRef.current = null;
       cancelHoverTimer();
       setHovered(null);
       setSelected({ pathname, taskId });
@@ -116,6 +122,7 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
 
   const handleCardHoverStart = useCallback(
     (taskId: string) => {
+      pointerTaskIdRef.current = taskId;
       cancelHoverTimer();
       hoverTimerRef.current = setTimeout(() => {
         hoverTimerRef.current = null;
@@ -127,10 +134,16 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
 
   const handleCardHoverEnd = useCallback(
     (taskId: string) => {
+      if (pointerTaskIdRef.current !== taskId) {
+        return;
+      }
+
+      pointerTaskIdRef.current = null;
       cancelHoverTimer();
-      setHovered((previous) =>
-        previous && previous.taskId === taskId ? null : previous,
-      );
+      hoverTimerRef.current = setTimeout(() => {
+        hoverTimerRef.current = null;
+        setHovered(null);
+      }, HOVER_LEAVE_DELAY_MS);
     },
     [cancelHoverTimer],
   );
@@ -146,6 +159,7 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
       setActiveTeamId(registration?.teamId ?? null);
 
       if (!registration) {
+        pointerTaskIdRef.current = null;
         cancelHoverTimer();
         setSelected(null);
         setHovered(null);

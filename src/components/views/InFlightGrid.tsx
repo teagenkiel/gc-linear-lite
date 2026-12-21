@@ -8,6 +8,7 @@ import { TaskCard } from "@/components/views/TaskCard";
 import {
   STATUS_ACCENT_DOT_CLASSES,
   STATUS_CHIP_CLASSES,
+  STATUS_ROW_SURFACE_CLASSES,
 } from "@/lib/tasks/presentation";
 import { sortTasksForQueue, sortTeamMembersForGrid } from "@/lib/tasks/sort";
 import type { Task } from "@/lib/types/task";
@@ -68,14 +69,14 @@ export const InFlightGrid: React.FC<InFlightGridProps> = ({
         gridTemplateColumns: `auto repeat(${orderedMembers.length}, auto)`,
       }}
     >
-      {/* Top-left corner cell above status labels */}
+      {/* Top-left corner cell above frozen status labels */}
       <div
         aria-hidden="true"
-        className="border-border border-r border-b"
+        className="border-border bg-surface sticky left-0 z-10 border-r border-b"
         style={{ gridColumn: 1, gridRow: 1 }}
       />
 
-      {/* Status row labels stacked bottom-up: In Progress at bottom, Verification at top */}
+      {/* Frozen vertical status labels stacked bottom-up: In Progress at bottom, Verification at top */}
       {IN_FLIGHT_STATUS_ROWS.map((status, rowIndex) => {
         const isLastRow = rowIndex === IN_FLIGHT_STATUS_ROWS.length - 1;
 
@@ -83,14 +84,15 @@ export const InFlightGrid: React.FC<InFlightGridProps> = ({
           <div
             key={status}
             className={cn(
-              "border-border py-sm pr-md flex items-start border-r",
+              "border-border px-xs py-sm sticky left-0 z-10 flex items-center justify-center border-r",
+              STATUS_ROW_SURFACE_CLASSES[status],
               !isLastRow && "border-b",
             )}
             style={{ gridColumn: 1, gridRow: rowIndex + 2 }}
           >
             <span
               className={cn(
-                "gap-xs px-sm text-label-sm inline-flex items-center rounded-full py-0.5 whitespace-nowrap",
+                "gap-xs py-xs text-label-sm inline-flex items-center whitespace-nowrap [writing-mode:vertical-rl]",
                 STATUS_CHIP_CLASSES[status],
               )}
             >
@@ -121,7 +123,11 @@ export const InFlightGrid: React.FC<InFlightGridProps> = ({
               )}
               style={{ gridColumn, gridRow: 1 }}
             >
-              <UserAvatar name={member.name} size="sm" />
+              <UserAvatar
+                name={member.name}
+                avatarUrl={member.avatarUrl}
+                size="sm"
+              />
               <span className="text-label-md text-on-surface">
                 {member.name}
               </span>
@@ -137,7 +143,8 @@ export const InFlightGrid: React.FC<InFlightGridProps> = ({
                 <div
                   key={`${member.id}:${status}`}
                   className={cn(
-                    "border-border p-sm min-w-[calc(var(--spacing-task-card-width)+var(--spacing-lg))]",
+                    "border-border p-sm min-h-[calc(var(--spacing-task-card-size)+var(--spacing-lg))] min-w-[calc(var(--spacing-task-card-size)+var(--spacing-lg))]",
+                    STATUS_ROW_SURFACE_CLASSES[status],
                     !isLastRow && "border-b",
                     !isLastColumn && "border-r",
                   )}

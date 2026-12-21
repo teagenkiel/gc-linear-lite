@@ -27,18 +27,18 @@ colors:
   priority-urgent-surface: "#FCEAE8"
   priority-urgent-ink: "#9E251B"
   priority-urgent-accent: "#C8372D"
-  priority-high-surface: "#FDF0E4"
-  priority-high-ink: "#95440B"
-  priority-high-accent: "#C65D14"
-  priority-medium-surface: "#E5F4F3"
-  priority-medium-ink: "#17605C"
-  priority-medium-accent: "#248580"
+  priority-high-surface: "#FDEEEB"
+  priority-high-ink: "#B03A31"
+  priority-high-accent: "#E88B83"
+  priority-medium-surface: "#EBF2FC"
+  priority-medium-ink: "#2F5C9B"
+  priority-medium-accent: "#8CB2E3"
   priority-low-surface: "#E9F0FA"
   priority-low-ink: "#27508A"
   priority-low-accent: "#3D6EB5"
   priority-none-surface: "#F3F3F1"
   priority-none-ink: "#555957"
-  priority-none-accent: "#7A7E7C"
+  priority-none-accent: "#6B6F6D"
   status-open-surface: "#EFEFED"
   status-open-ink: "#484C4A"
   status-open-accent: "#737875"
@@ -92,6 +92,12 @@ typography:
     fontSize: 0.75rem
     fontWeight: 600
     lineHeight: 1.5
+  label-xs:
+    fontFamily: Inter
+    fontSize: 0.625rem
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: -0.01em
   caption:
     fontFamily: Inter
     fontSize: 0.75rem
@@ -111,7 +117,7 @@ spacing:
   2xl: 32px
   3xl: 48px
   sidebar-width: 272px
-  task-card-width: 176px
+  task-card-size: 144px
   prose-max: 65ch
 rounded:
   sm: 4px
@@ -268,15 +274,15 @@ Visual restraint does the heavy lifting. Structural chrome stays neutral so prio
 
 ### Priority Spectrum (Red → Blue)
 
-Priority uses a four-level thermal ramp from warm red to cool blue, plus a neutral tier when unprioritized. Every priority token ships as a triad: a soft tinted `surface`, a high-contrast `ink`, and a `3:1+` `accent` stripe.
+Priority uses a four-level diverging red-to-blue ramp from deep crimson on the left through light red and light blue in the middle to deep slate blue on the right, plus a neutral tier when unprioritized. Every priority token ships as a triad: a soft tinted `surface`, a high-contrast `ink`, and a solid `accent` card fill.
 
-- **Urgent (`priority-urgent-*`)**: Crimson — immediate attention.
-- **High (`priority-high-*`)**: Terracotta / orange — next up.
-- **Medium (`priority-medium-*`)**: Teal-blue — standard scheduled work.
-- **Low (`priority-low-*`)**: Slate blue — nice to have / lower urgency.
-- **None (`priority-none-*`)**: Neutral warm gray — unprioritized.
+- **Urgent (`priority-urgent-*`)**: Deep crimson — immediate attention (`on-primary` text on solid card).
+- **High (`priority-high-*`)**: Light crimson / soft rose-red — next up (`on-surface` text on solid card).
+- **Medium (`priority-medium-*`)**: Light slate / soft sky-blue — standard scheduled work (`on-surface` text on solid card).
+- **Low (`priority-low-*`)**: Deep slate blue — nice to have / lower urgency (`on-primary` text on solid card).
+- **None (`priority-none-*`)**: Neutral warm gray — unprioritized (`on-primary` text on solid card).
 
-On cards in Team Home's grids, encode priority with the soft tinted `priority-*-surface` fill and a 4px (`spacing.xs`) left `priority-*-accent` stripe, keeping titles in `on-surface` for strong legibility. These cards are the one place priority may appear without a visible label, to keep dense grids clean: the card's accessible name must include the priority (e.g. "ENG-12, Urgent, Fix login redirect, 2 points"), and the quick-view always shows a labeled `priority-*-ink` badge. Everywhere else, never convey priority through color alone.
+On cards in Team Home's grids, encode priority as a compact square tile (`task-card-size: 144px`) filled directly with its solid `priority-*-accent` color and high-contrast text (`on-primary` on deep endpoints and `none`, `on-surface` on light middle stops; no left stripe), making the red-to-blue gradient immediately apparent across dense grids. These cards are the one place priority may appear without a visible label, to keep dense grids clean: the card's accessible name must include the priority (e.g. "ENG-12, Urgent, Fix login redirect, 2 points"), and the quick-view always shows a labeled `priority-*-ink` badge. Everywhere else, never convey priority through color alone.
 
 ### Status Workflow (Non-Overlapping Hues)
 
@@ -342,7 +348,7 @@ Pair each status surface with its matching ink, optional accent indicator dot, a
 
 - **Buttons & icon controls.** Use one filled `primary` button for a view's main action; keep secondary actions on `surface` with a 1px `border-control` outline. Icon buttons use a neutral hover fill, accessible name, and tooltip showing the action's shortcut when one exists.
 - **Navigation & quick-view sidebar.** Highlight the active navigation item with `accent-soft`/`accent-ink` and `aria-current="page"`. Keep quick-view previews scannable (identifier in `mono-sm`, title, status chip, priority badge, Task Type icon + label, assignee, description) without breaking keyboard focus.
-- **Cards & dense grids.** Keep cards compact and scannable with a clear visual hierarchy: title in `on-surface`, metadata in `text-secondary` or `mono-sm` (including a muted Task Type icon next to the Task Identifier), priority encoded via soft surface tint + 4px left accent bar (no visible badge on Team Home grid cards; see Priority Spectrum), and selection indicated with a clear ring/fill distinct from keyboard focus.
+- **Cards & dense grids.** Keep Team Home cards compact and square (`task-card-size`) with a clear visual hierarchy: solid `priority-*-accent` fill paired with AA-contrast typography (`on-primary` on deep stops, `on-surface` on light middle stops), including the Task Type icon next to the Task Identifier (no left stripe and no visible priority badge on Team Home grid cards; see Priority Spectrum), and selection indicated with an offset `on-surface` ring that preserves the card's priority hue and stays distinct from keyboard focus.
 - **Chips, badges & keycaps.** Status uses rounded-full chips (`status-*`); priority uses compact rounded-sm badges (`priority-*`); keyboard shortcuts render in `keycap` (`mono-sm` on `surface-muted` with a subtle 1px `border`).
 - **Fields & forms.** Place labels above inputs and helper or error text below. Use `border-control` at rest, `focus` on keyboard focus, and `error-ink` on validation errors while preserving entered values.
 - **Menus, popovers & dialogs.** Built on Radix/shadcn primitives restyled through theme tokens. Trap focus inside modal dialogs, support `Escape` to dismiss (guarding unsaved drafts when appropriate), and restore focus to the trigger on close.

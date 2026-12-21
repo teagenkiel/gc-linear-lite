@@ -60,7 +60,7 @@ export const SignInPicker: React.FC<SignInPickerProps> = ({ users }) => {
               className="border-border-control bg-surface px-md py-sm text-label-md text-on-surface hover:bg-surface-muted disabled:bg-surface-muted disabled:text-text-disabled flex w-full items-center justify-between rounded-md border text-left transition-colors duration-150 ease-out disabled:cursor-not-allowed"
             >
               <span className="gap-sm flex min-w-0 items-center">
-                <UserAvatar name={user.name} />
+                <UserAvatar name={user.name} avatarUrl={user.avatarUrl} />
                 <span className="truncate">{user.name}</span>
               </span>
               <ArrowRight

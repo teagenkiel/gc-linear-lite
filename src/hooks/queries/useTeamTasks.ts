@@ -34,6 +34,7 @@ const taskSchema = z.object({
     .object({
       id: z.string(),
       name: z.string(),
+      avatarUrl: z.string().nullable(),
     })
     .nullable(),
   creatorId: z.string(),

@@ -93,6 +93,7 @@ export const TASK_TYPE_LABELS: Record<TaskType, string> = {
 export type TaskAssignee = {
   id: string;
   name: string;
+  avatarUrl: string | null;
 };
 
 export type Task = {

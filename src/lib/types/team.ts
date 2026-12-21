@@ -15,4 +15,5 @@ export type TeamWithMembership = Team & {
 export type TeamMember = {
   id: string;
   name: string;
+  avatarUrl: string | null;
 };

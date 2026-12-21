@@ -99,7 +99,7 @@ unusually large teams, not the expected state.
 - Cards are a fixed, compact width, the same in both grids. The Backlog
   queue wraps to as many cards per row as fit (CSS `auto-fill`), reflowing
   on resize.
-- Hover shows the quick-view after ~300ms; keyboard focus shows it at once.
+- Hover shows the quick-view after ~50ms; keyboard focus shows it at once.
 - Empty states: empty Backlog says "No open tasks"; an empty In Flight
   cell is blank; a team with no Members shows "No members yet".
 - Keyboard: no shortcuts in this chunk (Chunk 6). Cards are native-focusable
@@ -111,11 +111,13 @@ unusually large teams, not the expected state.
 
 ## Cards
 
-- Minimal: Task Identifier (`mono-sm`), title clamped to two lines, and a
-  very small Points figure (blank when Unestimated).
-- Priority is shown by colour only on the card: the `priority-*` surface
-  tint and 4px left accent bar. No visible Priority badge; the label is
-  available to screen readers and shown in the quick-view.
+- Minimal, compact square tiles (`task-card-size`): Task Identifier
+  (`mono-sm`), title, and a small Points figure (blank when Unestimated).
+- Priority is shown by colour only on the card: a solid `priority-*-accent`
+  fill along the red-to-blue diverging spectrum (`on-primary` text on deep
+  stops and `None`, `on-surface` text on light middle stops; no left stripe
+  and no visible Priority badge; the label is available to screen readers
+  and shown in the quick-view).
 - Backlog cards show a small Assignee avatar when the Task has one. On the
   In Flight grid, Status and Assignee are implied by row and column.
 

@@ -59,35 +59,39 @@ export const TaskCard: React.FC<TaskCardProps> = ({
         }
       }}
       className={cn(
-        "w-task-card-width border-border px-sm py-sm shadow-card hover:border-border-control gap-xs flex shrink-0 flex-col rounded-md border border-l-4 text-left transition-[border-color,background-color,box-shadow] duration-150 ease-out",
+        "size-task-card-size px-sm py-md shadow-card gap-sm flex shrink-0 flex-col rounded-md text-left transition-[filter,box-shadow,opacity] duration-150 ease-out hover:brightness-95",
         PRIORITY_CARD_CLASSES[task.priority],
         selected &&
-          "bg-accent-soft border-accent-ink ring-accent-ink hover:border-accent-ink ring-2",
+          "ring-on-surface ring-offset-surface ring-2 ring-offset-2 focus-visible:outline-offset-4",
         isOptimistic && "cursor-wait opacity-75",
       )}
     >
-      <div className="gap-xs flex items-center justify-between">
+      <div className="gap-xs flex w-full items-center justify-between">
         <span className="gap-xs flex min-w-0 items-center">
-          <TaskTypeIcon type={task.type} className="h-3.5 w-3.5" />
-          <span className="text-mono-sm text-text-secondary truncate font-mono">
+          <TaskTypeIcon type={task.type} className="h-3.5 w-3.5 text-current" />
+          <span className="text-mono-sm truncate font-mono">
             {task.identifier}
           </span>
         </span>
 
-        <div className="gap-xs flex shrink-0 items-center">
+        <div className="gap-sm flex shrink-0 items-center">
           {task.points !== null ? (
-            <span className="text-caption text-text-secondary font-mono tabular-nums">
+            <span className="text-caption inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current/60 font-mono leading-none font-semibold tabular-nums">
               {task.points}
             </span>
           ) : null}
 
           {showAssigneeAvatar && task.assignee ? (
-            <UserAvatar name={task.assignee.name} size="xs" />
+            <UserAvatar
+              name={task.assignee.name}
+              avatarUrl={task.assignee.avatarUrl}
+              size="xs"
+            />
           ) : null}
         </div>
       </div>
 
-      <span className="text-body-md text-on-surface line-clamp-2 font-medium">
+      <span className="text-body-md line-clamp-4 leading-snug font-medium">
         {task.title}
       </span>
     </button>

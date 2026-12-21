@@ -93,7 +93,7 @@ const TeamHomeSkeleton: React.FC = () => {
           {Array.from({ length: 3 }).map((_, index) => (
             <div
               key={index}
-              className="w-task-card-width bg-surface-muted h-16 animate-pulse rounded-md"
+              className="size-task-card-size bg-surface-muted animate-pulse rounded-md"
             />
           ))}
         </div>
@@ -101,11 +101,11 @@ const TeamHomeSkeleton: React.FC = () => {
 
       <div className="border-border bg-surface p-md space-y-md rounded-lg border">
         <div className="bg-surface-muted h-5 w-24 animate-pulse rounded-sm" />
-        <div className="gap-sm grid grid-cols-[repeat(auto-fill,var(--spacing-task-card-width))]">
+        <div className="gap-sm grid grid-cols-[repeat(auto-fill,var(--spacing-task-card-size))]">
           {Array.from({ length: 6 }).map((_, index) => (
             <div
               key={index}
-              className="w-task-card-width bg-surface-muted h-16 animate-pulse rounded-md"
+              className="size-task-card-size bg-surface-muted animate-pulse rounded-md"
             />
           ))}
         </div>

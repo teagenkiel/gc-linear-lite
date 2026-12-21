@@ -29,7 +29,7 @@ export const BacklogGrid: React.FC<BacklogGridProps> = ({
     <ul
       role="list"
       aria-label="Backlog tasks"
-      className="gap-sm grid grid-cols-[repeat(auto-fill,var(--spacing-task-card-width))]"
+      className="gap-sm grid grid-cols-[repeat(auto-fill,var(--spacing-task-card-size))]"
     >
       {orderedTasks.map((task) => (
         <li key={task.id} className="flex">

@@ -77,7 +77,11 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 
   const advanceTaskStatusMutation = useAdvanceTaskStatus({
     teamId: activeTeamId,
-    currentUser: { id: currentUser.id, name: currentUser.name },
+    currentUser: {
+      id: currentUser.id,
+      name: currentUser.name,
+      avatarUrl: currentUser.avatarUrl,
+    },
     isCurrentUserMember,
     onAdvanceError: handleAdvanceError,
   });
@@ -277,7 +281,10 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
       <footer className="border-border p-md border-t">
         <div className="gap-sm flex items-center justify-between">
           <div className="gap-sm flex min-w-0 items-center">
-            <UserAvatar name={currentUser.name} />
+            <UserAvatar
+              name={currentUser.name}
+              avatarUrl={currentUser.avatarUrl}
+            />
             <span className="text-label-md text-on-surface truncate">
               {currentUser.name}
             </span>

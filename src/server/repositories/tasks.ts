@@ -20,6 +20,7 @@ const taskInclude = {
     select: {
       id: true,
       name: true,
+      avatarUrl: true,
     },
   },
 } satisfies Prisma.TaskInclude;
@@ -54,6 +55,7 @@ function toTask(record: TaskRecordWithRelations): Task {
       ? {
           id: record.assignee.id,
           name: record.assignee.name,
+          avatarUrl: record.assignee.avatarUrl,
         }
       : null,
     creatorId: record.creatorId,

@@ -8,6 +8,7 @@ function toUser(record: PrismaUser): User {
   return {
     id: record.id,
     name: record.name,
+    avatarUrl: record.avatarUrl,
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
   };

@@ -86,6 +86,7 @@ export async function listTeamMembers(
         select: {
           id: true,
           name: true,
+          avatarUrl: true,
         },
       },
     },
@@ -95,6 +96,7 @@ export async function listTeamMembers(
   return memberships.map((membership) => ({
     id: membership.user.id,
     name: membership.user.name,
+    avatarUrl: membership.user.avatarUrl,
   }));
 }
 
