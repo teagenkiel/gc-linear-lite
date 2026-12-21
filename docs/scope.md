@@ -99,6 +99,7 @@ per user. *Required feature; standardizes how teams look at work.*
 ### 6. Keyboard-first
 Shortcuts for navigating, selecting, creating, changing status, and assigning;
 shortcut help overlay. Builds the shortcut registry (deferred from Foundation).
+See `docs/chunks/06-keyboard-first.md`.
 *Required feature; operational efficiency.*
 
 ### 7. Team Insights — MVP, last in priority

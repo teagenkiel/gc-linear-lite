@@ -105,7 +105,8 @@ unusually large teams, not the expected state.
 - Keyboard: no shortcuts in this chunk (Chunk 6). Cards are native-focusable
   in Tab order (In Flight grid column by column, then the Backlog in
   queue order) and Enter or Space selects, to meet the keyboard-operable
-  constraint.
+  constraint. *Replaced by Chunk 6: the grids are one Tab stop, arrows move
+  the selection, and Enter opens the edit dialog.*
 - Data: both grids read Chunk 2's team-tasks query with Done Tasks left
   out. No polling.
 
@@ -146,7 +147,8 @@ unusually large teams, not the expected state.
   next Status: Open → In Progress → In Review → Verification → Done
   ("Complete").
 - It is a one-step mutation separate from the edit form (as the Chunk 2 doc
-  anticipated); Chunk 6's status shortcut will reuse it.
+  anticipated). Chunk 6's status shortcut opens a Status menu instead of
+  reusing it.
 - The forward action is optimistic: the card moves at once via the TanStack
   cache; on a server error it rolls back and the quick-view shows an inline
   error.
