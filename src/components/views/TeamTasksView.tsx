@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { TaskDialog } from "@/components/forms/TaskDialog";
+import { TaskDialogContent } from "@/components/forms/TaskDialogContent";
 import type { TaskDirtyFields } from "@/components/forms/TaskForm";
 import { Button } from "@/components/primitives/Button";
 import { CollapsibleSection } from "@/components/primitives/CollapsibleSection";
@@ -16,6 +16,7 @@ import { useCreateTask } from "@/hooks/mutations/useCreateTask";
 import type { UpdateTaskVariables } from "@/hooks/mutations/useUpdateTask";
 import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
 import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
+import { useDialog } from "@/hooks/useDialog";
 import { useTaskFilters } from "@/hooks/useTaskFilters";
 import { useTaskQueryParam } from "@/hooks/useTaskQueryParam";
 import { useTaskQuickView } from "@/hooks/useTaskQuickView";
@@ -43,17 +44,15 @@ type TeamTasksViewProps = {
   currentUserId: string;
 };
 
-type CreateDialogState = {
-  open: boolean;
-  sessionKey: number;
-  initialDraft?: TaskFormValues;
-  serverError: string | null;
-};
-
 type EditRecoveryState = {
   taskIdentifier: string;
   sessionKey: number;
   patch: UpdateTaskInput;
+  serverError: string;
+};
+
+type FailedCreateDraft = {
+  values: TaskFormValues;
   serverError: string;
 };
 
@@ -121,21 +120,21 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 }) => {
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null);
   const isCreateInFlightRef = useRef(false);
-  const isAnyDialogOpenRef = useRef(false);
+  const createSessionCounterRef = useRef(0);
   const lastEditedIdentifierRef = useRef<string | null>(null);
   const lastSubmittedEditSessionRef = useRef<number | null>(null);
+  const lastClosedEditDialogKeyRef = useRef<string | null>(null);
   const editSessionCounterRef = useRef(0);
-  const [createDialog, setCreateDialog] = useState<CreateDialogState>({
-    open: false,
-    sessionKey: 0,
-    serverError: null,
-  });
-  const [isSaveViewDialogOpen, setIsSaveViewDialogOpen] = useState(false);
   const [editSessionKey, setEditSessionKey] = useState(0);
   const [isInFlightExpanded, setIsInFlightExpanded] = useState(true);
+  const [failedCreateDraft, setFailedCreateDraft] =
+    useState<FailedCreateDraft | null>(null);
   const [failedEditsByIdentifier, setFailedEditsByIdentifier] = useState<
     Record<string, EditRecoveryState>
   >({});
+
+  const { openDialog, closeDialog, activeDialogKey, isDialogOpenRef } =
+    useDialog();
 
   const {
     data: tasks,
@@ -167,10 +166,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
       editSessionCounterRef.current += 1;
       const recoverySessionKey = editSessionCounterRef.current;
       const key = variables.taskIdentifier.toUpperCase();
-      const serverError =
-        mutationError instanceof Error
-          ? mutationError.message
-          : "Could not save task.";
+      const serverError = mutationError.message || "Could not save task.";
 
       setFailedEditsByIdentifier((prev) => ({
         ...prev,
@@ -185,13 +181,12 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
       const isSameSession =
         variables.submittedSession === lastSubmittedEditSessionRef.current;
 
-      if (!isAnyDialogOpenRef.current && isSameSession) {
-        isAnyDialogOpenRef.current = true;
+      if (!isDialogOpenRef.current && isSameSession) {
         setEditSessionKey(recoverySessionKey);
         setTaskIdentifier(variables.taskIdentifier);
       }
     },
-    [setTaskIdentifier],
+    [isDialogOpenRef, setTaskIdentifier],
   );
 
   const updateTaskMutation = useUpdateTask({
@@ -212,7 +207,6 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 
   const openTaskByIdentifier = useCallback(
     (identifier: string) => {
-      isAnyDialogOpenRef.current = true;
       lastSubmittedEditSessionRef.current = null;
       lastEditedIdentifierRef.current = identifier;
       editSessionCounterRef.current += 1;
@@ -272,11 +266,6 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     };
   }, [registerTeamSurface]);
 
-  useEffect(() => {
-    isAnyDialogOpenRef.current =
-      createDialog.open || editingTask !== null || isSaveViewDialogOpen;
-  }, [createDialog.open, editingTask, isSaveViewDialogOpen]);
-
   const activeEditKey = editingTask?.identifier.toUpperCase() ?? null;
   const activeEditRecovery = activeEditKey
     ? (failedEditsByIdentifier[activeEditKey] ?? null)
@@ -320,65 +309,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   const loadErrorMessage =
     error instanceof Error ? error.message : "Failed to load tasks.";
 
-  function handleOpenCreateDialog(): void {
-    if (isCreateInFlightRef.current || isCreatePending) {
-      return;
-    }
-
-    isAnyDialogOpenRef.current = true;
-    lastSubmittedEditSessionRef.current = null;
-    setCreateDialog((prev) => ({
-      open: true,
-      sessionKey: prev.sessionKey + 1,
-      serverError: null,
-    }));
-  }
-
-  function handleCloseCreateDialog(): void {
-    isAnyDialogOpenRef.current = editingTask !== null;
-    setCreateDialog((prev) => ({
-      ...prev,
-      open: false,
-      initialDraft: undefined,
-      serverError: null,
-    }));
-  }
-
-  function handleCreateSubmit(values: TaskFormValues): void {
-    if (isCreateInFlightRef.current) {
-      return;
-    }
-
-    isCreateInFlightRef.current = true;
-    isAnyDialogOpenRef.current = editingTask !== null;
-
-    setCreateDialog((prev) => ({
-      ...prev,
-      open: false,
-      initialDraft: undefined,
-      serverError: null,
-    }));
-
-    createTaskMutation.mutate(toCreateTaskInput(values), {
-      onError: (mutationError) => {
-        isAnyDialogOpenRef.current = true;
-        setCreateDialog((prev) => ({
-          open: true,
-          sessionKey: prev.sessionKey + 1,
-          initialDraft: values,
-          serverError:
-            mutationError instanceof Error
-              ? mutationError.message
-              : "Could not create task.",
-        }));
-      },
-      onSettled: () => {
-        isCreateInFlightRef.current = false;
-      },
-    });
-  }
-
-  function handleDismissFailedEdit(identifier: string): void {
+  const clearFailedEdit = useCallback((identifier: string) => {
     const key = identifier.toUpperCase();
     setFailedEditsByIdentifier((prev) => {
       if (!(key in prev)) {
@@ -388,27 +319,30 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
       delete next[key];
       return next;
     });
-  }
+  }, []);
 
-  const handleCloseEditDialog = useCallback(() => {
-    isAnyDialogOpenRef.current = createDialog.open;
-    lastSubmittedEditSessionRef.current = null;
+  const handleCloseEditDialog = useCallback(
+    (
+      closedDialogKey: string,
+      closedIdentifier: string,
+      reason: "dismiss" | "programmatic" | "navigation" | "replaced",
+    ) => {
+      if (reason === "navigation") {
+        return;
+      }
 
-    if (editingTask) {
-      lastEditedIdentifierRef.current = editingTask.identifier;
-      const key = editingTask.identifier.toUpperCase();
-      setFailedEditsByIdentifier((prev) => {
-        if (!(key in prev)) {
-          return prev;
-        }
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
-    }
+      lastClosedEditDialogKeyRef.current = closedDialogKey;
+      lastEditedIdentifierRef.current = closedIdentifier;
 
-    setTaskIdentifier(null);
-  }, [createDialog.open, editingTask, setTaskIdentifier]);
+      if (reason === "dismiss") {
+        lastSubmittedEditSessionRef.current = null;
+        clearFailedEdit(closedIdentifier);
+      }
+
+      setTaskIdentifier(null);
+    },
+    [clearFailedEdit, setTaskIdentifier],
+  );
 
   const getEditReturnFocusElement = useCallback((): HTMLElement | null => {
     const quickViewEditButton = document.querySelector<HTMLButtonElement>(
@@ -428,55 +362,175 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     return document.querySelector<HTMLButtonElement>(selector);
   }, [editingTask]);
 
-  function handleEditSubmit(
-    values: TaskFormValues,
-    dirtyFields: TaskDirtyFields,
-  ): void {
-    if (!editingTask) {
-      return;
-    }
+  const handleEditSubmit = useCallback(
+    (
+      targetTask: Task,
+      values: TaskFormValues,
+      dirtyFields: TaskDirtyFields,
+    ) => {
+      const patch = buildTaskUpdatePatch(values, dirtyFields);
 
-    const targetTask = editingTask;
-    const patch = buildTaskUpdatePatch(values, dirtyFields);
-    const key = targetTask.identifier.toUpperCase();
+      editSessionCounterRef.current += 1;
+      const submittedSession = editSessionCounterRef.current;
+      lastSubmittedEditSessionRef.current = submittedSession;
+      lastEditedIdentifierRef.current = targetTask.identifier;
 
-    editSessionCounterRef.current += 1;
-    const submittedSession = editSessionCounterRef.current;
-    lastSubmittedEditSessionRef.current = submittedSession;
-    lastEditedIdentifierRef.current = targetTask.identifier;
-    isAnyDialogOpenRef.current = createDialog.open;
+      clearFailedEdit(targetTask.identifier);
+      closeDialog({ force: true, reason: "programmatic" });
 
-    setFailedEditsByIdentifier((prev) => {
-      if (!(key in prev)) {
-        return prev;
+      if (Object.keys(patch).length === 0) {
+        lastSubmittedEditSessionRef.current = null;
+        return;
       }
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
-    setTaskIdentifier(null);
 
-    if (Object.keys(patch).length === 0) {
-      lastSubmittedEditSessionRef.current = null;
+      updateTaskMutation.mutate({
+        taskId: targetTask.id,
+        taskIdentifier: targetTask.identifier,
+        patch,
+        submittedSession,
+      });
+    },
+    [clearFailedEdit, closeDialog, updateTaskMutation],
+  );
+
+  // Sync URL ?task= param with the global dialog host.
+  const desiredEditDialogKey = editingTask
+    ? `task-edit:${editingTask.id}:${activeEditRecovery?.sessionKey ?? editSessionKey}`
+    : null;
+
+  useEffect(() => {
+    if (editingTask && desiredEditDialogKey) {
+      if (
+        activeDialogKey === desiredEditDialogKey ||
+        lastClosedEditDialogKeyRef.current === desiredEditDialogKey
+      ) {
+        return;
+      }
+
+      const defaultValues = taskToFormValues(editingTask);
+      const initialDraft = activeEditRecovery
+        ? applyTaskPatchToFormValues(defaultValues, activeEditRecovery.patch)
+        : undefined;
+
+      const opened = openDialog({
+        key: desiredEditDialogKey,
+        title: "Edit task",
+        titleBadge: editingTask.identifier,
+        description: `Edit task ${editingTask.identifier} in ${team.name}.`,
+        size: "xl",
+        getReturnFocusElement: getEditReturnFocusElement,
+        onClose: (reason) =>
+          handleCloseEditDialog(
+            desiredEditDialogKey,
+            editingTask.identifier,
+            reason,
+          ),
+        content: (
+          <TaskDialogContent
+            dialogKey={desiredEditDialogKey}
+            mode="edit"
+            defaultValues={defaultValues}
+            initialDraft={initialDraft}
+            members={members}
+            formerAssignee={editingTask.assignee ?? null}
+            serverError={activeEditRecovery?.serverError ?? null}
+            onSubmit={(values, dirtyFields) =>
+              handleEditSubmit(editingTask, values, dirtyFields)
+            }
+          />
+        ),
+      });
+
+      if (!opened) {
+        lastClosedEditDialogKeyRef.current = desiredEditDialogKey;
+        setTaskIdentifier(null);
+      }
       return;
     }
 
-    updateTaskMutation.mutate({
-      taskId: targetTask.id,
-      taskIdentifier: targetTask.identifier,
-      patch,
-      submittedSession,
+    lastClosedEditDialogKeyRef.current = null;
+
+    if (!editingTask && activeDialogKey?.startsWith("task-edit:")) {
+      closeDialog({ force: true, reason: "navigation" });
+    }
+  }, [
+    editingTask,
+    desiredEditDialogKey,
+    activeDialogKey,
+    activeEditRecovery,
+    team.name,
+    members,
+    openDialog,
+    closeDialog,
+    getEditReturnFocusElement,
+    handleCloseEditDialog,
+    handleEditSubmit,
+    setTaskIdentifier,
+  ]);
+
+  function openCreateDialog(recovery?: {
+    initialDraft: TaskFormValues;
+    serverError: string;
+  }): boolean {
+    if (!recovery && (isCreateInFlightRef.current || isCreatePending)) {
+      return false;
+    }
+
+    lastSubmittedEditSessionRef.current = null;
+    createSessionCounterRef.current += 1;
+    const dialogKey = `task-create:${createSessionCounterRef.current}`;
+
+    const opened = openDialog({
+      key: dialogKey,
+      title: "New task",
+      description: `Create a new task for ${team.name}.`,
+      size: "xl",
+      returnFocusToRef: newTaskButtonRef,
+      content: (
+        <TaskDialogContent
+          dialogKey={dialogKey}
+          mode="create"
+          defaultValues={DEFAULT_TASK_FORM_VALUES}
+          initialDraft={recovery?.initialDraft}
+          members={members}
+          serverError={recovery?.serverError ?? null}
+          onSubmit={(values) => handleCreateSubmit(values)}
+        />
+      ),
     });
+
+    if (opened) {
+      setFailedCreateDraft(null);
+    }
+
+    return opened;
   }
 
-  const editDefaultValues = editingTask
-    ? taskToFormValues(editingTask)
-    : DEFAULT_TASK_FORM_VALUES;
+  function handleCreateSubmit(values: TaskFormValues): void {
+    if (isCreateInFlightRef.current) {
+      return;
+    }
 
-  const editInitialDraft =
-    editingTask && activeEditRecovery
-      ? applyTaskPatchToFormValues(editDefaultValues, activeEditRecovery.patch)
-      : undefined;
+    isCreateInFlightRef.current = true;
+    setFailedCreateDraft(null);
+    closeDialog({ force: true, reason: "programmatic" });
+
+    createTaskMutation.mutate(toCreateTaskInput(values), {
+      onError: (mutationError) => {
+        const serverError = mutationError.message || "Could not create task.";
+
+        if (
+          isDialogOpenRef.current ||
+          !openCreateDialog({ initialDraft: values, serverError })
+        ) {
+          setFailedCreateDraft({ values, serverError });
+        }
+      },
+      onSettled: () => {
+        isCreateInFlightRef.current = false;
+      },
+    });
+  }
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -501,7 +555,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
                 ? "bg-surface-muted text-text-disabled hover:bg-surface-muted active:bg-surface-muted cursor-not-allowed"
                 : undefined
             }
-            onClick={handleOpenCreateDialog}
+            onClick={() => openCreateDialog()}
           >
             <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>New task</span>
@@ -512,9 +566,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
           teamId={team.id}
           currentUserId={currentUserId}
           filters={filters}
-          isAnyDialogOpenRef={isAnyDialogOpenRef}
           onSelectFilters={setFilters}
-          onDialogOpenChange={setIsSaveViewDialogOpen}
         >
           {(savedViewSelector) => (
             <TeamFilterBar
@@ -530,6 +582,38 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
       </header>
 
       <main className="px-lg py-lg sm:px-xl space-y-lg flex-1">
+        {failedCreateDraft ? (
+          <div
+            role="alert"
+            className="border-error-ink/25 bg-error-surface px-lg py-md gap-md flex flex-col items-start justify-between rounded-lg border sm:flex-row sm:items-center"
+          >
+            <p className="text-body-md text-error-ink">
+              New task could not be created: {failedCreateDraft.serverError}
+            </p>
+            <div className="gap-sm flex shrink-0 items-center">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  openCreateDialog({
+                    initialDraft: failedCreateDraft.values,
+                    serverError: failedCreateDraft.serverError,
+                  })
+                }
+              >
+                Reopen draft
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setFailedCreateDraft(null)}
+              >
+                Dismiss
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         {backgroundFailedEdits.length > 0 ? (
           <div className="space-y-sm">
             {backgroundFailedEdits.map((failedEdit) => (
@@ -557,9 +641,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={() =>
-                      handleDismissFailedEdit(failedEdit.taskIdentifier)
-                    }
+                    onClick={() => clearFailedEdit(failedEdit.taskIdentifier)}
                   >
                     Dismiss
                   </Button>
@@ -614,42 +696,6 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
           </div>
         )}
       </main>
-
-      <TaskDialog
-        open={createDialog.open}
-        mode="create"
-        sessionKey={createDialog.sessionKey}
-        title="New task"
-        description={`Create a new task for ${team.name}.`}
-        defaultValues={DEFAULT_TASK_FORM_VALUES}
-        initialDraft={createDialog.initialDraft}
-        members={members}
-        serverError={createDialog.serverError}
-        returnFocusToRef={newTaskButtonRef}
-        onSubmit={handleCreateSubmit}
-        onRequestClose={handleCloseCreateDialog}
-      />
-
-      <TaskDialog
-        open={editingTask !== null}
-        mode="edit"
-        sessionKey={`${editingTask?.id ?? "none"}-${activeEditRecovery?.sessionKey ?? editSessionKey}`}
-        title="Edit task"
-        description={
-          editingTask
-            ? `Edit task ${editingTask.identifier} in ${team.name}.`
-            : `Edit task in ${team.name}.`
-        }
-        identifier={editingTask?.identifier}
-        defaultValues={editDefaultValues}
-        initialDraft={editInitialDraft}
-        members={members}
-        formerAssignee={editingTask?.assignee ?? null}
-        serverError={activeEditRecovery?.serverError ?? null}
-        getReturnFocusElement={getEditReturnFocusElement}
-        onSubmit={handleEditSubmit}
-        onRequestClose={handleCloseEditDialog}
-      />
     </div>
   );
 };

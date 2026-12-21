@@ -6,14 +6,7 @@ import { useId } from "react";
 import { useForm } from "react-hook-form";
 
 import { Button } from "@/components/primitives/Button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/primitives/Dialog";
+import { DialogFooter } from "@/components/primitives/Dialog";
 import { Input } from "@/components/primitives/Input";
 import type { SaveViewFormValues } from "@/lib/schemas/saved-view";
 import { saveViewFormSchema } from "@/lib/schemas/saved-view";
@@ -26,7 +19,7 @@ type SaveViewFormProps = {
   onCancel: () => void;
 };
 
-const SaveViewForm: React.FC<SaveViewFormProps> = ({
+export const SaveViewForm: React.FC<SaveViewFormProps> = ({
   initialName,
   existingNames,
   serverError,
@@ -100,67 +93,5 @@ const SaveViewForm: React.FC<SaveViewFormProps> = ({
         </Button>
       </DialogFooter>
     </form>
-  );
-};
-
-type SaveViewDialogProps = {
-  open: boolean;
-  sessionKey: number;
-  initialName: string;
-  existingNames: ReadonlyArray<string>;
-  serverError: string | null;
-  returnFocusToRef?: React.RefObject<HTMLElement | null>;
-  onSubmit: (name: string) => void;
-  onRequestClose: () => void;
-};
-
-export const SaveViewDialog: React.FC<SaveViewDialogProps> = ({
-  open,
-  sessionKey,
-  initialName,
-  existingNames,
-  serverError,
-  returnFocusToRef,
-  onSubmit,
-  onRequestClose,
-}) => {
-  return (
-    <Dialog
-      open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen) {
-          onRequestClose();
-        }
-      }}
-    >
-      <DialogContent
-        className="max-w-md"
-        onCloseAutoFocus={(event) => {
-          const target = returnFocusToRef?.current;
-          if (target) {
-            event.preventDefault();
-            target.focus();
-          }
-        }}
-      >
-        <DialogHeader>
-          <DialogTitle>Save view</DialogTitle>
-          <DialogDescription>
-            Save the current filters as a personal view for this team.
-          </DialogDescription>
-        </DialogHeader>
-
-        {open ? (
-          <SaveViewForm
-            key={sessionKey}
-            initialName={initialName}
-            existingNames={existingNames}
-            serverError={serverError}
-            onSubmit={onSubmit}
-            onCancel={onRequestClose}
-          />
-        ) : null}
-      </DialogContent>
-    </Dialog>
   );
 };
