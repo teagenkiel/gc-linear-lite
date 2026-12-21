@@ -86,7 +86,7 @@ Reads go through a GET route into one TanStack Query cache. Changes go through S
 | [Scope](docs/scope.md)                   | Priorities, decisions, and what was left out |
 | [Feature docs](docs/chunks)              | Detailed decisions for each feature          |
 | [Glossary](GLOSSARY.md)                  | Shared vocabulary                            |
-| [Design system](DESIGN.md)               | Colours, typography, and components          |
+| [Design system](DESIGN.md)               | Colors, typography, and components          |
 | [Code standards](docs/code-standards.md) | Structure and conventions                    |
 | [AI session logs](chat_transcripts)      | Exported coding sessions                     |
 
