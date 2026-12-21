@@ -74,7 +74,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           </span>
         </span>
 
-        <div className="gap-sm flex shrink-0 items-center">
+        <div className="gap-xs flex shrink-0 items-center">
           {task.points !== null ? (
             <span className="text-caption inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-current/60 font-mono leading-none font-semibold tabular-nums">
               {task.points}

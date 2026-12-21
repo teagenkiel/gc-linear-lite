@@ -282,7 +282,7 @@ Priority uses a four-level diverging red-to-blue ramp from deep crimson on the l
 - **Low (`priority-low-*`)**: Deep slate blue — nice to have / lower urgency (`on-primary` text on solid card).
 - **None (`priority-none-*`)**: Neutral warm gray — unprioritized (`on-primary` text on solid card).
 
-On cards in Team Home's grids, encode priority as a compact square tile (`task-card-size: 144px`) filled directly with its solid `priority-*-accent` color and high-contrast text (`on-primary` on deep endpoints and `none`, `on-surface` on light middle stops; no left stripe), making the red-to-blue gradient immediately apparent across dense grids. These cards are the one place priority may appear without a visible label, to keep dense grids clean: the card's accessible name must include the priority (e.g. "ENG-12, Urgent, Fix login redirect, 2 points"), and the quick-view always shows a labeled `priority-*-ink` badge. Everywhere else, never convey priority through color alone.
+On cards in Team Home's grids, encode priority as a compact square tile (`task-card-size: 144px`) filled directly with its solid `priority-*-accent` color and high-contrast text (`on-primary` on deep endpoints and `none`, `on-surface` on light middle stops; no left stripe), making the red-to-blue gradient immediately apparent across dense grids. These cards are the one place priority may appear without a visible label, to keep dense grids clean: the card's accessible name must include the priority (e.g. "ENG-12, Urgent, Fix login redirect, 2 points"), and the quick-view always shows a labeled `priority-*-ink` badge paired with a decorative (`aria-hidden="true"`) priority emoji (`🚨` Urgent, `🔥` High, `🌊` Medium, `🧊` Low; none for None). Everywhere else, never convey priority through color alone.
 
 ### Status Workflow (Non-Overlapping Hues)
 
@@ -294,7 +294,7 @@ Status tokens intentionally use hues outside the priority spectrum so status and
 - **Verification (`status-verification-*`)**: Berry / rose.
 - **Done (`status-done-*`)**: Forest / sage green.
 
-Pair each status surface with its matching ink, optional accent indicator dot, and an explicit text label. Archived items stay visually quiet (muted neutral badge and reduced emphasis) while preserving their underlying status metadata.
+Pair each status surface with its matching ink, optional accent indicator dot, and an explicit text label. On Team Home's In Flight grid, each status row (`Verification`, `In Review`, `In Progress`) is tinted across the full row with its soft `status-*-surface` fill and anchored by a frozen vertical status label column on the left. Archived items stay visually quiet (muted neutral badge and reduced emphasis) while preserving their underlying status metadata.
 
 ### Feedback & Contrast
 
@@ -347,8 +347,8 @@ Pair each status surface with its matching ink, optional accent indicator dot, a
 ## Components
 
 - **Buttons & icon controls.** Use one filled `primary` button for a view's main action; keep secondary actions on `surface` with a 1px `border-control` outline. Icon buttons use a neutral hover fill, accessible name, and tooltip showing the action's shortcut when one exists.
-- **Navigation & quick-view sidebar.** Highlight the active navigation item with `accent-soft`/`accent-ink` and `aria-current="page"`. Keep quick-view previews scannable (identifier in `mono-sm`, title, status chip, priority badge, Task Type icon + label, assignee, description) without breaking keyboard focus.
-- **Cards & dense grids.** Keep Team Home cards compact and square (`task-card-size`) with a clear visual hierarchy: solid `priority-*-accent` fill paired with AA-contrast typography (`on-primary` on deep stops, `on-surface` on light middle stops), including the Task Type icon next to the Task Identifier (no left stripe and no visible priority badge on Team Home grid cards; see Priority Spectrum), and selection indicated with an offset `on-surface` ring that preserves the card's priority hue and stays distinct from keyboard focus.
+- **Navigation & quick-view sidebar.** Highlight the active navigation item with `accent-soft`/`accent-ink` and `aria-current="page"`. Keep quick-view previews scannable (identifier in `mono-sm`, title, status chip, priority badge with decorative emoji, Task Type icon + label, assignee, description) without breaking keyboard focus.
+- **Cards & dense grids.** Keep Team Home cards compact and square (`task-card-size`) with a clear visual hierarchy: solid `priority-*-accent` fill paired with AA-contrast typography (`on-primary` on deep stops, `on-surface` on light middle stops), including the Task Type icon next to the Task Identifier (no left stripe and no visible priority badge on Team Home grid cards; see Priority Spectrum), and selection indicated with an offset `on-surface` ring that preserves the card's priority hue and stays distinct from keyboard focus. In Flight grid rows tint with their matching `status-*-surface` token behind a frozen vertical status label column.
 - **Chips, badges & keycaps.** Status uses rounded-full chips (`status-*`); priority uses compact rounded-sm badges (`priority-*`); keyboard shortcuts render in `keycap` (`mono-sm` on `surface-muted` with a subtle 1px `border`).
 - **Fields & forms.** Place labels above inputs and helper or error text below. Use `border-control` at rest, `focus` on keyboard focus, and `error-ink` on validation errors while preserving entered values.
 - **Menus, popovers & dialogs.** Built on Radix/shadcn primitives restyled through theme tokens. Trap focus inside modal dialogs, support `Escape` to dismiss (guarding unsaved drafts when appropriate), and restore focus to the trigger on close.
