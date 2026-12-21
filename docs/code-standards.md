@@ -69,6 +69,13 @@ export const TaskList: React.FC<TaskListProps> = ({ teamId }) => {
 };
 ```
 
+## Dialogs
+
+- **Use the single global dialog host (`DialogProvider` / `useDialog`).** Do not mount separate `<Dialog>` primitives inside feature views or form wrappers. Dispatch dialogs via `openDialog({ key, title, content, ... })` from `useDialog()`.
+- **Always provide a unique dispatch `key`.** `DialogProvider` uses `key` as the React key on the rendered content so reopening resets inner state cleanly without manual `sessionKey` props, and exposes `activeDialogKey` and `isDialogOpenRef` as the single source of truth for mutual exclusion.
+- **Let `DialogProvider` own focus restoration.** It captures `document.activeElement` on open and restores focus on close (marking the element with `data-restoring-focus` synchronously during focus so keyboard-navigation listeners can distinguish focus return from fresh `Tab` entry). Pass `returnFocusToRef`, `getReturnFocusElement`, or `shouldSuppressReturnFocus` only when overriding the default.
+- **Register unsaved-change guards via `registerBeforeClose(key, guard)`.** Form content that confirms discarding dirty drafts (e.g. `TaskDialogContent`) registers a close guard with `DialogProvider` and calls `closeDialog({ force: true })` once confirmed.
+
 ## Database migrations
 
 - Treat Prisma migrations under `prisma/migrations/` as append-only once created.

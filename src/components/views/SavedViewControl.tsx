@@ -3,24 +3,17 @@
 import type React from "react";
 import { useCallback, useRef, useState } from "react";
 
-import { SaveViewDialog } from "@/components/forms/SaveViewDialog";
+import { SaveViewForm } from "@/components/forms/SaveViewForm";
 import { Button } from "@/components/primitives/Button";
 import { SavedViewSelector } from "@/components/views/SavedViewSelector";
 import { useCreateSavedView } from "@/hooks/mutations/useCreateSavedView";
 import type { DeleteSavedViewVariables } from "@/hooks/mutations/useDeleteSavedView";
 import { useDeleteSavedView } from "@/hooks/mutations/useDeleteSavedView";
 import { useSavedViews } from "@/hooks/queries/useSavedViews";
+import { useDialog } from "@/hooks/useDialog";
 import { resolveActiveSavedView } from "@/lib/saved-views/active";
 import type { TaskFilters } from "@/lib/types/filter";
 import type { SavedView } from "@/lib/types/saved-view";
-
-type SaveViewDialogState = {
-  open: boolean;
-  sessionKey: number;
-  initialName: string;
-  filters: TaskFilters | null;
-  serverError: string | null;
-};
 
 type SavedViewMutationNotice = {
   message: string;
@@ -55,9 +48,7 @@ type SavedViewControlProps = {
   teamId: string;
   currentUserId: string;
   filters: TaskFilters;
-  isAnyDialogOpenRef: React.RefObject<boolean>;
   onSelectFilters: (filters: TaskFilters) => void;
-  onDialogOpenChange: (open: boolean) => void;
   children: (selector: React.ReactNode) => React.ReactNode;
 };
 
@@ -65,21 +56,15 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
   teamId,
   currentUserId,
   filters,
-  isAnyDialogOpenRef,
   onSelectFilters,
-  onDialogOpenChange,
   children,
 }) => {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
-  const [saveViewDialog, setSaveViewDialog] = useState<SaveViewDialogState>({
-    open: false,
-    sessionKey: 0,
-    initialName: "",
-    filters: null,
-    serverError: null,
-  });
+  const saveSessionCounterRef = useRef(0);
   const [mutationNotice, setMutationNotice] =
     useState<SavedViewMutationNotice | null>(null);
+
+  const { openDialog, closeDialog, isDialogOpenRef } = useDialog();
 
   const {
     data: savedViews,
@@ -119,27 +104,26 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
     serverError: string | null;
   }): void {
     setMutationNotice(null);
-    isAnyDialogOpenRef.current = true;
-    onDialogOpenChange(true);
-    setSaveViewDialog((prev) => ({
-      open: true,
-      sessionKey: prev.sessionKey + 1,
-      initialName: draft.initialName,
-      filters: draft.filters,
-      serverError: draft.serverError,
-    }));
-  }
+    saveSessionCounterRef.current += 1;
+    const dialogKey = `save-view:${saveSessionCounterRef.current}`;
 
-  function closeSaveDialog(): void {
-    isAnyDialogOpenRef.current = false;
-    onDialogOpenChange(false);
-    setSaveViewDialog((prev) => ({
-      ...prev,
-      open: false,
-      initialName: "",
-      filters: null,
-      serverError: null,
-    }));
+    openDialog({
+      key: dialogKey,
+      title: "Save view",
+      description: "Save the current filters as a personal view for this team.",
+      hideDescription: false,
+      size: "md",
+      returnFocusToRef: triggerRef,
+      content: (
+        <SaveViewForm
+          initialName={draft.initialName}
+          existingNames={resolvedSavedViews.map((view) => view.name)}
+          serverError={draft.serverError}
+          onSubmit={(name) => handleSaveViewSubmit(name, draft.filters)}
+          onCancel={() => closeDialog()}
+        />
+      ),
+    });
   }
 
   function handleOpenSaveViewDialog(): void {
@@ -159,10 +143,12 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
     });
   }
 
-  function handleSaveViewSubmit(name: string): void {
-    const targetFilters = saveViewDialog.filters ?? filters;
+  function handleSaveViewSubmit(
+    name: string,
+    targetFilters: TaskFilters,
+  ): void {
     setMutationNotice(null);
-    closeSaveDialog();
+    closeDialog({ force: true });
 
     createSavedViewMutation.mutate(
       { name, filters: targetFilters },
@@ -170,7 +156,7 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
         onError: (mutationError) => {
           const serverError = mutationError.message || "Could not save view.";
 
-          if (isAnyDialogOpenRef.current) {
+          if (isDialogOpenRef.current) {
             setMutationNotice({
               message: `Could not save view "${name}": ${serverError}`,
               failedSave: {
@@ -264,17 +250,6 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
           }
         />
       ) : null}
-
-      <SaveViewDialog
-        open={saveViewDialog.open}
-        sessionKey={saveViewDialog.sessionKey}
-        initialName={saveViewDialog.initialName}
-        existingNames={resolvedSavedViews.map((view) => view.name)}
-        serverError={saveViewDialog.serverError}
-        returnFocusToRef={triggerRef}
-        onSubmit={handleSaveViewSubmit}
-        onRequestClose={closeSaveDialog}
-      />
     </>
   );
 };
