@@ -234,7 +234,6 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   useShortcut({
     id: "shortcut-help",
     keys: ["?"],
-    displayKeys: ["?"],
     label: "Shortcut help",
     group: ShortcutGroup.General,
     order: 30,

@@ -18,6 +18,30 @@ type UseFilterLauncherOptions = {
   onReturnFocusToGrid: () => boolean;
 };
 
+const FILTER_DROPDOWN_OPTIONS: ReadonlyArray<
+  PickerOption<FilterLauncherAction>
+> = [
+  { id: "assignee", label: "Assignee", shortcutKey: "a" },
+  { id: "priority", label: "Priority", shortcutKey: "p" },
+  { id: "points", label: "Points", shortcutKey: "Shift+P" },
+  { id: "type", label: "Task Type", shortcutKey: "t" },
+  { id: "saved-views", label: "Saved views", shortcutKey: "v" },
+];
+
+function buildFilterLauncherOptions(
+  hasActiveFilters: boolean,
+): Array<PickerOption<FilterLauncherAction>> {
+  return [
+    ...FILTER_DROPDOWN_OPTIONS,
+    {
+      id: "clear",
+      label: "Clear filters",
+      shortcutKey: "c",
+      meta: hasActiveFilters ? undefined : "No active filters",
+    },
+  ];
+}
+
 export function useFilterLauncher({
   hasActiveFilters,
   onClearFilters,
@@ -29,33 +53,30 @@ export function useFilterLauncher({
   const pendingDropdownRef = useRef<FilterDropdownTarget | null>(null);
   const openedViaLauncherRef = useRef(false);
 
-  const handleSelectAction = useCallback(
-    (action: FilterLauncherAction) => {
-      if (action === "clear") {
-        pendingDropdownRef.current = null;
-        onClearFilters();
-        return;
-      }
+  function handleSelectAction(action: FilterLauncherAction): void {
+    if (action === "clear") {
+      pendingDropdownRef.current = null;
+      onClearFilters();
+      return;
+    }
 
-      pendingDropdownRef.current = action;
+    pendingDropdownRef.current = action;
 
-      // Wait for the picker dialog to finish closing before opening the dropdown,
-      // otherwise Radix's focus restoration will dismiss the dropdown.
+    // Wait for the picker dialog to finish closing before opening the dropdown,
+    // otherwise Radix's focus restoration will dismiss the dropdown.
+    requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          const target = pendingDropdownRef.current;
-          pendingDropdownRef.current = null;
-          if (!target) {
-            return;
-          }
+        const target = pendingDropdownRef.current;
+        pendingDropdownRef.current = null;
+        if (!target) {
+          return;
+        }
 
-          openedViaLauncherRef.current = true;
-          setOpenFilterMenu(target);
-        });
+        openedViaLauncherRef.current = true;
+        setOpenFilterMenu(target);
       });
-    },
-    [onClearFilters],
-  );
+    });
+  }
 
   useShortcut({
     id: "filter-launcher",
@@ -66,25 +87,6 @@ export function useFilterLauncher({
     handler: (event) => {
       event.preventDefault();
       pendingDropdownRef.current = null;
-
-      const options: Array<PickerOption<FilterLauncherAction>> = [
-        { id: "assignee", label: "Assignee", shortcutKey: "a" },
-        { id: "priority", label: "Priority", shortcutKey: "p" },
-        {
-          id: "points",
-          label: "Points",
-          shortcutKey: "Shift+P",
-          shortcutDisplay: "⇧P",
-        },
-        { id: "type", label: "Task Type", shortcutKey: "t" },
-        { id: "saved-views", label: "Saved views", shortcutKey: "v" },
-        {
-          id: "clear",
-          label: "Clear filters",
-          shortcutKey: "c",
-          meta: hasActiveFilters ? undefined : "No active filters",
-        },
-      ];
 
       openDialog({
         key: "filter-launcher",
@@ -97,7 +99,7 @@ export function useFilterLauncher({
         shouldSuppressReturnFocus: () => pendingDropdownRef.current !== null,
         content: (
           <PickerList
-            options={options}
+            options={buildFilterLauncherOptions(hasActiveFilters)}
             initialHighlightedId="assignee"
             listLabel="Filter tasks"
             onSelect={handleSelectAction}
