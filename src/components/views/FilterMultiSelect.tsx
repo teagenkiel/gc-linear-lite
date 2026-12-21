@@ -9,7 +9,6 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuGroup,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/primitives/DropdownMenu";
@@ -23,8 +22,6 @@ export type FilterOption<T extends string | number> = {
 
 export type FilterOptionGroup<T extends string | number> = {
   id: string;
-  heading?: string;
-  muted?: boolean;
   options: ReadonlyArray<FilterOption<T>>;
 };
 
@@ -91,11 +88,6 @@ export function FilterMultiSelect<T extends string | number>({
           <Fragment key={group.id}>
             {groupIndex > 0 ? <DropdownMenuSeparator /> : null}
             <DropdownMenuGroup>
-              {group.heading ? (
-                <DropdownMenuLabel className="text-text-disabled">
-                  {group.heading}
-                </DropdownMenuLabel>
-              ) : null}
               {group.options.map((option) => {
                 const isChecked = selectedValues.includes(option.value);
                 return (
@@ -104,7 +96,6 @@ export function FilterMultiSelect<T extends string | number>({
                     checked={isChecked}
                     onCheckedChange={() => onToggle(option.value)}
                     onSelect={(event) => event.preventDefault()}
-                    className={group.muted ? "text-text-secondary" : undefined}
                   >
                     <span className="gap-xs flex min-w-0 items-center">
                       {option.icon ?? null}

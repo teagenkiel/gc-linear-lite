@@ -5,7 +5,6 @@ import type React from "react";
 import { Button } from "@/components/primitives/Button";
 import type { FilterOptionGroup } from "@/components/views/FilterMultiSelect";
 import { FilterMultiSelect } from "@/components/views/FilterMultiSelect";
-import { getFormerFilteredAssignees } from "@/lib/filters/match";
 import {
   POINTS_FILTER_ORDER,
   PRIORITY_FILTER_ORDER,
@@ -22,15 +21,13 @@ import {
   UNASSIGNED_FILTER_VALUE,
   UNESTIMATED_FILTER_VALUE,
 } from "@/lib/types/filter";
-import type { Task, TaskAssignee, TaskPriority } from "@/lib/types/task";
+import type { TaskPriority } from "@/lib/types/task";
 import { TASK_PRIORITY_LABELS } from "@/lib/types/task";
 import type { TeamMember } from "@/lib/types/team";
 
 type TeamFilterBarProps = {
   filters: TaskFilters;
   members: ReadonlyArray<TeamMember>;
-  knownUsers: ReadonlyArray<TaskAssignee>;
-  tasks: ReadonlyArray<Task>;
   currentUserId: string;
   leadingSlot?: React.ReactNode;
   onToggleFilter: <K extends TaskFilterFieldKey>(
@@ -43,20 +40,12 @@ type TeamFilterBarProps = {
 export const TeamFilterBar: React.FC<TeamFilterBarProps> = ({
   filters,
   members,
-  knownUsers,
-  tasks,
   currentUserId,
   leadingSlot,
   onToggleFilter,
   onClearFilters,
 }) => {
   const orderedMembers = sortTeamMembersForGrid(members, currentUserId);
-  const formerAssignees = getFormerFilteredAssignees(
-    filters,
-    members,
-    knownUsers,
-    tasks,
-  );
   const hasActiveFilters = !isTaskFiltersEmpty(filters);
 
   const assigneeGroups: Array<FilterOptionGroup<TaskAssigneeFilterValue>> = [
@@ -72,18 +61,6 @@ export const TeamFilterBar: React.FC<TeamFilterBarProps> = ({
       })),
     },
   ];
-
-  if (formerAssignees.length > 0) {
-    assigneeGroups.push({
-      id: "former-members",
-      heading: "Former members",
-      muted: true,
-      options: formerAssignees.map((assignee) => ({
-        value: assignee.id,
-        label: assignee.name,
-      })),
-    });
-  }
 
   const priorityGroups: Array<FilterOptionGroup<TaskPriority>> = [
     {

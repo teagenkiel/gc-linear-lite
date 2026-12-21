@@ -31,7 +31,7 @@ import {
   toCreateTaskInput,
 } from "@/lib/schemas/task";
 import { isOptimisticTask } from "@/lib/tasks/optimistic";
-import type { Task, TaskAssignee } from "@/lib/types/task";
+import type { Task } from "@/lib/types/task";
 import { TaskStatus, isInFlightStatus } from "@/lib/types/task";
 import type { Team, TeamMember } from "@/lib/types/team";
 import type { TaskMovedEvent } from "@/providers/TaskQuickViewProvider";
@@ -39,7 +39,6 @@ import type { TaskMovedEvent } from "@/providers/TaskQuickViewProvider";
 type TeamTasksViewProps = {
   team: Pick<Team, "id" | "name" | "key">;
   members: ReadonlyArray<TeamMember>;
-  knownUsers: ReadonlyArray<TaskAssignee>;
   currentUserId: string;
 };
 
@@ -117,7 +116,6 @@ const TeamHomeSkeleton: React.FC = () => {
 export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   team,
   members,
-  knownUsers,
   currentUserId,
 }) => {
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -146,7 +144,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   } = useTeamTasks(team.id);
   const { taskIdentifier, setTaskIdentifier } = useTaskQueryParam();
   const { filters, hasActiveFilters, toggleFilterValue, clearFilters } =
-    useTaskFilters(knownUsers);
+    useTaskFilters(members);
   const { selectedTaskId, clearSelection, registerTeamSurface } =
     useTaskQuickView();
 
@@ -505,8 +503,6 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
         <TeamFilterBar
           filters={filters}
           members={members}
-          knownUsers={knownUsers}
-          tasks={tasks ?? []}
           currentUserId={currentUserId}
           onToggleFilter={toggleFilterValue}
           onClearFilters={clearFilters}

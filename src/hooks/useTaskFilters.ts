@@ -9,16 +9,19 @@ import {
   serializeTaskFiltersToSearchParams,
 } from "@/lib/filters/url";
 import type { TaskFilterFieldKey, TaskFilters } from "@/lib/types/filter";
-import { EMPTY_TASK_FILTERS } from "@/lib/types/filter";
-import type { TaskAssignee } from "@/lib/types/task";
+import {
+  EMPTY_TASK_FILTERS,
+  UNASSIGNED_FILTER_VALUE,
+} from "@/lib/types/filter";
+import type { TeamMember } from "@/lib/types/team";
 
-export function useTaskFilters(knownUsers?: ReadonlyArray<TaskAssignee>) {
+export function useTaskFilters(members?: ReadonlyArray<TeamMember>) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const validAssigneeIds = useMemo(
-    () => (knownUsers ? new Set(knownUsers.map((user) => user.id)) : undefined),
-    [knownUsers],
+    () => (members ? new Set(members.map((member) => member.id)) : undefined),
+    [members],
   );
 
   const filters = useMemo(
@@ -30,11 +33,21 @@ export function useTaskFilters(knownUsers?: ReadonlyArray<TaskAssignee>) {
 
   const setFilters = useCallback(
     (nextFilters: TaskFilters) => {
+      const sanitizedFilters = validAssigneeIds
+        ? {
+            ...nextFilters,
+            assignee: nextFilters.assignee.filter(
+              (id) =>
+                id === UNASSIGNED_FILTER_VALUE || validAssigneeIds.has(id),
+            ),
+          }
+        : nextFilters;
+
       const currentParams = new URLSearchParams(window.location.search);
       const currentQuery = currentParams.toString();
       const nextParams = serializeTaskFiltersToSearchParams(
         currentParams,
-        nextFilters,
+        sanitizedFilters,
       );
       const nextQuery = nextParams.toString();
 
@@ -45,7 +58,7 @@ export function useTaskFilters(knownUsers?: ReadonlyArray<TaskAssignee>) {
       const nextUrl = nextQuery ? `${pathname}?${nextQuery}` : pathname;
       window.history.pushState(null, "", nextUrl);
     },
-    [pathname],
+    [pathname, validAssigneeIds],
   );
 
   const toggleFilterValue = useCallback(

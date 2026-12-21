@@ -6,7 +6,6 @@ import { Suspense } from "react";
 import { TeamTasksView } from "@/components/views/TeamTasksView";
 import { getCurrentUser } from "@/server/services/auth";
 import { getTeamForUserByKey, getTeamMembers } from "@/server/services/teams";
-import { listKnownUsers } from "@/server/services/users";
 import { getWorkspaceBySlug } from "@/server/services/workspaces";
 
 export const dynamic = "force-dynamic";
@@ -67,17 +66,13 @@ export default async function TeamPage({
     redirect(`/w/${workspace.slug}/team/${canonicalKey}`);
   }
 
-  const [members, knownUsers] = await Promise.all([
-    getTeamMembers(team.id),
-    listKnownUsers(),
-  ]);
+  const members = await getTeamMembers(team.id);
 
   return (
     <Suspense>
       <TeamTasksView
         team={{ id: team.id, name: team.name, key: team.key }}
         members={members}
-        knownUsers={knownUsers}
         currentUserId={currentUser.id}
       />
     </Suspense>
