@@ -2,20 +2,25 @@
 
 import { LogOut } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import type React from "react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { signOutAction } from "@/app/actions/auth";
+import type { PickerOption } from "@/components/primitives/PickerList";
+import { PickerList } from "@/components/primitives/PickerList";
 import { SpectralMark } from "@/components/primitives/SpectralMark";
 import { UserAvatar } from "@/components/primitives/UserAvatar";
 import { TaskQuickView } from "@/components/views/TaskQuickView";
 import type { AdvanceTaskStatusVariables } from "@/hooks/mutations/useAdvanceTaskStatus";
 import { useAdvanceTaskStatus } from "@/hooks/mutations/useAdvanceTaskStatus";
 import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
+import { useDialog } from "@/hooks/useDialog";
+import { useShortcut } from "@/hooks/useShortcut";
 import { useTaskQuickView } from "@/hooks/useTaskQuickView";
 import { isOptimisticTask } from "@/lib/tasks/optimistic";
 import { getForwardTransition } from "@/lib/tasks/transitions";
+import { ShortcutGroup } from "@/lib/types/shortcut";
 import type { Task } from "@/lib/types/task";
 import { TaskStatus } from "@/lib/types/task";
 import type { TeamWithMembership } from "@/lib/types/team";
@@ -39,6 +44,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
   currentUser,
 }) => {
   const pathname = usePathname();
+  const router = useRouter();
+  const { openDialog } = useDialog();
   const isAdvanceInFlightRef = useRef(false);
   const [advanceError, setAdvanceError] = useState<AdvanceErrorState | null>(
     null,
@@ -146,12 +153,78 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     editTask(task);
   }
 
-  const yourTeams = teams.filter((team) => team.isMember);
-  const browseTeams = teams.filter((team) => !team.isMember);
+  const yourTeams = useMemo(
+    () => teams.filter((team) => team.isMember),
+    [teams],
+  );
+  const browseTeams = useMemo(
+    () => teams.filter((team) => !team.isMember),
+    [teams],
+  );
 
-  function getTeamHref(teamKey: string): string {
-    return `/w/${workspace.slug}/team/${teamKey.toLowerCase()}`;
-  }
+  const getTeamHref = useCallback(
+    (teamKey: string): string => {
+      return `/w/${workspace.slug}/team/${teamKey.toLowerCase()}`;
+    },
+    [workspace.slug],
+  );
+
+  const orderedTeams = useMemo(
+    () => [...yourTeams, ...browseTeams],
+    [yourTeams, browseTeams],
+  );
+
+  useShortcut({
+    id: "go-to-team",
+    keys: ["g"],
+    label: "Go to team",
+    group: ShortcutGroup.Navigate,
+    order: 20,
+    enabled: orderedTeams.length > 0,
+    handler: (event) => {
+      event.preventDefault();
+      const options: Array<PickerOption> = orderedTeams.map((team, index) => ({
+        id: team.id,
+        label: team.name,
+        meta: team.key,
+        checked: pathname === getTeamHref(team.key),
+        shortcutKey: index < 9 ? String(index + 1) : undefined,
+      }));
+      const currentTeam = orderedTeams.find(
+        (team) => pathname === getTeamHref(team.key),
+      );
+
+      openDialog({
+        key: "go-to-team",
+        title: "Go to team",
+        description: "Jump to a team in this workspace.",
+        size: "md",
+        contentClassName: "p-lg gap-md",
+        titleClassName: "text-title-sm",
+        content: (
+          <PickerList
+            options={options}
+            initialHighlightedId={
+              currentTeam?.id ?? orderedTeams[0]?.id ?? null
+            }
+            listLabel="Go to team"
+            onSelect={(teamId) => {
+              const selectedTeam = orderedTeams.find(
+                (team) => team.id === teamId,
+              );
+              if (!selectedTeam) {
+                return;
+              }
+              const href = getTeamHref(selectedTeam.key);
+              if (href !== pathname) {
+                router.push(href);
+              }
+            }}
+          />
+        ),
+      });
+    },
+  });
 
   return (
     <aside className="w-sidebar-width border-border bg-surface text-on-surface sticky top-0 flex h-screen shrink-0 flex-col border-r">
