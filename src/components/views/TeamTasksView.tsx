@@ -17,6 +17,7 @@ import type { UpdateTaskVariables } from "@/hooks/mutations/useUpdateTask";
 import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
 import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
 import { useDialog } from "@/hooks/useDialog";
+import { useShortcut } from "@/hooks/useShortcut";
 import { useTaskFilters } from "@/hooks/useTaskFilters";
 import { useTaskQueryParam } from "@/hooks/useTaskQueryParam";
 import { useTaskQuickView } from "@/hooks/useTaskQuickView";
@@ -33,6 +34,7 @@ import {
   toCreateTaskInput,
 } from "@/lib/schemas/task";
 import { isOptimisticTask } from "@/lib/tasks/optimistic";
+import { ShortcutGroup } from "@/lib/types/shortcut";
 import type { Task } from "@/lib/types/task";
 import { TaskStatus, isInFlightStatus } from "@/lib/types/task";
 import type { Team, TeamMember } from "@/lib/types/team";
@@ -505,6 +507,18 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 
     return opened;
   }
+
+  useShortcut({
+    id: "task-create",
+    keys: ["c"],
+    label: "New task",
+    group: ShortcutGroup.General,
+    order: 10,
+    handler: (event) => {
+      event.preventDefault();
+      openCreateDialog();
+    },
+  });
 
   function handleCreateSubmit(values: TaskFormValues): void {
     if (isCreateInFlightRef.current) {
