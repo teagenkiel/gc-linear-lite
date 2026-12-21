@@ -23,6 +23,11 @@ import { cn } from "@/lib/utils";
 
 export type DialogSize = "md" | "lg" | "xl";
 
+export type DialogCloseReason =
+  "dismiss" | "programmatic" | "navigation" | "replaced";
+
+export type BeforeCloseReason = "dismiss" | "replace";
+
 export type DialogRequest = {
   /** Unique dispatch key; also used as the React key so reopening resets inner state. */
   key: string;
@@ -38,21 +43,24 @@ export type DialogRequest = {
   content: React.ReactNode;
   returnFocusToRef?: React.RefObject<HTMLElement | null>;
   getReturnFocusElement?: () => HTMLElement | null;
-  shouldSuppressReturnFocus?: () => boolean;
-  onOpenAutoFocus?: (event: Event) => void;
-  onClose?: () => void;
+  onClose?: (reason: DialogCloseReason) => void;
 };
 
 export type CloseDialogOptions = {
   force?: boolean;
+  reason?: DialogCloseReason;
 };
 
 export type DialogContextValue = {
   activeDialogKey: string | null;
   isDialogOpenRef: React.RefObject<boolean>;
-  openDialog: (request: DialogRequest) => void;
+  /** Opens a dialog. Returns false if the current dialog blocked replacement (e.g. unsaved changes). */
+  openDialog: (request: DialogRequest) => boolean;
   closeDialog: (options?: CloseDialogOptions) => void;
-  registerBeforeClose: (key: string, guard: () => boolean) => () => void;
+  registerBeforeClose: (
+    key: string,
+    guard: (reason: BeforeCloseReason) => boolean,
+  ) => () => void;
 };
 
 const DIALOG_SIZE_CLASSES: Record<DialogSize, string> = {
@@ -103,12 +111,24 @@ export const DialogProvider: React.FC<DialogProviderProps> = ({ children }) => {
   const activeDialogRef = useRef<DialogRequest | null>(null);
   const closingDialogRef = useRef<DialogRequest | null>(null);
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);
-  const beforeCloseRef = useRef<{ key: string; guard: () => boolean } | null>(
-    null,
-  );
+  const beforeCloseRef = useRef<{
+    key: string;
+    guard: (reason: BeforeCloseReason) => boolean;
+  } | null>(null);
 
-  const openDialog = useCallback((request: DialogRequest) => {
-    if (!isDialogOpenRef.current) {
+  const openDialog = useCallback((request: DialogRequest): boolean => {
+    const current = activeDialogRef.current;
+
+    if (current) {
+      if (
+        beforeCloseRef.current?.key === current.key &&
+        !beforeCloseRef.current.guard("replace")
+      ) {
+        return false;
+      }
+
+      current.onClose?.("replaced");
+    } else {
       previouslyFocusedRef.current = getActiveHtmlElement();
     }
 
@@ -117,6 +137,7 @@ export const DialogProvider: React.FC<DialogProviderProps> = ({ children }) => {
     isDialogOpenRef.current = true;
     activeDialogRef.current = request;
     setActiveDialog(request);
+    return true;
   }, []);
 
   const closeDialog = useCallback((options?: CloseDialogOptions) => {
@@ -125,10 +146,12 @@ export const DialogProvider: React.FC<DialogProviderProps> = ({ children }) => {
       return;
     }
 
+    const reason = options?.reason ?? "dismiss";
+
     if (
       !options?.force &&
       beforeCloseRef.current?.key === current.key &&
-      !beforeCloseRef.current.guard()
+      !beforeCloseRef.current.guard("dismiss")
     ) {
       return;
     }
@@ -138,11 +161,11 @@ export const DialogProvider: React.FC<DialogProviderProps> = ({ children }) => {
     beforeCloseRef.current = null;
     isDialogOpenRef.current = false;
     setActiveDialog(null);
-    current.onClose?.();
+    current.onClose?.(reason);
   }, []);
 
   const registerBeforeClose = useCallback(
-    (key: string, guard: () => boolean) => {
+    (key: string, guard: (reason: BeforeCloseReason) => boolean) => {
       const entry = { key, guard };
       beforeCloseRef.current = entry;
 
@@ -157,7 +180,7 @@ export const DialogProvider: React.FC<DialogProviderProps> = ({ children }) => {
 
   useEffect(() => {
     if (activeDialogRef.current) {
-      closeDialog({ force: true });
+      closeDialog({ force: true, reason: "navigation" });
     }
   }, [pathname, closeDialog]);
 
@@ -185,25 +208,17 @@ export const DialogProvider: React.FC<DialogProviderProps> = ({ children }) => {
         open={activeDialog !== null}
         onOpenChange={(nextOpen) => {
           if (!nextOpen) {
-            closeDialog();
+            closeDialog({ reason: "dismiss" });
           }
         }}
       >
         <DialogContent
           className={cn(sizeClass, activeDialog?.contentClassName)}
-          onOpenAutoFocus={(event) => {
-            activeDialogRef.current?.onOpenAutoFocus?.(event);
-          }}
           onCloseAutoFocus={(event) => {
             const closing = closingDialogRef.current;
             closingDialogRef.current = null;
             const previousFocus = previouslyFocusedRef.current;
             previouslyFocusedRef.current = null;
-
-            if (closing?.shouldSuppressReturnFocus?.()) {
-              event.preventDefault();
-              return;
-            }
 
             const target =
               closing?.getReturnFocusElement?.() ??

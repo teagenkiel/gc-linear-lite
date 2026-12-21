@@ -60,13 +60,15 @@ export const TaskDialogContent: React.FC<TaskDialogContentProps> = ({
   }, [confirmDiscardOpen]);
 
   useEffect(() => {
-    return registerBeforeClose(dialogKey, () => {
+    return registerBeforeClose(dialogKey, (reason) => {
       if (confirmDiscardOpenRef.current) {
         return false;
       }
 
       if (isDirtyRef.current) {
-        setConfirmDiscardOpen(true);
+        if (reason === "dismiss") {
+          setConfirmDiscardOpen(true);
+        }
         return false;
       }
 
@@ -94,7 +96,7 @@ export const TaskDialogContent: React.FC<TaskDialogContentProps> = ({
     isDiscardingRef.current = true;
     setConfirmDiscardOpen(false);
     setIsDirty(false);
-    closeDialog({ force: true });
+    closeDialog({ force: true, reason: "dismiss" });
   }
 
   function handleFormSubmit(

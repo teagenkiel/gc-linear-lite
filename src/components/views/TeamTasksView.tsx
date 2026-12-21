@@ -51,6 +51,11 @@ type EditRecoveryState = {
   serverError: string;
 };
 
+type FailedCreateDraft = {
+  values: TaskFormValues;
+  serverError: string;
+};
+
 type TeamHomeErrorBannerProps = {
   message: string;
   onRetry: () => void;
@@ -118,10 +123,12 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   const createSessionCounterRef = useRef(0);
   const lastEditedIdentifierRef = useRef<string | null>(null);
   const lastSubmittedEditSessionRef = useRef<number | null>(null);
+  const lastClosedEditDialogKeyRef = useRef<string | null>(null);
   const editSessionCounterRef = useRef(0);
-  const isSubmittingEditRef = useRef(false);
   const [editSessionKey, setEditSessionKey] = useState(0);
   const [isInFlightExpanded, setIsInFlightExpanded] = useState(true);
+  const [failedCreateDraft, setFailedCreateDraft] =
+    useState<FailedCreateDraft | null>(null);
   const [failedEditsByIdentifier, setFailedEditsByIdentifier] = useState<
     Record<string, EditRecoveryState>
   >({});
@@ -314,19 +321,28 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     });
   }, []);
 
-  const handleCloseEditDialog = useCallback(() => {
-    if (!isSubmittingEditRef.current) {
-      lastSubmittedEditSessionRef.current = null;
-    }
-    isSubmittingEditRef.current = false;
+  const handleCloseEditDialog = useCallback(
+    (
+      closedDialogKey: string,
+      closedIdentifier: string,
+      reason: "dismiss" | "programmatic" | "navigation" | "replaced",
+    ) => {
+      if (reason === "navigation") {
+        return;
+      }
 
-    if (editingTask) {
-      lastEditedIdentifierRef.current = editingTask.identifier;
-      clearFailedEdit(editingTask.identifier);
-    }
+      lastClosedEditDialogKeyRef.current = closedDialogKey;
+      lastEditedIdentifierRef.current = closedIdentifier;
 
-    setTaskIdentifier(null);
-  }, [clearFailedEdit, editingTask, setTaskIdentifier]);
+      if (reason === "dismiss") {
+        lastSubmittedEditSessionRef.current = null;
+        clearFailedEdit(closedIdentifier);
+      }
+
+      setTaskIdentifier(null);
+    },
+    [clearFailedEdit, setTaskIdentifier],
+  );
 
   const getEditReturnFocusElement = useCallback((): HTMLElement | null => {
     const quickViewEditButton = document.querySelector<HTMLButtonElement>(
@@ -360,8 +376,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
       lastEditedIdentifierRef.current = targetTask.identifier;
 
       clearFailedEdit(targetTask.identifier);
-      isSubmittingEditRef.current = true;
-      closeDialog({ force: true });
+      closeDialog({ force: true, reason: "programmatic" });
 
       if (Object.keys(patch).length === 0) {
         lastSubmittedEditSessionRef.current = null;
@@ -385,7 +400,10 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 
   useEffect(() => {
     if (editingTask && desiredEditDialogKey) {
-      if (activeDialogKey === desiredEditDialogKey) {
+      if (
+        activeDialogKey === desiredEditDialogKey ||
+        lastClosedEditDialogKeyRef.current === desiredEditDialogKey
+      ) {
         return;
       }
 
@@ -394,14 +412,19 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
         ? applyTaskPatchToFormValues(defaultValues, activeEditRecovery.patch)
         : undefined;
 
-      openDialog({
+      const opened = openDialog({
         key: desiredEditDialogKey,
         title: "Edit task",
         titleBadge: editingTask.identifier,
         description: `Edit task ${editingTask.identifier} in ${team.name}.`,
         size: "xl",
         getReturnFocusElement: getEditReturnFocusElement,
-        onClose: handleCloseEditDialog,
+        onClose: (reason) =>
+          handleCloseEditDialog(
+            desiredEditDialogKey,
+            editingTask.identifier,
+            reason,
+          ),
         content: (
           <TaskDialogContent
             dialogKey={desiredEditDialogKey}
@@ -417,11 +440,18 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
           />
         ),
       });
+
+      if (!opened) {
+        lastClosedEditDialogKeyRef.current = desiredEditDialogKey;
+        setTaskIdentifier(null);
+      }
       return;
     }
 
+    lastClosedEditDialogKeyRef.current = null;
+
     if (!editingTask && activeDialogKey?.startsWith("task-edit:")) {
-      closeDialog({ force: true });
+      closeDialog({ force: true, reason: "navigation" });
     }
   }, [
     editingTask,
@@ -435,21 +465,22 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     getEditReturnFocusElement,
     handleCloseEditDialog,
     handleEditSubmit,
+    setTaskIdentifier,
   ]);
 
   function openCreateDialog(recovery?: {
     initialDraft: TaskFormValues;
     serverError: string;
-  }): void {
+  }): boolean {
     if (!recovery && (isCreateInFlightRef.current || isCreatePending)) {
-      return;
+      return false;
     }
 
     lastSubmittedEditSessionRef.current = null;
     createSessionCounterRef.current += 1;
     const dialogKey = `task-create:${createSessionCounterRef.current}`;
 
-    openDialog({
+    const opened = openDialog({
       key: dialogKey,
       title: "New task",
       description: `Create a new task for ${team.name}.`,
@@ -467,6 +498,12 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
         />
       ),
     });
+
+    if (opened) {
+      setFailedCreateDraft(null);
+    }
+
+    return opened;
   }
 
   function handleCreateSubmit(values: TaskFormValues): void {
@@ -475,14 +512,19 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     }
 
     isCreateInFlightRef.current = true;
-    closeDialog({ force: true });
+    setFailedCreateDraft(null);
+    closeDialog({ force: true, reason: "programmatic" });
 
     createTaskMutation.mutate(toCreateTaskInput(values), {
       onError: (mutationError) => {
-        openCreateDialog({
-          initialDraft: values,
-          serverError: mutationError.message || "Could not create task.",
-        });
+        const serverError = mutationError.message || "Could not create task.";
+
+        if (
+          isDialogOpenRef.current ||
+          !openCreateDialog({ initialDraft: values, serverError })
+        ) {
+          setFailedCreateDraft({ values, serverError });
+        }
       },
       onSettled: () => {
         isCreateInFlightRef.current = false;
@@ -540,6 +582,38 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
       </header>
 
       <main className="px-lg py-lg sm:px-xl space-y-lg flex-1">
+        {failedCreateDraft ? (
+          <div
+            role="alert"
+            className="border-error-ink/25 bg-error-surface px-lg py-md gap-md flex flex-col items-start justify-between rounded-lg border sm:flex-row sm:items-center"
+          >
+            <p className="text-body-md text-error-ink">
+              New task could not be created: {failedCreateDraft.serverError}
+            </p>
+            <div className="gap-sm flex shrink-0 items-center">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  openCreateDialog({
+                    initialDraft: failedCreateDraft.values,
+                    serverError: failedCreateDraft.serverError,
+                  })
+                }
+              >
+                Reopen draft
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setFailedCreateDraft(null)}
+              >
+                Dismiss
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
         {backgroundFailedEdits.length > 0 ? (
           <div className="space-y-sm">
             {backgroundFailedEdits.map((failedEdit) => (

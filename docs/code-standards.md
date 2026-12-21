@@ -9,7 +9,7 @@ Source under `src/` is grouped by layer, with a strict boundary between client/U
 - `src/app/`: Next.js App Router pages, layouts, Server Actions, and route handlers. Transport only — thin wrappers over `src/server/services/`.
 - `src/components/`: React UI components, organized by role:
   - `src/components/primitives/`: basic, reusable UI building blocks — both custom low-level primitives (e.g. `UserAvatar.tsx`, `SpectralMark.tsx`, `CollapsibleSection.tsx`) and shadcn/ui primitives restyled to `DESIGN.md` (e.g. `Button.tsx`, `Dialog.tsx`, `AlertDialog.tsx`, `Input.tsx`, `Select.tsx`, `Textarea.tsx`). Any reusable basic building-block component belongs here rather than directly under `src/components/`.
-  - `src/components/forms/`: form components and form dialogs (e.g. `SignInPicker.tsx`, `TaskForm.tsx`, `TaskDialog.tsx`).
+  - `src/components/forms/`: form components and dialog content (e.g. `SignInPicker.tsx`, `TaskForm.tsx`, `TaskDialogContent.tsx`, `SaveViewForm.tsx`).
   - `src/components/views/`: feature views and list/grid presentations (e.g. `AppSidebar.tsx`, `TeamTasksView.tsx`, `TaskList.tsx`).
 - `src/providers/`: React context and client providers (e.g. `QueryProvider.tsx`, `TaskQuickViewProvider.tsx`).
 - `src/hooks/`: React hooks, one hook per file with the filename matching the hook name (e.g. `src/hooks/useTaskQueryParam.ts`):
@@ -73,8 +73,8 @@ export const TaskList: React.FC<TaskListProps> = ({ teamId }) => {
 
 - **Use the single global dialog host (`DialogProvider` / `useDialog`).** Do not mount separate `<Dialog>` primitives inside feature views or form wrappers. Dispatch dialogs via `openDialog({ key, title, content, ... })` from `useDialog()`.
 - **Always provide a unique dispatch `key`.** `DialogProvider` uses `key` as the React key on the rendered content so reopening resets inner state cleanly without manual `sessionKey` props, and exposes `activeDialogKey` and `isDialogOpenRef` as the single source of truth for mutual exclusion.
-- **Let `DialogProvider` own focus restoration.** It captures `document.activeElement` on open and restores focus on close (marking the element with `data-restoring-focus` synchronously during focus so keyboard-navigation listeners can distinguish focus return from fresh `Tab` entry). Pass `returnFocusToRef`, `getReturnFocusElement`, or `shouldSuppressReturnFocus` only when overriding the default.
-- **Register unsaved-change guards via `registerBeforeClose(key, guard)`.** Form content that confirms discarding dirty drafts (e.g. `TaskDialogContent`) registers a close guard with `DialogProvider` and calls `closeDialog({ force: true })` once confirmed.
+- **Let `DialogProvider` own focus restoration.** It captures `document.activeElement` on open and restores focus on close (marking the element with `data-restoring-focus` synchronously during focus so keyboard-navigation listeners can distinguish focus return from fresh `Tab` entry). Pass `returnFocusToRef` or `getReturnFocusElement` only when overriding the default.
+- **Register unsaved-change guards via `registerBeforeClose(key, guard)`.** Form content that confirms discarding dirty drafts (e.g. `TaskDialogContent`) registers a close guard with `DialogProvider` (`guard(reason)` receives `"dismiss"` or `"replace"`, preventing silent replacement of dirty forms) and calls `closeDialog({ force: true, reason: "dismiss" })` once confirmed.
 
 ## Database migrations
 

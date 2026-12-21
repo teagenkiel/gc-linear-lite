@@ -102,12 +102,11 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
     initialName: string;
     filters: TaskFilters;
     serverError: string | null;
-  }): void {
-    setMutationNotice(null);
+  }): boolean {
     saveSessionCounterRef.current += 1;
     const dialogKey = `save-view:${saveSessionCounterRef.current}`;
 
-    openDialog({
+    const opened = openDialog({
       key: dialogKey,
       title: "Save view",
       description: "Save the current filters as a personal view for this team.",
@@ -124,6 +123,12 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
         />
       ),
     });
+
+    if (opened) {
+      setMutationNotice(null);
+    }
+
+    return opened;
   }
 
   function handleOpenSaveViewDialog(): void {
@@ -148,7 +153,7 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
     targetFilters: TaskFilters,
   ): void {
     setMutationNotice(null);
-    closeDialog({ force: true });
+    closeDialog({ force: true, reason: "programmatic" });
 
     createSavedViewMutation.mutate(
       { name, filters: targetFilters },
@@ -156,7 +161,14 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
         onError: (mutationError) => {
           const serverError = mutationError.message || "Could not save view.";
 
-          if (isDialogOpenRef.current) {
+          if (
+            isDialogOpenRef.current ||
+            !openSaveDialog({
+              initialName: name,
+              filters: targetFilters,
+              serverError,
+            })
+          ) {
             setMutationNotice({
               message: `Could not save view "${name}": ${serverError}`,
               failedSave: {
@@ -165,14 +177,7 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
                 serverError,
               },
             });
-            return;
           }
-
-          openSaveDialog({
-            initialName: name,
-            filters: targetFilters,
-            serverError,
-          });
         },
       },
     );
