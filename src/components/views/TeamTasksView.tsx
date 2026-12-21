@@ -4,16 +4,22 @@ import { Plus } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { SaveViewDialog } from "@/components/forms/SaveViewDialog";
 import { TaskDialog } from "@/components/forms/TaskDialog";
 import type { TaskDirtyFields } from "@/components/forms/TaskForm";
 import { Button } from "@/components/primitives/Button";
 import { CollapsibleSection } from "@/components/primitives/CollapsibleSection";
 import { BacklogGrid } from "@/components/views/BacklogGrid";
 import { InFlightGrid } from "@/components/views/InFlightGrid";
+import { SavedViewSelector } from "@/components/views/SavedViewSelector";
 import { TeamFilterBar } from "@/components/views/TeamFilterBar";
+import { useCreateSavedView } from "@/hooks/mutations/useCreateSavedView";
 import { useCreateTask } from "@/hooks/mutations/useCreateTask";
+import type { DeleteSavedViewVariables } from "@/hooks/mutations/useDeleteSavedView";
+import { useDeleteSavedView } from "@/hooks/mutations/useDeleteSavedView";
 import type { UpdateTaskVariables } from "@/hooks/mutations/useUpdateTask";
 import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
+import { useSavedViews } from "@/hooks/queries/useSavedViews";
 import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
 import { useTaskFilters } from "@/hooks/useTaskFilters";
 import { useTaskQueryParam } from "@/hooks/useTaskQueryParam";
@@ -22,6 +28,7 @@ import {
   filterTeamTasks,
   getVisibleInFlightMembers,
 } from "@/lib/filters/match";
+import { resolveActiveSavedView } from "@/lib/saved-views/active";
 import type { TaskFormValues, UpdateTaskInput } from "@/lib/schemas/task";
 import {
   DEFAULT_TASK_FORM_VALUES,
@@ -31,6 +38,8 @@ import {
   toCreateTaskInput,
 } from "@/lib/schemas/task";
 import { isOptimisticTask } from "@/lib/tasks/optimistic";
+import type { TaskFilters } from "@/lib/types/filter";
+import type { SavedView } from "@/lib/types/saved-view";
 import type { Task } from "@/lib/types/task";
 import { TaskStatus, isInFlightStatus } from "@/lib/types/task";
 import type { Team, TeamMember } from "@/lib/types/team";
@@ -54,6 +63,14 @@ type EditRecoveryState = {
   sessionKey: number;
   patch: UpdateTaskInput;
   serverError: string;
+};
+
+type SaveViewDialogState = {
+  open: boolean;
+  sessionKey: number;
+  initialName: string;
+  filters: TaskFilters | null;
+  serverError: string | null;
 };
 
 type TeamHomeErrorBannerProps = {
@@ -119,6 +136,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   currentUserId,
 }) => {
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null);
+  const savedViewTriggerRef = useRef<HTMLButtonElement | null>(null);
   const isCreateInFlightRef = useRef(false);
   const isAnyDialogOpenRef = useRef(false);
   const lastEditedIdentifierRef = useRef<string | null>(null);
@@ -129,6 +147,14 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     sessionKey: 0,
     serverError: null,
   });
+  const [saveViewDialog, setSaveViewDialog] = useState<SaveViewDialogState>({
+    open: false,
+    sessionKey: 0,
+    initialName: "",
+    filters: null,
+    serverError: null,
+  });
+  const [savedViewError, setSavedViewError] = useState<string | null>(null);
   const [editSessionKey, setEditSessionKey] = useState(0);
   const [isInFlightExpanded, setIsInFlightExpanded] = useState(true);
   const [failedEditsByIdentifier, setFailedEditsByIdentifier] = useState<
@@ -143,10 +169,37 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     refetch,
   } = useTeamTasks(team.id);
   const { taskIdentifier, setTaskIdentifier } = useTaskQueryParam();
-  const { filters, hasActiveFilters, toggleFilterValue, clearFilters } =
-    useTaskFilters(members);
+  const {
+    filters,
+    hasActiveFilters,
+    setFilters,
+    toggleFilterValue,
+    clearFilters,
+  } = useTaskFilters(members);
+  const { data: savedViews } = useSavedViews(team.id);
   const { selectedTaskId, clearSelection, registerTeamSurface } =
     useTaskQuickView();
+
+  const createSavedViewMutation = useCreateSavedView({
+    teamId: team.id,
+    currentUserId,
+  });
+
+  const handleDeleteSavedViewError = useCallback(
+    (mutationError: Error, variables: DeleteSavedViewVariables) => {
+      const message =
+        mutationError instanceof Error
+          ? mutationError.message
+          : "Could not delete view.";
+      setSavedViewError(`Could not delete "${variables.viewName}": ${message}`);
+    },
+    [],
+  );
+
+  const deleteSavedViewMutation = useDeleteSavedView({
+    teamId: team.id,
+    onDeleteError: handleDeleteSavedViewError,
+  });
 
   const createTaskMutation = useCreateTask({
     teamId: team.id,
@@ -266,8 +319,9 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   }, [registerTeamSurface]);
 
   useEffect(() => {
-    isAnyDialogOpenRef.current = createDialog.open || editingTask !== null;
-  }, [createDialog.open, editingTask]);
+    isAnyDialogOpenRef.current =
+      createDialog.open || editingTask !== null || saveViewDialog.open;
+  }, [createDialog.open, editingTask, saveViewDialog.open]);
 
   const activeEditKey = editingTask?.identifier.toUpperCase() ?? null;
   const activeEditRecovery = activeEditKey
@@ -311,6 +365,70 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 
   const loadErrorMessage =
     error instanceof Error ? error.message : "Failed to load tasks.";
+  const resolvedSavedViews = savedViews ?? [];
+  const activeSavedViewState = resolveActiveSavedView(
+    filters,
+    resolvedSavedViews,
+  );
+
+  function handleOpenSaveViewDialog(): void {
+    setSavedViewError(null);
+    setSaveViewDialog((prev) => ({
+      open: true,
+      sessionKey: prev.sessionKey + 1,
+      initialName: "",
+      filters,
+      serverError: null,
+    }));
+  }
+
+  function handleCloseSaveViewDialog(): void {
+    setSaveViewDialog((prev) => ({
+      ...prev,
+      open: false,
+      initialName: "",
+      filters: null,
+      serverError: null,
+    }));
+  }
+
+  function handleSaveViewSubmit(name: string): void {
+    const targetFilters = saveViewDialog.filters ?? filters;
+    setSavedViewError(null);
+    setSaveViewDialog((prev) => ({
+      ...prev,
+      open: false,
+      initialName: "",
+      filters: null,
+      serverError: null,
+    }));
+
+    createSavedViewMutation.mutate(
+      { name, filters: targetFilters },
+      {
+        onError: (mutationError) => {
+          setSaveViewDialog((prev) => ({
+            open: true,
+            sessionKey: prev.sessionKey + 1,
+            initialName: name,
+            filters: targetFilters,
+            serverError:
+              mutationError instanceof Error
+                ? mutationError.message
+                : "Could not save view.",
+          }));
+        },
+      },
+    );
+  }
+
+  function handleDeleteSavedView(view: SavedView): void {
+    setSavedViewError(null);
+    deleteSavedViewMutation.mutate({
+      viewId: view.id,
+      viewName: view.name,
+    });
+  }
 
   function handleOpenCreateDialog(): void {
     if (isCreateInFlightRef.current || isCreatePending) {
@@ -504,9 +622,35 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
           filters={filters}
           members={members}
           currentUserId={currentUserId}
+          leadingSlot={
+            <SavedViewSelector
+              savedViews={resolvedSavedViews}
+              activeState={activeSavedViewState}
+              triggerRef={savedViewTriggerRef}
+              onSelectFilters={setFilters}
+              onRequestSaveView={handleOpenSaveViewDialog}
+              onDeleteView={handleDeleteSavedView}
+            />
+          }
           onToggleFilter={toggleFilterValue}
           onClearFilters={clearFilters}
         />
+
+        {savedViewError ? (
+          <div
+            role="alert"
+            className="border-error-ink/25 bg-error-surface px-md py-xs gap-md flex items-center justify-between rounded-md border"
+          >
+            <p className="text-caption text-error-ink">{savedViewError}</p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setSavedViewError(null)}
+            >
+              Dismiss
+            </Button>
+          </div>
+        ) : null}
       </header>
 
       <main className="px-lg py-lg sm:px-xl space-y-lg flex-1">
@@ -629,6 +773,17 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
         getReturnFocusElement={getEditReturnFocusElement}
         onSubmit={handleEditSubmit}
         onRequestClose={handleCloseEditDialog}
+      />
+
+      <SaveViewDialog
+        open={saveViewDialog.open}
+        sessionKey={saveViewDialog.sessionKey}
+        initialName={saveViewDialog.initialName}
+        existingNames={resolvedSavedViews.map((view) => view.name)}
+        serverError={saveViewDialog.serverError}
+        returnFocusToRef={savedViewTriggerRef}
+        onSubmit={handleSaveViewSubmit}
+        onRequestClose={handleCloseSaveViewDialog}
       />
     </div>
   );

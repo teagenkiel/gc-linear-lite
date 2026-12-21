@@ -106,6 +106,7 @@ async function createSeedTask(
 }
 
 async function main(): Promise<void> {
+  await prisma.savedView.deleteMany();
   await prisma.task.deleteMany();
   await prisma.teamMembership.deleteMany();
   await prisma.team.deleteMany();
