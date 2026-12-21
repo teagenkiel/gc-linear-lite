@@ -94,7 +94,9 @@ every chunk ships with tests.
 
 ### 5. Filters & saved views
 One filter model shared by the grids (and the list view, if it lands), filter state in the URL, views saved
-per user. *Required feature; standardizes how teams look at work.*
+per user and Team. Also adds a fixed Task Type field (Feature, Bug, Chore).
+See `docs/chunks/05-filters-and-saved-views.md`.
+*Required feature; standardizes how teams look at work.*
 
 ### 6. Keyboard-first
 Shortcuts for navigating, selecting, creating, changing status, and assigning;
@@ -122,7 +124,8 @@ See `docs/chunks/06-keyboard-first.md`.
 - Sprints (velocity is weekly instead)
 - Configurable / per-team point scales (Fibonacci only)
 - Moving a task between teams
-- Labels, due dates, sub-tasks, Markdown descriptions
+- Labels, due dates, sub-tasks, Markdown descriptions (Task Type is a
+  single fixed field, not labels)
 
 ## Nice-to-haves (stretch, in priority order)
 
