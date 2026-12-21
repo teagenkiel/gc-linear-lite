@@ -426,7 +426,12 @@ export function useGridNavigation({
       const targetTask = renderedSelectableTasks.find(
         (task) => task.id === targetTaskId,
       );
-      if (!targetTask || targetTask.status === TaskStatus.Done) {
+      if (!targetTask) {
+        return;
+      }
+
+      if (targetTask.status === TaskStatus.Done) {
+        event.preventDefault();
         return;
       }
 

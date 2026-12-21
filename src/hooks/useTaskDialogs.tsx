@@ -117,20 +117,12 @@ export function useTaskDialogs({
   });
 
   const normalizedParam = taskIdentifier?.toUpperCase() ?? null;
-  const matchedTask =
+  const editingTask =
     normalizedParam && tasks
       ? (tasks.find(
           (task) => task.identifier.toUpperCase() === normalizedParam,
         ) ?? null)
       : null;
-  const editingTask =
-    matchedTask && matchedTask.status !== TaskStatus.Done ? matchedTask : null;
-
-  useEffect(() => {
-    if (matchedTask?.status === TaskStatus.Done) {
-      setTaskIdentifier(null);
-    }
-  }, [matchedTask, setTaskIdentifier]);
 
   const clearFailedEdit = useCallback((identifier: string) => {
     const key = identifier.toUpperCase();
@@ -251,6 +243,11 @@ export function useTaskDialogs({
       activeDialogKey === desiredEditDialogKey ||
       lastClosedEditDialogKeyRef.current === desiredEditDialogKey
     ) {
+      return;
+    }
+
+    if (editingTask.status === TaskStatus.Done && !activeEditRecovery) {
+      setTaskIdentifier(null);
       return;
     }
 
