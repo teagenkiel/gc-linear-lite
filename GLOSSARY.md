@@ -56,6 +56,10 @@ _Avoid_: Kind, category, label, issue type
 A **Team**'s **Tasks** with **Status** Open, whether assigned or not.
 _Avoid_: Todo, queue, icebox
 
+**In Flight**:
+A **Team**'s **Tasks** with **Status** In Progress, In Review, or Verification.
+_Avoid_: In-progress (when meaning the group of active statuses), WIP, active
+
 **Archived**:
 A **Task** hidden from everyday views, regardless of its **Status**.
 _Avoid_: Deleted, closed

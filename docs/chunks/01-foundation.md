@@ -40,8 +40,8 @@ sub-tasks, moving tasks between teams, configurable point scales.
 ## Team membership
 
 Ungated. Any user can view any team and create or edit its tasks. Membership
-decides only who can be an Assignee and who gets a row on the team
-in-progress grid (Chunk 3). Join and Leave are one click each; leaving
+decides only who can be an Assignee and who gets a column on the team
+In Flight grid (Chunk 3). Join and Leave are one click each; leaving
 unassigns nothing.
 
 ## Seed

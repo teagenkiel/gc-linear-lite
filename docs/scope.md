@@ -77,7 +77,7 @@ ticket (GCAI-13). See `docs/chunks/02-task-core.md`.
 ### 3. Team Home — demo centerpiece
 Backlog grid (a queue that fills left to right, top to bottom, ordered
 by priority then points, coloured red → blue by priority), team
-in-progress grid (a column per member × statuses), collapse/expand
+In Flight grid (a column per member × statuses), collapse/expand
 sections, hover quick-view in the sidebar, selecting tasks to edit. See
 `docs/chunks/03-team-home.md`.
 *Serves: efficiency, standardization.*

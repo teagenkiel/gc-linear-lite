@@ -15,19 +15,19 @@ import { TASK_STATUS_LABELS, TaskStatus } from "@/lib/types/task";
 import type { TeamMember } from "@/lib/types/team";
 import { cn } from "@/lib/utils";
 
-const IN_PROGRESS_STATUS_ROWS: ReadonlyArray<TaskStatus> = [
+const IN_FLIGHT_STATUS_ROWS: ReadonlyArray<TaskStatus> = [
   TaskStatus.Verification,
   TaskStatus.InReview,
   TaskStatus.InProgress,
 ];
 
-type InProgressGridProps = {
+type InFlightGridProps = {
   tasks: ReadonlyArray<Task>;
   members: ReadonlyArray<TeamMember>;
   currentUserId: string;
 };
 
-export const InProgressGrid: React.FC<InProgressGridProps> = ({
+export const InFlightGrid: React.FC<InFlightGridProps> = ({
   tasks,
   members,
   currentUserId,
@@ -60,7 +60,7 @@ export const InProgressGrid: React.FC<InProgressGridProps> = ({
   return (
     <div
       role="region"
-      aria-label="In progress tasks by member and status"
+      aria-label="In Flight tasks by member and status"
       className="grid w-max"
       style={{
         gridTemplateColumns: `auto repeat(${orderedMembers.length}, auto)`,
@@ -74,8 +74,8 @@ export const InProgressGrid: React.FC<InProgressGridProps> = ({
       />
 
       {/* Status row labels stacked bottom-up: In Progress at bottom, Verification at top */}
-      {IN_PROGRESS_STATUS_ROWS.map((status, rowIndex) => {
-        const isLastRow = rowIndex === IN_PROGRESS_STATUS_ROWS.length - 1;
+      {IN_FLIGHT_STATUS_ROWS.map((status, rowIndex) => {
+        const isLastRow = rowIndex === IN_FLIGHT_STATUS_ROWS.length - 1;
 
         return (
           <div
@@ -125,8 +125,8 @@ export const InProgressGrid: React.FC<InProgressGridProps> = ({
               </span>
             </div>
 
-            {IN_PROGRESS_STATUS_ROWS.map((status, rowIndex) => {
-              const isLastRow = rowIndex === IN_PROGRESS_STATUS_ROWS.length - 1;
+            {IN_FLIGHT_STATUS_ROWS.map((status, rowIndex) => {
+              const isLastRow = rowIndex === IN_FLIGHT_STATUS_ROWS.length - 1;
               const cellTasks = sortTasksForQueue(
                 tasksByCell.get(`${member.id}:${status}`) ?? [],
               );
