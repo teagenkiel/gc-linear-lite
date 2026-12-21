@@ -1,7 +1,10 @@
 import "server-only";
 
-import { areTaskFiltersEqual, isTaskFiltersEmpty } from "@/lib/filters/specs";
-import { deduplicateTaskFilters } from "@/lib/saved-views/filters";
+import {
+  areTaskFiltersEqual,
+  deduplicateTaskFilters,
+  isTaskFiltersEmpty,
+} from "@/lib/filters/specs";
 import type { CreateSavedViewInput } from "@/lib/schemas/saved-view";
 import {
   createSavedViewSchema,

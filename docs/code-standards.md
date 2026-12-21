@@ -25,6 +25,12 @@ Source under `src/` is grouped by layer, with a strict boundary between client/U
 
 `src/app/`, `src/components/`, `src/providers/`, and `src/hooks/` must never import `src/server/repositories/`, `src/server/db.ts`, `src/server/env.ts`, or Prisma directly. Always go through `src/server/services/`.
 
+## Repository mapping functions
+
+- Keep Prisma-to-domain mapping functions — both record mappers (e.g. `toTask`, `toTeam`, `toSavedView`) and column or JSON-to-domain mappers (e.g. `toTaskPoints`, `toTaskFilters`) — inside their repository file under `src/server/repositories/`.
+- Name mapping functions `to<DomainType>` to match the domain type they return.
+- Keep generic, reusable utilities (e.g. `filterValidItems`, `hasErrorCode`, `deduplicateTaskFilters`) in `src/lib/` rather than defining one-off helpers inside repositories or services.
+
 ## Validation and form boundaries
 
 - **All form logic is strictly client-side.** Form state, form-specific types (e.g. `TaskFormValues`, `dirtyFields`), form naming conventions, and form-/field-level validation live exclusively in client code (`src/components/forms/`, `src/hooks/`) using React Hook Form with shared Zod schemas so submitted payloads are error-free. Never reference form concepts, form types, or form naming in `src/server/` or Server Actions.
