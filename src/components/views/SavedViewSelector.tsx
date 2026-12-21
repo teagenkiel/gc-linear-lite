@@ -24,9 +24,6 @@ type SavedViewSelectorProps = {
   activeState: ActiveSavedViewState | null;
   isLoading: boolean;
   hasLoadError: boolean;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  onCloseAutoFocus?: (event: Event) => void;
   triggerRef?: React.RefObject<HTMLButtonElement | null>;
   onSelectFilters: (filters: TaskFilters) => void;
   onRequestSaveView: () => void;
@@ -38,9 +35,6 @@ export const SavedViewSelector: React.FC<SavedViewSelectorProps> = ({
   activeState,
   isLoading,
   hasLoadError,
-  open,
-  onOpenChange,
-  onCloseAutoFocus,
   triggerRef,
   onSelectFilters,
   onRequestSaveView,
@@ -52,7 +46,7 @@ export const SavedViewSelector: React.FC<SavedViewSelectorProps> = ({
   const isSavedViewActive = activeState?.kind === "saved";
 
   return (
-    <DropdownMenu open={open} onOpenChange={onOpenChange}>
+    <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           ref={triggerRef}
@@ -91,9 +85,7 @@ export const SavedViewSelector: React.FC<SavedViewSelectorProps> = ({
           if (openingSaveDialogRef.current) {
             event.preventDefault();
             openingSaveDialogRef.current = false;
-            return;
           }
-          onCloseAutoFocus?.(event);
         }}
       >
         <DropdownMenuGroup>

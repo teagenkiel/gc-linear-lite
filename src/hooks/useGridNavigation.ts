@@ -425,14 +425,6 @@ export function useGridNavigation({
     },
   });
 
-  const focusTabStopCard = useCallback((): boolean => {
-    if (!tabStopTaskId) {
-      return false;
-    }
-
-    return focusTaskCard(tabStopTaskId, { select: false, scroll: false });
-  }, [focusTaskCard, tabStopTaskId]);
-
   return {
     isInFlightExpanded,
     setIsInFlightExpanded,
@@ -440,7 +432,6 @@ export function useGridNavigation({
     setIsBacklogExpanded,
     renderedSelectableTasks,
     tabStopTaskId,
-    focusTabStopCard,
     handleCardFocus,
     handleTaskMoved,
     handleQuickViewClosed,

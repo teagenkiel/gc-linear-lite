@@ -17,7 +17,6 @@ import {
   TeamHomeSkeleton,
 } from "@/components/views/TeamHomeStates";
 import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
-import { useFilterLauncher } from "@/hooks/useFilterLauncher";
 import { useGridNavigation } from "@/hooks/useGridNavigation";
 import { useTaskDialogs } from "@/hooks/useTaskDialogs";
 import { useTaskFieldShortcuts } from "@/hooks/useTaskFieldShortcuts";
@@ -100,12 +99,6 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     renderedSelectableTasks: gridNav.renderedSelectableTasks,
   });
 
-  const filterLauncher = useFilterLauncher({
-    hasActiveFilters,
-    onClearFilters: clearFilters,
-    onReturnFocusToGrid: gridNav.focusTabStopCard,
-  });
-
   useEffect(() => {
     registerTeamSurface({
       teamId: team.id,
@@ -167,9 +160,6 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
           teamId={team.id}
           currentUserId={currentUserId}
           filters={filters}
-          menuOpen={filterLauncher.isSavedViewMenuOpen}
-          onMenuOpenChange={filterLauncher.onSavedViewMenuOpenChange}
-          onMenuCloseAutoFocus={filterLauncher.onMenuCloseAutoFocus}
           onSelectFilters={setFilters}
         >
           {(savedViewSelector) => (
@@ -178,9 +168,6 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
               members={members}
               currentUserId={currentUserId}
               leadingSlot={savedViewSelector}
-              openFilterField={filterLauncher.openFilterField}
-              onOpenFilterFieldChange={filterLauncher.onOpenFilterFieldChange}
-              onMenuCloseAutoFocus={filterLauncher.onMenuCloseAutoFocus}
               onToggleFilter={toggleFilterValue}
               onClearFilters={clearFilters}
             />

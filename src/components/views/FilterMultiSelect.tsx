@@ -29,9 +29,6 @@ type FilterMultiSelectProps<T extends string | number> = {
   label: string;
   selectedValues: ReadonlyArray<T>;
   groups: ReadonlyArray<FilterOptionGroup<T>>;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  onCloseAutoFocus?: (event: Event) => void;
   onToggle: (value: T) => void;
 };
 
@@ -69,9 +66,6 @@ export function FilterMultiSelect<T extends string | number>({
   label,
   selectedValues,
   groups,
-  open,
-  onOpenChange,
-  onCloseAutoFocus,
   onToggle,
 }: FilterMultiSelectProps<T>): React.ReactElement {
   const nonEmptyGroups = groups.filter((group) => group.options.length > 0);
@@ -83,7 +77,7 @@ export function FilterMultiSelect<T extends string | number>({
   const isActive = selectedValues.length > 0;
 
   return (
-    <DropdownMenu open={open} onOpenChange={onOpenChange}>
+    <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button
           type="button"
@@ -105,7 +99,7 @@ export function FilterMultiSelect<T extends string | number>({
         </button>
       </DropdownMenuTrigger>
 
-      <DropdownMenuContent align="start" onCloseAutoFocus={onCloseAutoFocus}>
+      <DropdownMenuContent align="start">
         {nonEmptyGroups.map((group, groupIndex) => (
           <Fragment key={group.id}>
             {groupIndex > 0 ? <DropdownMenuSeparator /> : null}

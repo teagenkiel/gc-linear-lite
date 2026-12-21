@@ -22,7 +22,6 @@ Linear wherever Linear has an equivalent; differences are noted below.
 | `T` | Set Task Type |
 | `I` | Assign to me |
 | `C` | New task |
-| `F` | Filter launcher |
 | `G` | Go to team |
 | `?` | Shortcut help |
 
@@ -103,16 +102,12 @@ Title and Description are free text and stay in the edit dialog.
 - `I` assigns the current user with no menu. If they aren't a Member it
   changes nothing and shows a hint.
 
-## Launchers
+## Team switcher
 
-Both use the shared picker and hold no logic of their own.
-
-- **`F`** lists Assignee (`A`), Priority (`P`), Points (`Shift+P`), Task
-  Type (`T`), Saved views (`V`), and Clear filters (`C`). Choosing one closes
-  the picker and opens that control's existing dropdown in the filter bar.
-  Clear filters clears directly. Keep it light.
-- **`G`** lists the user's teams, then the others, with the current Team
-  marked. `1`–`9` jump directly. No two-key sequences.
+- **`G`** uses the shared picker to list the user's teams, then the others,
+  with the current Team marked. `1`–`9` jump directly. No two-key sequences.
+- Filter editing stays mouse-driven; recurring filter sets are handled by
+  Saved Views rather than a filter keyboard launcher.
 
 ## Discoverability
 
@@ -151,7 +146,7 @@ Both use the shared picker and hold no logic of their own.
 | GCAI-26 | Shortcut registry and shared picker dialog (`C`, `G`) | — | — |
 | GCAI-27 | Arrow-key movement and card keys | GCAI-26 | GCAI-28, GCAI-29 |
 | GCAI-28 | Task field menus and assign to me | GCAI-26 | GCAI-27, GCAI-29 |
-| GCAI-29 | Filter launcher, shortcut help and keycap hints | GCAI-26 | GCAI-27, GCAI-28 |
+| GCAI-29 | Shortcut help and keycap hints | GCAI-26 | GCAI-27, GCAI-28 |
 
 GCAI-29's quick-view keycaps advertise keys from GCAI-27 and GCAI-28, so
 those hints should merge last.
