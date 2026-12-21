@@ -8,6 +8,14 @@ export const TaskStatus = {
 
 export type TaskStatus = (typeof TaskStatus)[keyof typeof TaskStatus];
 
+export function isInFlightStatus(status: TaskStatus): boolean {
+  return (
+    status === TaskStatus.InProgress ||
+    status === TaskStatus.InReview ||
+    status === TaskStatus.Verification
+  );
+}
+
 export const TaskPriority = {
   Urgent: "URGENT",
   High: "HIGH",

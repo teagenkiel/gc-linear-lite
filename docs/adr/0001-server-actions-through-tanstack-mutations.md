@@ -1,6 +1,6 @@
 # Server Actions called through TanStack Query mutations
 
-Mutations are Next.js Server Actions (thin wrappers over the service layer), invoked as the `mutationFn` of TanStack Query mutations. Task lists are read through a single polled GET route handler into the TanStack Query cache, and optimistic updates are applied to that same cache. We do this because the same tasks render in several places at once (backlog grid, team in-progress grid, sidebar quick-view) and are refreshed by polling, so optimistic state and polled state must live in one cache to avoid flicker-back and stale-poll races.
+Mutations are Next.js Server Actions (thin wrappers over the service layer), invoked as the `mutationFn` of TanStack Query mutations. Task lists are read through a single polled GET route handler into the TanStack Query cache, and optimistic updates are applied to that same cache. We do this because the same tasks render in several places at once (Backlog grid, team In Flight grid, sidebar quick-view) and are refreshed by polling, so optimistic state and polled state must live in one cache to avoid flicker-back and stale-poll races.
 
 ## Considered Options
 

@@ -15,7 +15,7 @@ unusually large teams, not the expected state.
 
 - Status alone decides which section a Task is in. Every non-archived Task
   that isn't Done appears in exactly one section.
-- **In-progress grid** (the top half of Team Home, above the Backlog):
+- **In Flight grid** (the top half of Team Home, above the Backlog):
   **one column per Member**, headed by the Member's avatar and name, so the
   column count varies by team. **Rows are Statuses**, always shown, stacked
   bottom-up so work rises as it advances: In Progress at the bottom, In
@@ -26,7 +26,7 @@ unusually large teams, not the expected state.
   "Complete" action that moves it to Done, which takes it off the grid.
 - Tasks move through the Statuses from the quick-view (see Transitions).
 - Consequence for Chunk 5: the Assignee filter applies to the Backlog grid
-  too, not just the in-progress grid.
+  too, not just the In Flight grid.
 
 ## New Status: Verification
 
@@ -45,7 +45,7 @@ unusually large teams, not the expected state.
 - Enforced in the task service (create, update, and the one-step
   transition), so every transport gets it. The shared Zod schema mirrors it
   for the form's inline error.
-- Follows that no Unassigned column exists on the in-progress grid.
+- Follows that no Unassigned column exists on the In Flight grid.
 - Existing data and the seed must satisfy the rule.
 - **Start assigns you:** on an Unassigned Open Task, Start sets the current
   user as Assignee and moves it to In Progress in one step. An existing
@@ -55,10 +55,10 @@ unusually large teams, not the expected state.
   error on the Assignee field ("Assign someone before starting work"); the
   form never auto-assigns.
 
-## In-progress grid columns
+## In Flight grid columns
 
 - Every current Member of the team has a stable column, including Members
-  with no in-progress work. No Unassigned column.
+  with no In Flight work. No Unassigned column.
 - Column order: the current user first, then the other Members
   alphabetically by name. If the current user isn't a Member, all columns
   are alphabetical.
@@ -88,7 +88,7 @@ unusually large teams, not the expected state.
 
 ## Collapse and expand
 
-- Each section (in-progress grid, Backlog grid) has a header with a chevron
+- Each section (In Flight grid, Backlog grid) has a header with a chevron
   that collapses or expands it: a button with `aria-expanded`, toggled by
   click, Enter, or Space. Both start expanded.
 - Kept as light as possible: the state is not persisted (refresh expands
@@ -100,10 +100,10 @@ unusually large teams, not the expected state.
   queue wraps to as many cards per row as fit (CSS `auto-fill`), reflowing
   on resize.
 - Hover shows the quick-view after ~300ms; keyboard focus shows it at once.
-- Empty states: empty Backlog says "No open tasks"; an empty in-progress
+- Empty states: empty Backlog says "No open tasks"; an empty In Flight
   cell is blank; a team with no Members shows "No members yet".
 - Keyboard: no shortcuts in this chunk (Chunk 6). Cards are native-focusable
-  in Tab order (in-progress grid column by column, then the Backlog in
+  in Tab order (In Flight grid column by column, then the Backlog in
   queue order) and Enter or Space selects, to meet the keyboard-operable
   constraint.
 - Data: both grids read Chunk 2's team-tasks query with Done Tasks left
@@ -117,7 +117,7 @@ unusually large teams, not the expected state.
   tint and 4px left accent bar. No visible Priority badge; the label is
   available to screen readers and shown in the quick-view.
 - Backlog cards show a small Assignee avatar when the Task has one. On the
-  in-progress grid, Status and Assignee are implied by row and column.
+  In Flight grid, Status and Assignee are implied by row and column.
 
 ## Selection and quick-view
 

@@ -9,7 +9,7 @@ import type { TaskDirtyFields } from "@/components/forms/TaskForm";
 import { Button } from "@/components/primitives/Button";
 import { CollapsibleSection } from "@/components/primitives/CollapsibleSection";
 import { BacklogGrid } from "@/components/views/BacklogGrid";
-import { InProgressGrid } from "@/components/views/InProgressGrid";
+import { InFlightGrid } from "@/components/views/InFlightGrid";
 import { useCreateTask } from "@/hooks/mutations/useCreateTask";
 import type { UpdateTaskVariables } from "@/hooks/mutations/useUpdateTask";
 import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
@@ -26,7 +26,7 @@ import {
 } from "@/lib/schemas/task";
 import { isOptimisticTask } from "@/lib/tasks/optimistic";
 import type { Task } from "@/lib/types/task";
-import { TaskStatus } from "@/lib/types/task";
+import { TaskStatus, isInFlightStatus } from "@/lib/types/task";
 import type { Team, TeamMember } from "@/lib/types/team";
 import type { TaskMovedEvent } from "@/providers/TaskQuickViewProvider";
 
@@ -124,7 +124,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     serverError: null,
   });
   const [editSessionKey, setEditSessionKey] = useState(0);
-  const [isInProgressExpanded, setIsInProgressExpanded] = useState(true);
+  const [isInFlightExpanded, setIsInFlightExpanded] = useState(true);
   const [failedEditsByIdentifier, setFailedEditsByIdentifier] = useState<
     Record<string, EditRecoveryState>
   >({});
@@ -219,11 +219,8 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   );
 
   const handleTaskMoved = useCallback((event: TaskMovedEvent) => {
-    if (
-      event.toStatus !== TaskStatus.Open &&
-      event.toStatus !== TaskStatus.Done
-    ) {
-      setIsInProgressExpanded(true);
+    if (isInFlightStatus(event.toStatus)) {
+      setIsInFlightExpanded(true);
     }
 
     // Scroll the moved (or rolled-back) card into view and move keyboard focus to it.
@@ -289,9 +286,9 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   const visibleTasks = (tasks ?? []).filter(
     (task) => task.status !== TaskStatus.Done,
   );
-  const inProgressTasks = visibleTasks.filter(
+  const inFlightTasks = visibleTasks.filter(
     (task) =>
-      task.status !== TaskStatus.Open &&
+      isInFlightStatus(task.status) &&
       task.assignee !== null &&
       memberIds.has(task.assignee.id),
   );
@@ -546,13 +543,13 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
             ) : null}
 
             <CollapsibleSection
-              title="In progress"
-              count={inProgressTasks.length}
-              expanded={isInProgressExpanded}
-              onExpandedChange={setIsInProgressExpanded}
+              title="In Flight"
+              count={inFlightTasks.length}
+              expanded={isInFlightExpanded}
+              onExpandedChange={setIsInFlightExpanded}
             >
-              <InProgressGrid
-                tasks={inProgressTasks}
+              <InFlightGrid
+                tasks={inFlightTasks}
                 members={members}
                 currentUserId={currentUserId}
               />
