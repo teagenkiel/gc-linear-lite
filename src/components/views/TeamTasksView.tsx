@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/primitives/Button";
 import { CollapsibleSection } from "@/components/primitives/CollapsibleSection";
+import { Keycap } from "@/components/primitives/Keycap";
 import { BacklogGrid } from "@/components/views/BacklogGrid";
 import { InFlightGrid } from "@/components/views/InFlightGrid";
 import { SavedViewControl } from "@/components/views/SavedViewControl";
@@ -16,6 +17,7 @@ import {
   TeamHomeSkeleton,
 } from "@/components/views/TeamHomeStates";
 import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
+import { useFilterLauncher } from "@/hooks/useFilterLauncher";
 import { useGridNavigation } from "@/hooks/useGridNavigation";
 import { useTaskDialogs } from "@/hooks/useTaskDialogs";
 import { useTaskFieldShortcuts } from "@/hooks/useTaskFieldShortcuts";
@@ -98,6 +100,12 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     renderedSelectableTasks: gridNav.renderedSelectableTasks,
   });
 
+  const filterLauncher = useFilterLauncher({
+    hasActiveFilters,
+    onClearFilters: clearFilters,
+    onReturnFocusToGrid: gridNav.focusTabStopCard,
+  });
+
   useEffect(() => {
     registerTeamSurface({
       teamId: team.id,
@@ -149,6 +157,9 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
           >
             <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>New task</span>
+            <Keycap variant="onPrimary" className="ml-xs">
+              C
+            </Keycap>
           </Button>
         </div>
 
@@ -156,6 +167,9 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
           teamId={team.id}
           currentUserId={currentUserId}
           filters={filters}
+          menuOpen={filterLauncher.isSavedViewMenuOpen}
+          onMenuOpenChange={filterLauncher.onSavedViewMenuOpenChange}
+          onMenuCloseAutoFocus={filterLauncher.onMenuCloseAutoFocus}
           onSelectFilters={setFilters}
         >
           {(savedViewSelector) => (
@@ -164,6 +178,9 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
               members={members}
               currentUserId={currentUserId}
               leadingSlot={savedViewSelector}
+              openFilterField={filterLauncher.openFilterField}
+              onOpenFilterFieldChange={filterLauncher.onOpenFilterFieldChange}
+              onMenuCloseAutoFocus={filterLauncher.onMenuCloseAutoFocus}
               onToggleFilter={toggleFilterValue}
               onClearFilters={clearFilters}
             />

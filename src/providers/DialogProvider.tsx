@@ -43,6 +43,7 @@ export type DialogRequest = {
   content: React.ReactNode;
   returnFocusToRef?: React.RefObject<HTMLElement | null>;
   getReturnFocusElement?: () => HTMLElement | null;
+  shouldSuppressReturnFocus?: () => boolean;
   onClose?: (reason: DialogCloseReason) => void;
 };
 
@@ -219,6 +220,11 @@ export const DialogProvider: React.FC<DialogProviderProps> = ({ children }) => {
             closingDialogRef.current = null;
             const previousFocus = previouslyFocusedRef.current;
             previouslyFocusedRef.current = null;
+
+            if (closing?.shouldSuppressReturnFocus?.()) {
+              event.preventDefault();
+              return;
+            }
 
             const target =
               closing?.getReturnFocusElement?.() ??

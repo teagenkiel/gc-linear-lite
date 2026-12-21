@@ -32,6 +32,9 @@ type TeamFilterBarProps = {
   members: ReadonlyArray<TeamMember>;
   currentUserId: string;
   leadingSlot?: React.ReactNode;
+  openFilterField: TaskFilterFieldKey | null;
+  onOpenFilterFieldChange: (field: TaskFilterFieldKey | null) => void;
+  onMenuCloseAutoFocus?: (event: Event) => void;
   onToggleFilter: <K extends TaskFilterFieldKey>(
     field: K,
     value: TaskFilters[K][number],
@@ -44,6 +47,9 @@ export const TeamFilterBar: React.FC<TeamFilterBarProps> = ({
   members,
   currentUserId,
   leadingSlot,
+  openFilterField,
+  onOpenFilterFieldChange,
+  onMenuCloseAutoFocus,
   onToggleFilter,
   onClearFilters,
 }) => {
@@ -96,6 +102,15 @@ export const TeamFilterBar: React.FC<TeamFilterBarProps> = ({
     },
   ];
 
+  function getMenuProps(field: TaskFilterFieldKey) {
+    return {
+      open: openFilterField === field,
+      onOpenChange: (nextOpen: boolean) =>
+        onOpenFilterFieldChange(nextOpen ? field : null),
+      onCloseAutoFocus: onMenuCloseAutoFocus,
+    };
+  }
+
   return (
     <div
       role="group"
@@ -108,6 +123,7 @@ export const TeamFilterBar: React.FC<TeamFilterBarProps> = ({
         label="Assignee"
         selectedValues={filters.assignee}
         groups={assigneeGroups}
+        {...getMenuProps("assignee")}
         onToggle={(value) => onToggleFilter("assignee", value)}
       />
 
@@ -115,6 +131,7 @@ export const TeamFilterBar: React.FC<TeamFilterBarProps> = ({
         label="Priority"
         selectedValues={filters.priority}
         groups={priorityGroups}
+        {...getMenuProps("priority")}
         onToggle={(value) => onToggleFilter("priority", value)}
       />
 
@@ -122,6 +139,7 @@ export const TeamFilterBar: React.FC<TeamFilterBarProps> = ({
         label="Points"
         selectedValues={filters.points}
         groups={pointsGroups}
+        {...getMenuProps("points")}
         onToggle={(value) => onToggleFilter("points", value)}
       />
 
@@ -129,6 +147,7 @@ export const TeamFilterBar: React.FC<TeamFilterBarProps> = ({
         label="Task Type"
         selectedValues={filters.type}
         groups={typeGroups}
+        {...getMenuProps("type")}
         onToggle={(value) => onToggleFilter("type", value)}
       />
 

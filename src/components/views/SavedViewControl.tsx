@@ -48,6 +48,9 @@ type SavedViewControlProps = {
   teamId: string;
   currentUserId: string;
   filters: TaskFilters;
+  menuOpen?: boolean;
+  onMenuOpenChange?: (open: boolean) => void;
+  onMenuCloseAutoFocus?: (event: Event) => void;
   onSelectFilters: (filters: TaskFilters) => void;
   children: (selector: React.ReactNode) => React.ReactNode;
 };
@@ -56,6 +59,9 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
   teamId,
   currentUserId,
   filters,
+  menuOpen,
+  onMenuOpenChange,
+  onMenuCloseAutoFocus,
   onSelectFilters,
   children,
 }) => {
@@ -200,6 +206,9 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
       activeState={activeState}
       isLoading={isPending}
       hasLoadError={isError}
+      open={menuOpen}
+      onOpenChange={onMenuOpenChange}
+      onCloseAutoFocus={onMenuCloseAutoFocus}
       triggerRef={triggerRef}
       onSelectFilters={onSelectFilters}
       onRequestSaveView={handleOpenSaveViewDialog}
