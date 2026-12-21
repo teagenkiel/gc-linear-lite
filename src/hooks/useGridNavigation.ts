@@ -138,6 +138,7 @@ export function useGridNavigation({
     pinTask,
     clearSelection,
     closeQuickView,
+    handleCardHoverEnd,
   } = useTaskQuickView();
 
   const snapshotCardAnchor = useCallback((taskId: string) => {
@@ -285,6 +286,10 @@ export function useGridNavigation({
     [selectedTaskId, lastFocusedCardId].find(
       (id): id is string => id !== null && !renderedSelectableIds.has(id),
     ) ?? null;
+  const departedHoveredTaskId =
+    hoveredTaskId && !renderedSelectableIds.has(hoveredTaskId)
+      ? hoveredTaskId
+      : null;
 
   // Keep a grid-relative snapshot of the current card's rendered position so if it leaves
   // the grid, the next arrow press continues from the nearest remaining card.
@@ -334,6 +339,16 @@ export function useGridNavigation({
     tasks,
     clearSelection,
   ]);
+
+  // Clear hover when the hovered card leaves the visible grids (e.g. its section is
+  // collapsed by keyboard shortcut, where React does not fire onMouseLeave).
+  useEffect(() => {
+    if (!tasks || !departedHoveredTaskId) {
+      return;
+    }
+
+    handleCardHoverEnd(departedHoveredTaskId);
+  }, [tasks, departedHoveredTaskId, handleCardHoverEnd]);
 
   const handleCardFocus = useCallback(
     (taskId: string) => {
