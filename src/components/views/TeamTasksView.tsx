@@ -10,12 +10,18 @@ import { Button } from "@/components/primitives/Button";
 import { CollapsibleSection } from "@/components/primitives/CollapsibleSection";
 import { BacklogGrid } from "@/components/views/BacklogGrid";
 import { InFlightGrid } from "@/components/views/InFlightGrid";
+import { TeamFilterBar } from "@/components/views/TeamFilterBar";
 import { useCreateTask } from "@/hooks/mutations/useCreateTask";
 import type { UpdateTaskVariables } from "@/hooks/mutations/useUpdateTask";
 import { useUpdateTask } from "@/hooks/mutations/useUpdateTask";
 import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
+import { useTaskFilters } from "@/hooks/useTaskFilters";
 import { useTaskQueryParam } from "@/hooks/useTaskQueryParam";
 import { useTaskQuickView } from "@/hooks/useTaskQuickView";
+import {
+  filterTeamTasks,
+  getVisibleInFlightMembers,
+} from "@/lib/filters/match";
 import type { TaskFormValues, UpdateTaskInput } from "@/lib/schemas/task";
 import {
   DEFAULT_TASK_FORM_VALUES,
@@ -137,6 +143,8 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     refetch,
   } = useTeamTasks(team.id);
   const { taskIdentifier, setTaskIdentifier } = useTaskQueryParam();
+  const { filters, hasActiveFilters, toggleFilterValue, clearFilters } =
+    useTaskFilters(members);
   const { selectedTaskId, clearSelection, registerTeamSurface } =
     useTaskQuickView();
 
@@ -261,18 +269,6 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     isAnyDialogOpenRef.current = createDialog.open || editingTask !== null;
   }, [createDialog.open, editingTask]);
 
-  // Clear selection if the selected task leaves Team Home (e.g. moved to Done).
-  useEffect(() => {
-    if (!selectedTaskId || !tasks) {
-      return;
-    }
-
-    const selectedTask = tasks.find((task) => task.id === selectedTaskId);
-    if (!selectedTask || selectedTask.status === TaskStatus.Done) {
-      clearSelection();
-    }
-  }, [selectedTaskId, tasks, clearSelection]);
-
   const activeEditKey = editingTask?.identifier.toUpperCase() ?? null;
   const activeEditRecovery = activeEditKey
     ? (failedEditsByIdentifier[activeEditKey] ?? null)
@@ -282,19 +278,36 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     (entry) => entry.taskIdentifier.toUpperCase() !== activeEditKey,
   );
 
-  const memberIds = new Set(members.map((member) => member.id));
+  const visibleMembers = getVisibleInFlightMembers(members, filters);
+  const visibleMemberIds = new Set(visibleMembers.map((member) => member.id));
   const visibleTasks = (tasks ?? []).filter(
     (task) => task.status !== TaskStatus.Done,
   );
-  const inFlightTasks = visibleTasks.filter(
+  const filteredTasks = filterTeamTasks(visibleTasks, filters);
+  const inFlightTasks = filteredTasks.filter(
     (task) =>
       isInFlightStatus(task.status) &&
       task.assignee !== null &&
-      memberIds.has(task.assignee.id),
+      visibleMemberIds.has(task.assignee.id),
   );
-  const backlogTasks = visibleTasks.filter(
+  const backlogTasks = filteredTasks.filter(
     (task) => task.status === TaskStatus.Open,
   );
+
+  // Clear selection if the selected task is no longer visible on either grid
+  // (e.g. moved to Done or hidden by active filters).
+  useEffect(() => {
+    if (!selectedTaskId || !tasks) {
+      return;
+    }
+
+    const isVisibleOnGrid =
+      inFlightTasks.some((task) => task.id === selectedTaskId) ||
+      backlogTasks.some((task) => task.id === selectedTaskId);
+    if (!isVisibleOnGrid) {
+      clearSelection();
+    }
+  }, [selectedTaskId, tasks, inFlightTasks, backlogTasks, clearSelection]);
 
   const loadErrorMessage =
     error instanceof Error ? error.message : "Failed to load tasks.";
@@ -459,31 +472,41 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-border bg-surface px-lg py-md sm:px-xl gap-md flex items-center justify-between border-b">
-        <div className="gap-sm flex min-w-0 items-center">
-          <span className="bg-surface-muted px-xs text-mono-sm text-text-secondary rounded-sm py-0.5 font-mono">
-            {team.key}
-          </span>
-          <h1 className="text-headline-lg text-on-surface truncate">
-            {team.name}
-          </h1>
+      <header className="border-border bg-surface px-lg py-md sm:px-xl space-y-sm border-b">
+        <div className="gap-md flex items-center justify-between">
+          <div className="gap-sm flex min-w-0 items-center">
+            <span className="bg-surface-muted px-xs text-mono-sm text-text-secondary rounded-sm py-0.5 font-mono">
+              {team.key}
+            </span>
+            <h1 className="text-headline-lg text-on-surface truncate">
+              {team.name}
+            </h1>
+          </div>
+
+          <Button
+            ref={newTaskButtonRef}
+            variant="primary"
+            aria-disabled={isCreatePending}
+            aria-busy={isCreatePending}
+            className={
+              isCreatePending
+                ? "bg-surface-muted text-text-disabled hover:bg-surface-muted active:bg-surface-muted cursor-not-allowed"
+                : undefined
+            }
+            onClick={handleOpenCreateDialog}
+          >
+            <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />
+            <span>New task</span>
+          </Button>
         </div>
 
-        <Button
-          ref={newTaskButtonRef}
-          variant="primary"
-          aria-disabled={isCreatePending}
-          aria-busy={isCreatePending}
-          className={
-            isCreatePending
-              ? "bg-surface-muted text-text-disabled hover:bg-surface-muted active:bg-surface-muted cursor-not-allowed"
-              : undefined
-          }
-          onClick={handleOpenCreateDialog}
-        >
-          <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />
-          <span>New task</span>
-        </Button>
+        <TeamFilterBar
+          filters={filters}
+          members={members}
+          currentUserId={currentUserId}
+          onToggleFilter={toggleFilterValue}
+          onClearFilters={clearFilters}
+        />
       </header>
 
       <main className="px-lg py-lg sm:px-xl space-y-lg flex-1">
@@ -550,13 +573,23 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
             >
               <InFlightGrid
                 tasks={inFlightTasks}
-                members={members}
+                members={visibleMembers}
                 currentUserId={currentUserId}
+                emptyMessage={
+                  hasActiveFilters && members.length > 0
+                    ? "No matching members"
+                    : undefined
+                }
               />
             </CollapsibleSection>
 
             <CollapsibleSection title="Backlog" count={backlogTasks.length}>
-              <BacklogGrid tasks={backlogTasks} />
+              <BacklogGrid
+                tasks={backlogTasks}
+                emptyMessage={
+                  hasActiveFilters ? "No matching tasks" : undefined
+                }
+              />
             </CollapsibleSection>
           </div>
         )}
