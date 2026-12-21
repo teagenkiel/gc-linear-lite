@@ -9,6 +9,7 @@ import { TaskTypeIcon } from "@/components/primitives/TaskTypeIcon";
 import { UserAvatar } from "@/components/primitives/UserAvatar";
 import {
   PRIORITY_BADGE_CLASSES,
+  PRIORITY_EMOJIS,
   STATUS_ACCENT_DOT_CLASSES,
   STATUS_CHIP_CLASSES,
 } from "@/lib/tasks/presentation";
@@ -49,6 +50,7 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
   const statusLabel = TASK_STATUS_LABELS[task.status];
   const priorityLabel = TASK_PRIORITY_LABELS[task.priority];
   const typeLabel = TASK_TYPE_LABELS[task.type];
+  const priorityEmoji = PRIORITY_EMOJIS[task.priority];
   const pointsLabel =
     task.points === null
       ? "Unestimated"
@@ -66,7 +68,7 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
       aria-label={`Task ${task.identifier} quick-view`}
       className="p-md flex flex-1 flex-col overflow-y-auto transition-opacity duration-150 ease-out"
     >
-      <div className="gap-sm mb-sm flex items-center justify-between">
+      <div className="gap-sm mb-sm flex min-h-8 items-center justify-between">
         <span className="bg-surface-muted px-xs text-mono-sm text-text-secondary rounded-sm py-0.5 font-mono">
           {task.identifier}
         </span>
@@ -80,9 +82,7 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
           >
             <X aria-hidden="true" className="h-4 w-4" />
           </Button>
-        ) : (
-          <span className="text-caption text-text-secondary">Preview</span>
-        )}
+        ) : null}
       </div>
 
       <h2 className="text-title-sm text-on-surface mb-md break-words">
@@ -108,11 +108,16 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
 
         <span
           className={cn(
-            "px-xs text-label-sm inline-flex items-center rounded-sm py-0.5",
+            "gap-xs px-xs text-label-sm inline-flex items-center rounded-sm py-0.5",
             PRIORITY_BADGE_CLASSES[task.priority],
           )}
         >
-          {priorityLabel}
+          {priorityEmoji ? (
+            <span aria-hidden="true" className="leading-none">
+              {priorityEmoji}
+            </span>
+          ) : null}
+          <span>{priorityLabel}</span>
         </span>
 
         <span className="bg-surface-muted gap-xs px-xs text-label-sm text-text-secondary inline-flex items-center rounded-sm py-0.5">
@@ -131,7 +136,11 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
           <dd className="gap-xs flex items-center">
             {task.assignee ? (
               <>
-                <UserAvatar name={task.assignee.name} size="xs" />
+                <UserAvatar
+                  name={task.assignee.name}
+                  avatarUrl={task.assignee.avatarUrl}
+                  size="xs"
+                />
                 <span className="text-body-md text-on-surface truncate">
                   {task.assignee.name}
                 </span>

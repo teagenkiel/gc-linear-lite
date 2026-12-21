@@ -7,13 +7,19 @@ import {
 } from "@/lib/types/task";
 
 export const PRIORITY_CARD_CLASSES: Record<TaskPriority, string> = {
-  [TaskPriority.Urgent]:
-    "bg-priority-urgent-surface border-l-priority-urgent-accent",
-  [TaskPriority.High]: "bg-priority-high-surface border-l-priority-high-accent",
-  [TaskPriority.Medium]:
-    "bg-priority-medium-surface border-l-priority-medium-accent",
-  [TaskPriority.Low]: "bg-priority-low-surface border-l-priority-low-accent",
-  [TaskPriority.None]: "bg-priority-none-surface border-l-priority-none-accent",
+  [TaskPriority.Urgent]: "bg-priority-urgent-accent text-on-primary",
+  [TaskPriority.High]: "bg-priority-high-accent text-on-surface",
+  [TaskPriority.Medium]: "bg-priority-medium-accent text-on-surface",
+  [TaskPriority.Low]: "bg-priority-low-accent text-on-primary",
+  [TaskPriority.None]: "bg-priority-none-accent text-on-primary",
+};
+
+export const PRIORITY_EMOJIS: Record<TaskPriority, string | null> = {
+  [TaskPriority.Urgent]: "🚨",
+  [TaskPriority.High]: "🔥",
+  [TaskPriority.Medium]: "🌊",
+  [TaskPriority.Low]: "🧊",
+  [TaskPriority.None]: null,
 };
 
 export const PRIORITY_BADGE_CLASSES: Record<TaskPriority, string> = {
@@ -41,6 +47,14 @@ export const STATUS_ACCENT_DOT_CLASSES: Record<TaskStatus, string> = {
   [TaskStatus.InReview]: "bg-status-in-review-accent",
   [TaskStatus.Verification]: "bg-status-verification-accent",
   [TaskStatus.Done]: "bg-status-done-accent",
+};
+
+export const STATUS_ROW_SURFACE_CLASSES: Record<TaskStatus, string> = {
+  [TaskStatus.Open]: "bg-status-open-surface",
+  [TaskStatus.InProgress]: "bg-status-in-progress-surface",
+  [TaskStatus.InReview]: "bg-status-in-review-surface",
+  [TaskStatus.Verification]: "bg-status-verification-surface",
+  [TaskStatus.Done]: "bg-status-done-surface",
 };
 
 export function getTaskCardAriaLabel(

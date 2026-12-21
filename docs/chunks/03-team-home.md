@@ -99,23 +99,26 @@ unusually large teams, not the expected state.
 - Cards are a fixed, compact width, the same in both grids. The Backlog
   queue wraps to as many cards per row as fit (CSS `auto-fill`), reflowing
   on resize.
-- Hover shows the quick-view after ~300ms; keyboard focus shows it at once.
+- Hover shows the quick-view after ~50ms; keyboard focus shows it at once.
 - Empty states: empty Backlog says "No open tasks"; an empty In Flight
   cell is blank; a team with no Members shows "No members yet".
 - Keyboard: no shortcuts in this chunk (Chunk 6). Cards are native-focusable
   in Tab order (In Flight grid column by column, then the Backlog in
   queue order) and Enter or Space selects, to meet the keyboard-operable
-  constraint.
+  constraint. *Replaced by Chunk 6: the grids are one Tab stop, arrows move
+  the selection, and Enter opens the edit dialog.*
 - Data: both grids read Chunk 2's team-tasks query with Done Tasks left
   out. No polling.
 
 ## Cards
 
-- Minimal: Task Identifier (`mono-sm`), title clamped to two lines, and a
-  very small Points figure (blank when Unestimated).
-- Priority is shown by colour only on the card: the `priority-*` surface
-  tint and 4px left accent bar. No visible Priority badge; the label is
-  available to screen readers and shown in the quick-view.
+- Minimal, compact square tiles (`task-card-size`): Task Identifier
+  (`mono-sm`), title, and a small Points figure (blank when Unestimated).
+- Priority is shown by colour only on the card: a solid `priority-*-accent`
+  fill along the red-to-blue diverging spectrum (`on-primary` text on deep
+  stops and `None`, `on-surface` text on light middle stops; no left stripe
+  and no visible Priority badge; the label is available to screen readers
+  and shown in the quick-view).
 - Backlog cards show a small Assignee avatar when the Task has one. On the
   In Flight grid, Status and Assignee are implied by row and column.
 
@@ -144,7 +147,8 @@ unusually large teams, not the expected state.
   next Status: Open → In Progress → In Review → Verification → Done
   ("Complete").
 - It is a one-step mutation separate from the edit form (as the Chunk 2 doc
-  anticipated); Chunk 6's status shortcut will reuse it.
+  anticipated). Chunk 6's status shortcut opens a Status menu instead of
+  reusing it.
 - The forward action is optimistic: the card moves at once via the TanStack
   cache; on a server error it rolls back and the quick-view shows an inline
   error.
