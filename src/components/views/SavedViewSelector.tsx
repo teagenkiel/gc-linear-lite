@@ -20,16 +20,38 @@ import { cn } from "@/lib/utils";
 
 type SavedViewSelectorProps = {
   savedViews: ReadonlyArray<SavedView>;
-  activeState: ActiveSavedViewState;
+  activeState: ActiveSavedViewState | null;
+  isLoading: boolean;
+  hasLoadError: boolean;
   triggerRef?: React.RefObject<HTMLButtonElement | null>;
   onSelectFilters: (filters: TaskFilters) => void;
   onRequestSaveView: () => void;
   onDeleteView: (view: SavedView) => void;
 };
 
+function getTriggerLabel(
+  activeState: ActiveSavedViewState | null,
+  isLoading: boolean,
+): string {
+  if (activeState === null) {
+    return isLoading ? "Loading view…" : "Views";
+  }
+
+  switch (activeState.kind) {
+    case "all":
+      return "All tasks";
+    case "saved":
+      return activeState.view.name;
+    case "custom":
+      return "Custom";
+  }
+}
+
 export const SavedViewSelector: React.FC<SavedViewSelectorProps> = ({
   savedViews,
   activeState,
+  isLoading,
+  hasLoadError,
   triggerRef,
   onSelectFilters,
   onRequestSaveView,
@@ -37,14 +59,8 @@ export const SavedViewSelector: React.FC<SavedViewSelectorProps> = ({
 }) => {
   const openingSaveDialogRef = useRef(false);
 
-  const triggerLabel =
-    activeState.kind === "all"
-      ? "All tasks"
-      : activeState.kind === "saved"
-        ? activeState.view.name
-        : "Custom";
-
-  const isSavedViewActive = activeState.kind === "saved";
+  const triggerLabel = getTriggerLabel(activeState, isLoading);
+  const isSavedViewActive = activeState?.kind === "saved";
 
   return (
     <DropdownMenu>
@@ -53,6 +69,7 @@ export const SavedViewSelector: React.FC<SavedViewSelectorProps> = ({
           ref={triggerRef}
           type="button"
           aria-label={`View: ${triggerLabel}`}
+          aria-busy={activeState === null && isLoading ? true : undefined}
           className={cn(
             "gap-xs px-sm text-label-sm inline-flex h-8 max-w-56 shrink-0 items-center rounded-md border transition-colors duration-150 ease-out",
             isSavedViewActive
@@ -94,7 +111,7 @@ export const SavedViewSelector: React.FC<SavedViewSelectorProps> = ({
             className="justify-between"
           >
             <span className="truncate">All tasks</span>
-            {activeState.kind === "all" ? (
+            {activeState?.kind === "all" ? (
               <Check
                 aria-hidden="true"
                 className="text-accent-ink h-4 w-4 shrink-0"
@@ -104,7 +121,7 @@ export const SavedViewSelector: React.FC<SavedViewSelectorProps> = ({
 
           {savedViews.map((view) => {
             const isActive =
-              activeState.kind === "saved" && activeState.view.id === view.id;
+              activeState?.kind === "saved" && activeState.view.id === view.id;
             const isOptimistic = isOptimisticSavedView(view);
 
             return (
@@ -146,9 +163,21 @@ export const SavedViewSelector: React.FC<SavedViewSelectorProps> = ({
               </div>
             );
           })}
+
+          {isLoading && savedViews.length === 0 ? (
+            <p className="px-sm py-xs text-caption text-text-secondary">
+              Loading saved views…
+            </p>
+          ) : null}
+
+          {hasLoadError && savedViews.length === 0 ? (
+            <p className="px-sm py-xs text-caption text-error-ink">
+              Could not load saved views
+            </p>
+          ) : null}
         </DropdownMenuGroup>
 
-        {activeState.kind === "custom" ? (
+        {activeState?.kind === "custom" ? (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem

@@ -70,14 +70,6 @@ export function useCreateSavedView({
         return;
       }
 
-      if (!context.hadExistingList) {
-        queryClient.setQueryData<Array<SavedView> | undefined>(
-          queryKey,
-          undefined,
-        );
-        return;
-      }
-
       queryClient.setQueryData<Array<SavedView>>(queryKey, (current) =>
         current
           ? current.filter((view) => view.id !== context.optimisticId)

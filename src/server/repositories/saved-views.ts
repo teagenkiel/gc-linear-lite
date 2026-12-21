@@ -1,14 +1,23 @@
 import "server-only";
 
-import { taskFiltersSchema } from "@/lib/schemas/filter";
+import { z } from "zod";
+
+import { isTaskFiltersEmpty } from "@/lib/filters/specs";
+import {
+  taskAssigneeFilterValueSchema,
+  taskFiltersSchema,
+  taskPointsFilterValueSchema,
+} from "@/lib/schemas/filter";
+import { taskPrioritySchema, taskTypeSchema } from "@/lib/schemas/task";
 import type { TaskFilters } from "@/lib/types/filter";
-import { EMPTY_TASK_FILTERS } from "@/lib/types/filter";
 import type { SavedView } from "@/lib/types/saved-view";
 import { db } from "@/server/db";
 import type {
   Prisma,
   SavedView as PrismaSavedView,
 } from "@/server/generated/prisma/client";
+
+const rawFilterRecordSchema = z.record(z.string(), z.unknown());
 
 function isUniqueConstraintError(error: unknown): boolean {
   return (
@@ -19,18 +28,56 @@ function isUniqueConstraintError(error: unknown): boolean {
   );
 }
 
-function parseStoredFilters(raw: Prisma.JsonValue): TaskFilters {
-  const parsed = taskFiltersSchema.safeParse(raw);
-  return parsed.success ? parsed.data : EMPTY_TASK_FILTERS;
+function filterValidItems<T>(raw: unknown, itemSchema: z.ZodType<T>): Array<T> {
+  if (!Array.isArray(raw)) {
+    return [];
+  }
+
+  const valid: Array<T> = [];
+  for (const item of raw) {
+    const parsed = itemSchema.safeParse(item);
+    if (parsed.success) {
+      valid.push(parsed.data);
+    }
+  }
+
+  return valid;
 }
 
-function toSavedView(record: PrismaSavedView): SavedView {
+function parseStoredFilters(raw: Prisma.JsonValue): TaskFilters | null {
+  const full = taskFiltersSchema.safeParse(raw);
+  if (full.success) {
+    return isTaskFiltersEmpty(full.data) ? null : full.data;
+  }
+
+  const recordResult = rawFilterRecordSchema.safeParse(raw);
+  if (!recordResult.success) {
+    return null;
+  }
+
+  const record = recordResult.data;
+  const recovered: TaskFilters = {
+    assignee: filterValidItems(record.assignee, taskAssigneeFilterValueSchema),
+    priority: filterValidItems(record.priority, taskPrioritySchema),
+    points: filterValidItems(record.points, taskPointsFilterValueSchema),
+    type: filterValidItems(record.type, taskTypeSchema),
+  };
+
+  return isTaskFiltersEmpty(recovered) ? null : recovered;
+}
+
+function toSavedView(record: PrismaSavedView): SavedView | null {
+  const filters = parseStoredFilters(record.filters);
+  if (!filters) {
+    return null;
+  }
+
   return {
     id: record.id,
     userId: record.userId,
     teamId: record.teamId,
     name: record.name,
-    filters: parseStoredFilters(record.filters),
+    filters,
     createdAt: record.createdAt.toISOString(),
   };
 }
@@ -47,17 +94,27 @@ export async function listSavedViewsByUserAndTeam(
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
 
-  return records.map(toSavedView);
+  const views: Array<SavedView> = [];
+  for (const record of records) {
+    const view = toSavedView(record);
+    if (view) {
+      views.push(view);
+    }
+  }
+
+  return views;
 }
 
 export async function findSavedViewById(
   viewId: string,
-): Promise<SavedView | null> {
-  const record = await db.savedView.findUnique({
+): Promise<{ id: string; userId: string } | null> {
+  return db.savedView.findUnique({
     where: { id: viewId },
+    select: {
+      id: true,
+      userId: true,
+    },
   });
-
-  return record ? toSavedView(record) : null;
 }
 
 export type CreateSavedViewRecordInput = {
@@ -83,7 +140,12 @@ export async function createSavedViewRecord(
       },
     });
 
-    return { ok: true, savedView: toSavedView(created) };
+    const savedView = toSavedView(created);
+    if (!savedView) {
+      throw new Error("Created saved view failed filter validation.");
+    }
+
+    return { ok: true, savedView };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
       return { ok: false, code: "DUPLICATE_NAME" };
