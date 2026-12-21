@@ -10,6 +10,7 @@ import { Button } from "@/components/primitives/Button";
 import { CollapsibleSection } from "@/components/primitives/CollapsibleSection";
 import { BacklogGrid } from "@/components/views/BacklogGrid";
 import { InFlightGrid } from "@/components/views/InFlightGrid";
+import { SavedViewControl } from "@/components/views/SavedViewControl";
 import { TeamFilterBar } from "@/components/views/TeamFilterBar";
 import { useCreateTask } from "@/hooks/mutations/useCreateTask";
 import type { UpdateTaskVariables } from "@/hooks/mutations/useUpdateTask";
@@ -129,6 +130,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     sessionKey: 0,
     serverError: null,
   });
+  const [isSaveViewDialogOpen, setIsSaveViewDialogOpen] = useState(false);
   const [editSessionKey, setEditSessionKey] = useState(0);
   const [isInFlightExpanded, setIsInFlightExpanded] = useState(true);
   const [failedEditsByIdentifier, setFailedEditsByIdentifier] = useState<
@@ -143,8 +145,13 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     refetch,
   } = useTeamTasks(team.id);
   const { taskIdentifier, setTaskIdentifier } = useTaskQueryParam();
-  const { filters, hasActiveFilters, toggleFilterValue, clearFilters } =
-    useTaskFilters(members);
+  const {
+    filters,
+    hasActiveFilters,
+    setFilters,
+    toggleFilterValue,
+    clearFilters,
+  } = useTaskFilters(members);
   const { selectedTaskId, clearSelection, registerTeamSurface } =
     useTaskQuickView();
 
@@ -266,8 +273,9 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   }, [registerTeamSurface]);
 
   useEffect(() => {
-    isAnyDialogOpenRef.current = createDialog.open || editingTask !== null;
-  }, [createDialog.open, editingTask]);
+    isAnyDialogOpenRef.current =
+      createDialog.open || editingTask !== null || isSaveViewDialogOpen;
+  }, [createDialog.open, editingTask, isSaveViewDialogOpen]);
 
   const activeEditKey = editingTask?.identifier.toUpperCase() ?? null;
   const activeEditRecovery = activeEditKey
@@ -500,13 +508,25 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
           </Button>
         </div>
 
-        <TeamFilterBar
-          filters={filters}
-          members={members}
+        <SavedViewControl
+          teamId={team.id}
           currentUserId={currentUserId}
-          onToggleFilter={toggleFilterValue}
-          onClearFilters={clearFilters}
-        />
+          filters={filters}
+          isAnyDialogOpenRef={isAnyDialogOpenRef}
+          onSelectFilters={setFilters}
+          onDialogOpenChange={setIsSaveViewDialogOpen}
+        >
+          {(savedViewSelector) => (
+            <TeamFilterBar
+              filters={filters}
+              members={members}
+              currentUserId={currentUserId}
+              leadingSlot={savedViewSelector}
+              onToggleFilter={toggleFilterValue}
+              onClearFilters={clearFilters}
+            />
+          )}
+        </SavedViewControl>
       </header>
 
       <main className="px-lg py-lg sm:px-xl space-y-lg flex-1">

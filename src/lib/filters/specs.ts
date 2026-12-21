@@ -107,6 +107,15 @@ export function filterValidAssignees(
   );
 }
 
+export function deduplicateTaskFilters(filters: TaskFilters): TaskFilters {
+  return {
+    assignee: Array.from(new Set(filters.assignee)),
+    priority: Array.from(new Set(filters.priority)),
+    points: Array.from(new Set(filters.points)),
+    type: Array.from(new Set(filters.type)),
+  };
+}
+
 export function isTaskFiltersEmpty(filters: TaskFilters): boolean {
   return TASK_FILTER_FIELD_ORDER.every((key) => filters[key].length === 0);
 }
