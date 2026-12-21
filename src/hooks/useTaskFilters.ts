@@ -3,16 +3,13 @@
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 
-import { isTaskFiltersEmpty } from "@/lib/filters/specs";
+import { filterValidAssignees, isTaskFiltersEmpty } from "@/lib/filters/specs";
 import {
   parseTaskFiltersFromSearchParams,
   serializeTaskFiltersToSearchParams,
 } from "@/lib/filters/url";
 import type { TaskFilterFieldKey, TaskFilters } from "@/lib/types/filter";
-import {
-  EMPTY_TASK_FILTERS,
-  UNASSIGNED_FILTER_VALUE,
-} from "@/lib/types/filter";
+import { EMPTY_TASK_FILTERS } from "@/lib/types/filter";
 import type { TeamMember } from "@/lib/types/team";
 
 export function useTaskFilters(members?: ReadonlyArray<TeamMember>) {
@@ -33,15 +30,10 @@ export function useTaskFilters(members?: ReadonlyArray<TeamMember>) {
 
   const setFilters = useCallback(
     (nextFilters: TaskFilters) => {
-      const sanitizedFilters = validAssigneeIds
-        ? {
-            ...nextFilters,
-            assignee: nextFilters.assignee.filter(
-              (id) =>
-                id === UNASSIGNED_FILTER_VALUE || validAssigneeIds.has(id),
-            ),
-          }
-        : nextFilters;
+      const sanitizedFilters: TaskFilters = {
+        ...nextFilters,
+        assignee: filterValidAssignees(nextFilters.assignee, validAssigneeIds),
+      };
 
       const currentParams = new URLSearchParams(window.location.search);
       const currentQuery = currentParams.toString();
@@ -70,8 +62,7 @@ export function useTaskFilters(members?: ReadonlyArray<TeamMember>) {
       const currentValues = currentFilters[field] as ReadonlyArray<
         TaskFilters[K][number]
       >;
-      const exists = currentValues.includes(value);
-      const nextValues = exists
+      const nextValues = currentValues.includes(value)
         ? currentValues.filter((item) => item !== value)
         : [...currentValues, value];
 

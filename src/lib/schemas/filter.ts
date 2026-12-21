@@ -15,5 +15,3 @@ export const taskFiltersSchema = z.object({
   priority: z.array(taskPrioritySchema).default([]),
   points: z.array(taskPointsFilterValueSchema).default([]),
 });
-
-export type TaskFiltersInput = z.input<typeof taskFiltersSchema>;

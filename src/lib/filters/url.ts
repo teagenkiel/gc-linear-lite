@@ -1,12 +1,10 @@
 import {
   TASK_FILTER_FIELD_SPECS,
   canonicalizeTaskFilters,
+  filterValidAssignees,
 } from "@/lib/filters/specs";
 import type { TaskFilterFieldKey, TaskFilters } from "@/lib/types/filter";
-import {
-  TASK_FILTER_FIELD_ORDER,
-  UNASSIGNED_FILTER_VALUE,
-} from "@/lib/types/filter";
+import { TASK_FILTER_FIELD_ORDER } from "@/lib/types/filter";
 
 type SearchParamsLike = Pick<URLSearchParams, "getAll" | "toString">;
 
@@ -19,10 +17,9 @@ function parseFieldFromSearchParams<K extends TaskFilterFieldKey>(
   key: K,
 ): TaskFilters[K] {
   const spec = TASK_FILTER_FIELD_SPECS[key];
-  const rawEntries = searchParams.getAll(spec.paramName);
   const parsedValues: Array<TaskFilters[K][number]> = [];
 
-  for (const entry of rawEntries) {
+  for (const entry of searchParams.getAll(key)) {
     for (const token of entry.split(",")) {
       const parsed = spec.parseToken(token);
       if (parsed !== null) {
@@ -38,16 +35,11 @@ export function parseTaskFiltersFromSearchParams(
   searchParams: SearchParamsLike,
   options?: ParseTaskFiltersOptions,
 ): TaskFilters {
-  const rawAssignees = parseFieldFromSearchParams(searchParams, "assignee");
-  const validAssigneeIds = options?.validAssigneeIds;
-  const assignee = validAssigneeIds
-    ? rawAssignees.filter(
-        (id) => id === UNASSIGNED_FILTER_VALUE || validAssigneeIds.has(id),
-      )
-    : rawAssignees;
-
   return {
-    assignee,
+    assignee: filterValidAssignees(
+      parseFieldFromSearchParams(searchParams, "assignee"),
+      options?.validAssigneeIds,
+    ),
     priority: parseFieldFromSearchParams(searchParams, "priority"),
     points: parseFieldFromSearchParams(searchParams, "points"),
   };
@@ -60,13 +52,10 @@ function serializeFieldToSearchParams<K extends TaskFilterFieldKey>(
 ): void {
   const spec = TASK_FILTER_FIELD_SPECS[key];
   const values = canonical[key];
-  params.delete(spec.paramName);
+  params.delete(key);
 
   if (values.length > 0) {
-    params.set(
-      spec.paramName,
-      values.map((value) => spec.formatToken(value)).join(","),
-    );
+    params.set(key, values.map((value) => spec.formatToken(value)).join(","));
   }
 }
 

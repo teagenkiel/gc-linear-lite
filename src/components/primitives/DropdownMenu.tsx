@@ -8,7 +8,6 @@ import {
   Group as DropdownMenuGroupPrimitive,
   Item as DropdownMenuItemPrimitive,
   ItemIndicator as DropdownMenuItemIndicatorPrimitive,
-  Label as DropdownMenuLabelPrimitive,
   Portal as DropdownMenuPortalPrimitive,
   Root as DropdownMenuRootPrimitive,
   Separator as DropdownMenuSeparatorPrimitive,
@@ -103,21 +102,6 @@ export const DropdownMenuCheckboxItem: React.FC<
       </span>
       {children}
     </DropdownMenuCheckboxItemPrimitive>
-  );
-};
-
-export const DropdownMenuLabel: React.FC<
-  React.ComponentProps<typeof DropdownMenuLabelPrimitive>
-> = ({ className, ...props }) => {
-  return (
-    <DropdownMenuLabelPrimitive
-      data-slot="dropdown-menu-label"
-      className={cn(
-        "px-sm py-xs text-label-sm text-text-secondary select-none",
-        className,
-      )}
-      {...props}
-    />
   );
 };
 

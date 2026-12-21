@@ -30,8 +30,6 @@ export const POINTS_FILTER_ORDER: ReadonlyArray<TaskPointsFilterValue> = [
 ];
 
 type FilterFieldSpec<K extends TaskFilterFieldKey> = {
-  key: K;
-  paramName: string;
   parseToken: (raw: string) => TaskFilters[K][number] | null;
   formatToken: (value: TaskFilters[K][number]) => string;
   canonicalize: (
@@ -61,6 +59,17 @@ function compareCodePoint(a: string, b: string): number {
   return 0;
 }
 
+function parseAssigneeToken(raw: string): TaskAssigneeFilterValue | null {
+  const trimmed = raw.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+
+  return trimmed.toLowerCase() === UNASSIGNED_FILTER_VALUE
+    ? UNASSIGNED_FILTER_VALUE
+    : trimmed;
+}
+
 function canonicalizeOrdered<T>(
   values: ReadonlyArray<T>,
   order: ReadonlyArray<T>,
@@ -74,15 +83,10 @@ function canonicalizeAssignees(
 ): Array<TaskAssigneeFilterValue> {
   const unique = new Set<string>();
   for (const raw of values) {
-    const trimmed = raw.trim();
-    if (trimmed.length === 0) {
-      continue;
+    const normalized = parseAssigneeToken(raw);
+    if (normalized !== null) {
+      unique.add(normalized);
     }
-    unique.add(
-      trimmed.toLowerCase() === UNASSIGNED_FILTER_VALUE
-        ? UNASSIGNED_FILTER_VALUE
-        : trimmed,
-    );
   }
 
   return Array.from(unique).toSorted((a, b) => {
@@ -100,29 +104,13 @@ export const TASK_FILTER_FIELD_SPECS: {
   [K in TaskFilterFieldKey]: FilterFieldSpec<K>;
 } = {
   assignee: {
-    key: "assignee",
-    paramName: "assignee",
-    parseToken: (raw) => {
-      const trimmed = raw.trim();
-      if (trimmed.length === 0) {
-        return null;
-      }
-      return trimmed.toLowerCase() === UNASSIGNED_FILTER_VALUE
-        ? UNASSIGNED_FILTER_VALUE
-        : trimmed;
-    },
+    parseToken: parseAssigneeToken,
     formatToken: (value) => value,
     canonicalize: canonicalizeAssignees,
-    matches: (task, values) => {
-      if (task.assignee === null) {
-        return values.includes(UNASSIGNED_FILTER_VALUE);
-      }
-      return values.includes(task.assignee.id);
-    },
+    matches: (task, values) =>
+      values.includes(task.assignee?.id ?? UNASSIGNED_FILTER_VALUE),
   },
   priority: {
-    key: "priority",
-    paramName: "priority",
     parseToken: (raw) => PRIORITY_LOOKUP.get(raw.trim().toLowerCase()) ?? null,
     formatToken: (value) => value.toLowerCase(),
     canonicalize: (values) =>
@@ -130,19 +118,26 @@ export const TASK_FILTER_FIELD_SPECS: {
     matches: (task, values) => values.includes(task.priority),
   },
   points: {
-    key: "points",
-    paramName: "points",
     parseToken: (raw) => POINTS_LOOKUP.get(raw.trim().toLowerCase()) ?? null,
     formatToken: String,
     canonicalize: (values) => canonicalizeOrdered(values, POINTS_FILTER_ORDER),
-    matches: (task, values) => {
-      if (task.points === null) {
-        return values.includes(UNESTIMATED_FILTER_VALUE);
-      }
-      return values.includes(task.points);
-    },
+    matches: (task, values) =>
+      values.includes(task.points ?? UNESTIMATED_FILTER_VALUE),
   },
 };
+
+export function filterValidAssignees(
+  assignees: ReadonlyArray<TaskAssigneeFilterValue>,
+  validAssigneeIds?: ReadonlySet<string>,
+): Array<TaskAssigneeFilterValue> {
+  if (!validAssigneeIds) {
+    return Array.from(assignees);
+  }
+
+  return assignees.filter(
+    (id) => id === UNASSIGNED_FILTER_VALUE || validAssigneeIds.has(id),
+  );
+}
 
 export function canonicalizeTaskFilters(filters: TaskFilters): TaskFilters {
   return {
@@ -156,7 +151,7 @@ export function isTaskFiltersEmpty(filters: TaskFilters): boolean {
   return TASK_FILTER_FIELD_ORDER.every((key) => filters[key].length === 0);
 }
 
-export function getCanonicalTaskFiltersKey(filters: TaskFilters): string {
+function getCanonicalTaskFiltersKey(filters: TaskFilters): string {
   const canonical = canonicalizeTaskFilters(filters);
   const orderedEntries = TASK_FILTER_FIELD_ORDER.map((key) => [
     key,

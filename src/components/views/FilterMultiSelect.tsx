@@ -32,6 +32,36 @@ type FilterMultiSelectProps<T extends string | number> = {
   onToggle: (value: T) => void;
 };
 
+function formatFilterButtonLabel<T extends string | number>(
+  label: string,
+  selectedValues: ReadonlyArray<T>,
+  groups: ReadonlyArray<FilterOptionGroup<T>>,
+): string {
+  if (selectedValues.length === 0) {
+    return label;
+  }
+
+  if (selectedValues.length > 1) {
+    return `${label}: ${selectedValues.length}`;
+  }
+
+  const singleValue = selectedValues[0];
+  if (singleValue === undefined) {
+    return label;
+  }
+
+  for (const group of groups) {
+    const matched = group.options.find(
+      (option) => option.value === singleValue,
+    );
+    if (matched) {
+      return `${label}: ${matched.label}`;
+    }
+  }
+
+  return `${label}: ${String(singleValue)}`;
+}
+
 export function FilterMultiSelect<T extends string | number>({
   label,
   selectedValues,
@@ -39,25 +69,11 @@ export function FilterMultiSelect<T extends string | number>({
   onToggle,
 }: FilterMultiSelectProps<T>): React.ReactElement {
   const nonEmptyGroups = groups.filter((group) => group.options.length > 0);
-  const labelByValue = new Map<T, string>();
-  for (const group of nonEmptyGroups) {
-    for (const option of group.options) {
-      labelByValue.set(option.value, option.label);
-    }
-  }
-
-  let buttonText = label;
-  if (selectedValues.length === 1) {
-    const singleValue = selectedValues[0];
-    const singleLabel =
-      singleValue !== undefined
-        ? (labelByValue.get(singleValue) ?? String(singleValue))
-        : "";
-    buttonText = `${label}: ${singleLabel}`;
-  } else if (selectedValues.length > 1) {
-    buttonText = `${label}: ${selectedValues.length}`;
-  }
-
+  const buttonText = formatFilterButtonLabel(
+    label,
+    selectedValues,
+    nonEmptyGroups,
+  );
   const isActive = selectedValues.length > 0;
 
   return (
@@ -88,22 +104,19 @@ export function FilterMultiSelect<T extends string | number>({
           <Fragment key={group.id}>
             {groupIndex > 0 ? <DropdownMenuSeparator /> : null}
             <DropdownMenuGroup>
-              {group.options.map((option) => {
-                const isChecked = selectedValues.includes(option.value);
-                return (
-                  <DropdownMenuCheckboxItem
-                    key={String(option.value)}
-                    checked={isChecked}
-                    onCheckedChange={() => onToggle(option.value)}
-                    onSelect={(event) => event.preventDefault()}
-                  >
-                    <span className="gap-xs flex min-w-0 items-center">
-                      {option.icon ?? null}
-                      <span className="truncate">{option.label}</span>
-                    </span>
-                  </DropdownMenuCheckboxItem>
-                );
-              })}
+              {group.options.map((option) => (
+                <DropdownMenuCheckboxItem
+                  key={String(option.value)}
+                  checked={selectedValues.includes(option.value)}
+                  onCheckedChange={() => onToggle(option.value)}
+                  onSelect={(event) => event.preventDefault()}
+                >
+                  <span className="gap-xs flex min-w-0 items-center">
+                    {option.icon ?? null}
+                    <span className="truncate">{option.label}</span>
+                  </span>
+                </DropdownMenuCheckboxItem>
+              ))}
             </DropdownMenuGroup>
           </Fragment>
         ))}
