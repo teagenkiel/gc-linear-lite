@@ -43,7 +43,7 @@ export function hasAssigneeForStartedStatus(
   return status === TaskStatus.Open || assigneeId !== null;
 }
 
-const baseTaskFieldsSchema = z.object({
+export const createTaskSchema = z.object({
   title: taskTitleSchema,
   description: taskDescriptionSchema,
   priority: taskPrioritySchema,
@@ -52,11 +52,7 @@ const baseTaskFieldsSchema = z.object({
   assigneeId: taskAssigneeIdSchema,
 });
 
-export const createTaskSchema = baseTaskFieldsSchema.extend({
-  type: taskTypeSchema.default(TaskType.Feature),
-});
-
-const taskFieldsSchema = baseTaskFieldsSchema.extend({
+const taskFieldsSchema = createTaskSchema.extend({
   status: taskStatusSchema,
 });
 
@@ -67,7 +63,7 @@ export const advanceTaskStatusSchema = z.object({
   fromStatus: taskStatusSchema,
 });
 
-export type CreateTaskInput = z.input<typeof createTaskSchema>;
+export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type UpdateTaskInput = z.infer<typeof updateTaskSchema>;
 export type AdvanceTaskStatusInput = z.infer<typeof advanceTaskStatusSchema>;
 
