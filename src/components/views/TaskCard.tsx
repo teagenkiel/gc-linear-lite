@@ -42,7 +42,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   return (
     <button
       type="button"
-      tabIndex={isOptimistic ? -1 : isTabStop ? 0 : -1}
+      tabIndex={!isOptimistic && isTabStop ? 0 : -1}
       data-task-id={task.id}
       data-task-identifier={task.identifier}
       data-grid-section={section}

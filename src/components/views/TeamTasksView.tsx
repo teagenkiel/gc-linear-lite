@@ -11,7 +11,7 @@ import { InFlightGrid } from "@/components/views/InFlightGrid";
 import { SavedViewControl } from "@/components/views/SavedViewControl";
 import { TeamFilterBar } from "@/components/views/TeamFilterBar";
 import {
-  FailedEditBanners,
+  TaskRecoveryBanners,
   TeamHomeErrorBanner,
   TeamHomeSkeleton,
 } from "@/components/views/TeamHomeStates";
@@ -164,7 +164,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
       </header>
 
       <main className="px-lg py-lg sm:px-xl space-y-lg flex-1">
-        <FailedEditBanners
+        <TaskRecoveryBanners
           failedCreateDraft={dialogs.failedCreateDraft}
           failedEdits={dialogs.backgroundFailedEdits}
           onReopenCreateDraft={dialogs.reopenFailedCreate}

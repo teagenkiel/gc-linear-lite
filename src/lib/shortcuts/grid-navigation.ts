@@ -171,20 +171,12 @@ function findNearestHorizontal(
     return null;
   }
 
-  if (direction === "right") {
-    const toRight = row.cards.find(
-      (card) => card.contentX >= anchor.contentX - 1,
-    );
-    if (toRight) {
-      return toRight.taskId;
-    }
-  } else {
-    const toLeft = row.cards.findLast(
-      (card) => card.contentX <= anchor.contentX + 1,
-    );
-    if (toLeft) {
-      return toLeft.taskId;
-    }
+  const candidate =
+    direction === "right"
+      ? row.cards.find((card) => card.contentX >= anchor.contentX - 1)
+      : row.cards.findLast((card) => card.contentX <= anchor.contentX + 1);
+  if (candidate) {
+    return candidate.taskId;
   }
 
   if (row.section === "backlog") {

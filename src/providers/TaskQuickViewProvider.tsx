@@ -101,15 +101,12 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
 
   const closeQuickView = useCallback(() => {
     const closedTaskId = selectedTaskId;
-    pointerTaskIdRef.current = null;
-    cancelHoverTimer();
-    setSelected(null);
-    setHovered(null);
+    clearSelection();
 
     if (closedTaskId) {
       surfaceHandlersRef.current?.onQuickViewClosed?.(closedTaskId);
     }
-  }, [cancelHoverTimer, selectedTaskId]);
+  }, [clearSelection, selectedTaskId]);
 
   const selectTask = useCallback(
     (taskId: string) => {

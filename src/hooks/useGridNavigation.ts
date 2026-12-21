@@ -49,39 +49,27 @@ function getFirstReadingOrderTaskId(
   backlogTasks: ReadonlyArray<Task>,
   visibleMembers: ReadonlyArray<TeamMember>,
   currentUserId: string,
-  isInFlightExpanded: boolean,
-  isBacklogExpanded: boolean,
 ): string | null {
-  if (isInFlightExpanded && inFlightTasks.length > 0) {
+  if (inFlightTasks.length > 0) {
     const orderedVisibleMembers = sortTeamMembersForGrid(
       visibleMembers,
       currentUserId,
     );
     for (const status of IN_FLIGHT_READING_STATUS_ORDER) {
       for (const member of orderedVisibleMembers) {
-        const cellTasks = sortTasksForQueue(
+        const firstInCell = sortTasksForQueue(
           inFlightTasks.filter(
-            (task) =>
-              !isOptimisticTask(task) &&
-              task.status === status &&
-              task.assignee?.id === member.id,
+            (task) => task.status === status && task.assignee?.id === member.id,
           ),
-        );
-        if (cellTasks[0]) {
-          return cellTasks[0].id;
+        )[0];
+        if (firstInCell) {
+          return firstInCell.id;
         }
       }
     }
   }
 
-  if (isBacklogExpanded) {
-    const orderedBacklog = sortTasksForQueue(
-      backlogTasks.filter((task) => !isOptimisticTask(task)),
-    );
-    return orderedBacklog[0]?.id ?? null;
-  }
-
-  return null;
+  return sortTasksForQueue(backlogTasks)[0]?.id ?? null;
 }
 
 function firstVisibleTaskId(
@@ -142,6 +130,15 @@ export function useGridNavigation({
     }
   }, []);
 
+  const recordFocusedCard = useCallback(
+    (taskId: string) => {
+      setLastFocusedCardId(taskId);
+      pendingRemovedAnchorRef.current = null;
+      snapshotCardAnchor(taskId);
+    },
+    [snapshotCardAnchor],
+  );
+
   const focusTaskCard = useCallback(
     (
       taskId: string,
@@ -177,13 +174,10 @@ export function useGridNavigation({
         }
       }
 
-      setLastFocusedCardId(taskId);
-      pendingRemovedAnchorRef.current = null;
-      snapshotCardAnchor(taskId);
-
+      recordFocusedCard(taskId);
       return true;
     },
-    [pinTask, snapshotCardAnchor],
+    [pinTask, recordFocusedCard],
   );
 
   const handleTaskMoved = useCallback(
@@ -228,21 +222,25 @@ export function useGridNavigation({
     };
   }, []);
 
+  const visibleInFlightTasks = isInFlightExpanded
+    ? inFlightTasks.filter((task) => !isOptimisticTask(task))
+    : [];
+  const visibleBacklogTasks = isBacklogExpanded
+    ? backlogTasks.filter((task) => !isOptimisticTask(task))
+    : [];
   const renderedSelectableTasks = [
-    ...(isInFlightExpanded ? inFlightTasks : []),
-    ...(isBacklogExpanded ? backlogTasks : []),
-  ].filter((task) => !isOptimisticTask(task));
+    ...visibleInFlightTasks,
+    ...visibleBacklogTasks,
+  ];
   const renderedSelectableIds = new Set(
     renderedSelectableTasks.map((task) => task.id),
   );
 
   const firstReadingOrderTaskId = getFirstReadingOrderTaskId(
-    inFlightTasks,
-    backlogTasks,
+    visibleInFlightTasks,
+    visibleBacklogTasks,
     visibleMembers,
     currentUserId,
-    isInFlightExpanded,
-    isBacklogExpanded,
   );
 
   const tabStopTaskId =
@@ -252,25 +250,25 @@ export function useGridNavigation({
     ) ?? firstReadingOrderTaskId;
 
   const trackedAnchorTaskId = selectedTaskId ?? lastFocusedCardId;
-  const isTrackedAnchorVisible =
-    trackedAnchorTaskId !== null &&
-    renderedSelectableIds.has(trackedAnchorTaskId);
-  const isSelectedTaskVisible =
-    selectedTaskId !== null && renderedSelectableIds.has(selectedTaskId);
-  const isLastFocusedCardVisible =
-    lastFocusedCardId !== null && renderedSelectableIds.has(lastFocusedCardId);
+  const visibleTrackedAnchorId =
+    trackedAnchorTaskId && renderedSelectableIds.has(trackedAnchorTaskId)
+      ? trackedAnchorTaskId
+      : null;
+  const departedTaskId =
+    [selectedTaskId, lastFocusedCardId].find(
+      (id): id is string => id !== null && !renderedSelectableIds.has(id),
+    ) ?? null;
 
   // Keep a grid-relative snapshot of the current card's rendered position so if it leaves
   // the grid, the next arrow press continues from the nearest remaining card.
   useEffect(() => {
-    if (!trackedAnchorTaskId || !isTrackedAnchorVisible) {
+    if (!visibleTrackedAnchorId) {
       return;
     }
 
-    snapshotCardAnchor(trackedAnchorTaskId);
+    snapshotCardAnchor(visibleTrackedAnchorId);
   }, [
-    trackedAnchorTaskId,
-    isTrackedAnchorVisible,
+    visibleTrackedAnchorId,
     tasks,
     filters,
     isInFlightExpanded,
@@ -282,18 +280,7 @@ export function useGridNavigation({
   // selected or last-focused task leaves the visible grids (e.g. moved to Done,
   // filtered out, or section collapsed).
   useEffect(() => {
-    if (!tasks) {
-      return;
-    }
-
-    let departedTaskId: string | null = null;
-    if (selectedTaskId && !isSelectedTaskVisible) {
-      departedTaskId = selectedTaskId;
-    } else if (lastFocusedCardId && !isLastFocusedCardVisible) {
-      departedTaskId = lastFocusedCardId;
-    }
-
-    if (!departedTaskId) {
+    if (!tasks || !departedTaskId) {
       return;
     }
 
@@ -313,36 +300,32 @@ export function useGridNavigation({
       clearSelection();
     }
   }, [
+    departedTaskId,
     selectedTaskId,
     lastFocusedCardId,
-    isSelectedTaskVisible,
-    isLastFocusedCardVisible,
     tasks,
     clearSelection,
   ]);
 
   const handleCardFocus = useCallback(
     (taskId: string) => {
-      setLastFocusedCardId(taskId);
-      pendingRemovedAnchorRef.current = null;
-      snapshotCardAnchor(taskId);
+      recordFocusedCard(taskId);
 
       if (suppressNextFocusSelectRef.current) {
         suppressNextFocusSelectRef.current = false;
         return;
       }
 
-      if (document.activeElement?.hasAttribute("data-restoring-focus")) {
-        return;
-      }
-
-      if (isPointerInteractionRef.current) {
+      if (
+        isPointerInteractionRef.current ||
+        document.activeElement?.hasAttribute("data-restoring-focus")
+      ) {
         return;
       }
 
       pinTask(taskId);
     },
-    [pinTask, snapshotCardAnchor],
+    [pinTask, recordFocusedCard],
   );
 
   function resolveArrowTarget(

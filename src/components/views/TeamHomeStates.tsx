@@ -8,6 +8,51 @@ import type {
   FailedCreateDraft,
 } from "@/hooks/useTaskDialogs";
 
+type ErrorBannerProps = {
+  message: React.ReactNode;
+  actions: React.ReactNode;
+};
+
+const ErrorBanner: React.FC<ErrorBannerProps> = ({ message, actions }) => {
+  return (
+    <div
+      role="alert"
+      className="border-error-ink/25 bg-error-surface px-lg py-md gap-md flex flex-col items-start justify-between rounded-lg border sm:flex-row sm:items-center"
+    >
+      <p className="text-body-md text-error-ink">{message}</p>
+      {actions}
+    </div>
+  );
+};
+
+type DraftRecoveryBannerProps = {
+  message: React.ReactNode;
+  onReopen: () => void;
+  onDismiss: () => void;
+};
+
+const DraftRecoveryBanner: React.FC<DraftRecoveryBannerProps> = ({
+  message,
+  onReopen,
+  onDismiss,
+}) => {
+  return (
+    <ErrorBanner
+      message={message}
+      actions={
+        <div className="gap-sm flex shrink-0 items-center">
+          <Button variant="secondary" size="sm" onClick={onReopen}>
+            Reopen draft
+          </Button>
+          <Button variant="ghost" size="sm" onClick={onDismiss}>
+            Dismiss
+          </Button>
+        </div>
+      }
+    />
+  );
+};
+
 type TeamHomeErrorBannerProps = {
   message: string;
   onRetry: () => void;
@@ -18,15 +63,14 @@ export const TeamHomeErrorBanner: React.FC<TeamHomeErrorBannerProps> = ({
   onRetry,
 }) => {
   return (
-    <div
-      role="alert"
-      className="border-error-ink/25 bg-error-surface px-lg py-md gap-md flex flex-col items-start justify-between rounded-lg border sm:flex-row sm:items-center"
-    >
-      <p className="text-body-md text-error-ink">{message}</p>
-      <Button variant="secondary" size="sm" onClick={onRetry}>
-        Retry
-      </Button>
-    </div>
+    <ErrorBanner
+      message={message}
+      actions={
+        <Button variant="secondary" size="sm" onClick={onRetry}>
+          Retry
+        </Button>
+      }
+    />
   );
 };
 
@@ -65,17 +109,17 @@ export const TeamHomeSkeleton: React.FC = () => {
   );
 };
 
-type FailedEditBannersProps = {
-  failedCreateDraft?: FailedCreateDraft | null;
+type TaskRecoveryBannersProps = {
+  failedCreateDraft: FailedCreateDraft | null;
   failedEdits: ReadonlyArray<EditRecoveryState>;
-  onReopenCreateDraft?: () => void;
-  onDismissCreateDraft?: () => void;
+  onReopenCreateDraft: () => void;
+  onDismissCreateDraft: () => void;
   onReopenDraft: (identifier: string) => void;
   onDismiss: (identifier: string) => void;
 };
 
-export const FailedEditBanners: React.FC<FailedEditBannersProps> = ({
-  failedCreateDraft = null,
+export const TaskRecoveryBanners: React.FC<TaskRecoveryBannersProps> = ({
+  failedCreateDraft,
   failedEdits,
   onReopenCreateDraft,
   onDismissCreateDraft,
@@ -89,61 +133,27 @@ export const FailedEditBanners: React.FC<FailedEditBannersProps> = ({
   return (
     <div className="space-y-sm">
       {failedCreateDraft ? (
-        <div
-          role="alert"
-          className="border-error-ink/25 bg-error-surface px-lg py-md gap-md flex flex-col items-start justify-between rounded-lg border sm:flex-row sm:items-center"
-        >
-          <p className="text-body-md text-error-ink">
-            New task could not be created: {failedCreateDraft.serverError}
-          </p>
-          <div className="gap-sm flex shrink-0 items-center">
-            {onReopenCreateDraft ? (
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={onReopenCreateDraft}
-              >
-                Reopen draft
-              </Button>
-            ) : null}
-            {onDismissCreateDraft ? (
-              <Button variant="ghost" size="sm" onClick={onDismissCreateDraft}>
-                Dismiss
-              </Button>
-            ) : null}
-          </div>
-        </div>
+        <DraftRecoveryBanner
+          message={`New task could not be created: ${failedCreateDraft.serverError}`}
+          onReopen={onReopenCreateDraft}
+          onDismiss={onDismissCreateDraft}
+        />
       ) : null}
 
       {failedEdits.map((failedEdit) => (
-        <div
+        <DraftRecoveryBanner
           key={failedEdit.taskIdentifier}
-          role="alert"
-          className="border-error-ink/25 bg-error-surface px-lg py-md gap-md flex flex-col items-start justify-between rounded-lg border sm:flex-row sm:items-center"
-        >
-          <p className="text-body-md text-error-ink">
-            <span className="text-mono-sm mr-xs font-mono">
-              {failedEdit.taskIdentifier}
-            </span>
-            <span>could not be saved: {failedEdit.serverError}</span>
-          </p>
-          <div className="gap-sm flex shrink-0 items-center">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => onReopenDraft(failedEdit.taskIdentifier)}
-            >
-              Reopen draft
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => onDismiss(failedEdit.taskIdentifier)}
-            >
-              Dismiss
-            </Button>
-          </div>
-        </div>
+          message={
+            <>
+              <span className="text-mono-sm mr-xs font-mono">
+                {failedEdit.taskIdentifier}
+              </span>
+              <span>could not be saved: {failedEdit.serverError}</span>
+            </>
+          }
+          onReopen={() => onReopenDraft(failedEdit.taskIdentifier)}
+          onDismiss={() => onDismiss(failedEdit.taskIdentifier)}
+        />
       ))}
     </div>
   );
