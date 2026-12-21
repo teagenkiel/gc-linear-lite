@@ -22,13 +22,14 @@ import {
   UNASSIGNED_FILTER_VALUE,
   UNESTIMATED_FILTER_VALUE,
 } from "@/lib/types/filter";
-import type { Task, TaskPriority } from "@/lib/types/task";
+import type { Task, TaskAssignee, TaskPriority } from "@/lib/types/task";
 import { TASK_PRIORITY_LABELS } from "@/lib/types/task";
 import type { TeamMember } from "@/lib/types/team";
 
 type TeamFilterBarProps = {
   filters: TaskFilters;
   members: ReadonlyArray<TeamMember>;
+  knownUsers: ReadonlyArray<TaskAssignee>;
   tasks: ReadonlyArray<Task>;
   currentUserId: string;
   leadingSlot?: React.ReactNode;
@@ -42,6 +43,7 @@ type TeamFilterBarProps = {
 export const TeamFilterBar: React.FC<TeamFilterBarProps> = ({
   filters,
   members,
+  knownUsers,
   tasks,
   currentUserId,
   leadingSlot,
@@ -49,7 +51,12 @@ export const TeamFilterBar: React.FC<TeamFilterBarProps> = ({
   onClearFilters,
 }) => {
   const orderedMembers = sortTeamMembersForGrid(members, currentUserId);
-  const formerAssignees = getFormerFilteredAssignees(filters, members, tasks);
+  const formerAssignees = getFormerFilteredAssignees(
+    filters,
+    members,
+    knownUsers,
+    tasks,
+  );
   const hasActiveFilters = !isTaskFiltersEmpty(filters);
 
   const assigneeGroups: Array<FilterOptionGroup<TaskAssigneeFilterValue>> = [
@@ -101,7 +108,7 @@ export const TeamFilterBar: React.FC<TeamFilterBarProps> = ({
 
   return (
     <div
-      role="toolbar"
+      role="group"
       aria-label="Filter tasks"
       className="gap-sm flex flex-wrap items-center"
     >

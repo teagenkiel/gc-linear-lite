@@ -31,7 +31,7 @@ import {
   toCreateTaskInput,
 } from "@/lib/schemas/task";
 import { isOptimisticTask } from "@/lib/tasks/optimistic";
-import type { Task } from "@/lib/types/task";
+import type { Task, TaskAssignee } from "@/lib/types/task";
 import { TaskStatus, isInFlightStatus } from "@/lib/types/task";
 import type { Team, TeamMember } from "@/lib/types/team";
 import type { TaskMovedEvent } from "@/providers/TaskQuickViewProvider";
@@ -39,6 +39,7 @@ import type { TaskMovedEvent } from "@/providers/TaskQuickViewProvider";
 type TeamTasksViewProps = {
   team: Pick<Team, "id" | "name" | "key">;
   members: ReadonlyArray<TeamMember>;
+  knownUsers: ReadonlyArray<TaskAssignee>;
   currentUserId: string;
 };
 
@@ -116,6 +117,7 @@ const TeamHomeSkeleton: React.FC = () => {
 export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   team,
   members,
+  knownUsers,
   currentUserId,
 }) => {
   const newTaskButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -144,7 +146,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   } = useTeamTasks(team.id);
   const { taskIdentifier, setTaskIdentifier } = useTaskQueryParam();
   const { filters, hasActiveFilters, toggleFilterValue, clearFilters } =
-    useTaskFilters();
+    useTaskFilters(knownUsers);
   const { selectedTaskId, clearSelection, registerTeamSurface } =
     useTaskQuickView();
 
@@ -269,18 +271,6 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     isAnyDialogOpenRef.current = createDialog.open || editingTask !== null;
   }, [createDialog.open, editingTask]);
 
-  // Clear selection if the selected task leaves Team Home (e.g. moved to Done).
-  useEffect(() => {
-    if (!selectedTaskId || !tasks) {
-      return;
-    }
-
-    const selectedTask = tasks.find((task) => task.id === selectedTaskId);
-    if (!selectedTask || selectedTask.status === TaskStatus.Done) {
-      clearSelection();
-    }
-  }, [selectedTaskId, tasks, clearSelection]);
-
   const activeEditKey = editingTask?.identifier.toUpperCase() ?? null;
   const activeEditRecovery = activeEditKey
     ? (failedEditsByIdentifier[activeEditKey] ?? null)
@@ -305,6 +295,21 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
   const backlogTasks = filteredTasks.filter(
     (task) => task.status === TaskStatus.Open,
   );
+
+  // Clear selection if the selected task is no longer visible on either grid
+  // (e.g. moved to Done or hidden by active filters).
+  useEffect(() => {
+    if (!selectedTaskId || !tasks) {
+      return;
+    }
+
+    const isVisibleOnGrid =
+      inFlightTasks.some((task) => task.id === selectedTaskId) ||
+      backlogTasks.some((task) => task.id === selectedTaskId);
+    if (!isVisibleOnGrid) {
+      clearSelection();
+    }
+  }, [selectedTaskId, tasks, inFlightTasks, backlogTasks, clearSelection]);
 
   const loadErrorMessage =
     error instanceof Error ? error.message : "Failed to load tasks.";
@@ -500,6 +505,7 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
         <TeamFilterBar
           filters={filters}
           members={members}
+          knownUsers={knownUsers}
           tasks={tasks ?? []}
           currentUserId={currentUserId}
           onToggleFilter={toggleFilterValue}

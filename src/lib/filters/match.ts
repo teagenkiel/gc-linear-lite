@@ -4,7 +4,7 @@ import {
   TASK_FILTER_FIELD_ORDER,
   UNASSIGNED_FILTER_VALUE,
 } from "@/lib/types/filter";
-import type { Task } from "@/lib/types/task";
+import type { Task, TaskAssignee } from "@/lib/types/task";
 import type { TeamMember } from "@/lib/types/team";
 
 function matchesField<K extends TaskFilterFieldKey>(
@@ -53,10 +53,15 @@ export type FormerFilteredAssignee = {
 export function getFormerFilteredAssignees(
   filters: TaskFilters,
   members: ReadonlyArray<TeamMember>,
+  knownUsers: ReadonlyArray<TaskAssignee>,
   tasks: ReadonlyArray<Task>,
 ): Array<FormerFilteredAssignee> {
   const memberIds = new Set(members.map((member) => member.id));
   const nameByUserId = new Map<string, string>();
+
+  for (const user of knownUsers) {
+    nameByUserId.set(user.id, user.name);
+  }
 
   for (const task of tasks) {
     if (task.assignee && !nameByUserId.has(task.assignee.id)) {
@@ -70,9 +75,14 @@ export function getFormerFilteredAssignees(
       continue;
     }
 
+    const name = nameByUserId.get(assigneeId);
+    if (!name) {
+      continue;
+    }
+
     formerAssignees.push({
       id: assigneeId,
-      name: nameByUserId.get(assigneeId) ?? "Former member",
+      name,
     });
   }
 

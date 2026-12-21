@@ -2,14 +2,17 @@ import {
   TASK_FILTER_FIELD_SPECS,
   canonicalizeTaskFilters,
 } from "@/lib/filters/specs";
-import { taskFiltersSchema } from "@/lib/schemas/filter";
 import type { TaskFilterFieldKey, TaskFilters } from "@/lib/types/filter";
 import {
-  EMPTY_TASK_FILTERS,
   TASK_FILTER_FIELD_ORDER,
+  UNASSIGNED_FILTER_VALUE,
 } from "@/lib/types/filter";
 
 type SearchParamsLike = Pick<URLSearchParams, "getAll" | "toString">;
+
+export type ParseTaskFiltersOptions = {
+  validAssigneeIds?: ReadonlySet<string>;
+};
 
 function parseFieldFromSearchParams<K extends TaskFilterFieldKey>(
   searchParams: SearchParamsLike,
@@ -33,17 +36,21 @@ function parseFieldFromSearchParams<K extends TaskFilterFieldKey>(
 
 export function parseTaskFiltersFromSearchParams(
   searchParams: SearchParamsLike,
+  options?: ParseTaskFiltersOptions,
 ): TaskFilters {
-  const candidate = {
-    assignee: parseFieldFromSearchParams(searchParams, "assignee"),
+  const rawAssignees = parseFieldFromSearchParams(searchParams, "assignee");
+  const validAssigneeIds = options?.validAssigneeIds;
+  const assignee = validAssigneeIds
+    ? rawAssignees.filter(
+        (id) => id === UNASSIGNED_FILTER_VALUE || validAssigneeIds.has(id),
+      )
+    : rawAssignees;
+
+  return {
+    assignee,
     priority: parseFieldFromSearchParams(searchParams, "priority"),
     points: parseFieldFromSearchParams(searchParams, "points"),
   };
-
-  const validated = taskFiltersSchema.safeParse(candidate);
-  return validated.success
-    ? canonicalizeTaskFilters(validated.data)
-    : EMPTY_TASK_FILTERS;
 }
 
 function serializeFieldToSearchParams<K extends TaskFilterFieldKey>(
