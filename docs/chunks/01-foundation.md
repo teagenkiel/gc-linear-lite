@@ -71,7 +71,7 @@ Kept as minimal as possible:
   they belong to none.
 - Team page: `/w/[workspaceSlug]/team/[teamKey]`, key lowercased
   (`/w/gc-ai/team/eng`). Unknown slug or key → 404.
-- The app is named **Spectral**; the workspace is "GC AI".
+- The app is named **Rapture**; the workspace is "GC AI".
 - Sidebar (272px): wordmark; **Your teams**; **Browse teams** (others, with
   Join); current user with Sign out. Active team uses `accent-soft` and
   `aria-current="page"`. Team page header shows Join or Leave.

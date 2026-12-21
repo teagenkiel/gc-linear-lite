@@ -10,7 +10,7 @@ import { signOutAction } from "@/app/actions/auth";
 import { Keycap } from "@/components/primitives/Keycap";
 import type { PickerOption } from "@/components/primitives/PickerList";
 import { PickerList } from "@/components/primitives/PickerList";
-import { SpectralMark } from "@/components/primitives/SpectralMark";
+import { RaptureMark } from "@/components/primitives/RaptureMark";
 import { UserAvatar } from "@/components/primitives/UserAvatar";
 import { ShortcutHelpContent } from "@/components/views/ShortcutHelpContent";
 import { TaskQuickView } from "@/components/views/TaskQuickView";
@@ -241,10 +241,10 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
           href={`/w/${workspace.slug}`}
           className="gap-sm flex min-w-0 items-center rounded-md py-0.5"
         >
-          <SpectralMark />
+          <RaptureMark />
           <div className="min-w-0">
             <p className="text-title-sm text-on-surface truncate leading-tight">
-              Spectral
+              Rapture
             </p>
             <p className="text-caption text-text-secondary truncate leading-tight">
               {workspace.name}

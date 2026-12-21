@@ -1,4 +1,4 @@
-# GC Linear Lite
+# Rapture
 
 A lightweight, keyboard-first project tracker where teams plan, assign, and track tasks.
 

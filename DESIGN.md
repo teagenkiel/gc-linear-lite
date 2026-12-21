@@ -1,6 +1,6 @@
 ---
 version: alpha
-name: Spectral
+name: Rapture
 description: A calm, light, keyboard-first workspace design system with navy actions, quiet surfaces, a thermal red-to-blue priority spectrum, and distinct status hues.
 colors:
   primary: "#173C51"
@@ -254,13 +254,13 @@ components:
     padding: "{spacing.sm}"
 ---
 
-# Spectral Design System
+# Rapture Design System
 
 ## Overview
 
-**Spectral** is a calm, light, keyboard-first workspace design system. It pairs a warm cream canvas, crisp white surfaces, quiet 1px hairlines, and deliberate navy actions with an expressive semantic color system inspired by spectral analysis: a thermal red-to-blue priority ramp and non-overlapping status hues that make dense work immediately scannable without visual noise.
+**Rapture** is a calm, light, keyboard-first workspace design system. It pairs a warm cream canvas, crisp white surfaces, quiet 1px hairlines, and deliberate navy actions with an expressive semantic color system: a thermal red-to-blue priority ramp and non-overlapping status hues that make dense work immediately scannable without visual noise.
 
-Visual restraint does the heavy lifting. Structural chrome stays neutral so priority heat, workflow status, keyboard focus, and selection stand out cleanly. The identity uses a simple geometric prism or spectrum-bar mark paired with **Spectral** set in Inter semibold.
+Visual restraint does the heavy lifting. Structural chrome stays neutral so priority heat, workflow status, keyboard focus, and selection stand out cleanly. The identity uses a simple geometric prism or spectrum-bar mark paired with **Rapture** set in Inter semibold.
 
 ## Colors
 

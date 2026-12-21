@@ -16,7 +16,7 @@ import type {
   SeedUserKey,
 } from "./seed-data/shared";
 import { SEED_USERS } from "./seed-data/shared";
-import { SPECTRAL_APP_TEAM } from "./seed-data/spectral-app";
+import { RAPTURE_APP_TEAM } from "./seed-data/rapture-app";
 
 const adapter = new PrismaPg({ connectionString: getEnv().DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
@@ -25,7 +25,7 @@ const SEED_TEAMS: ReadonlyArray<SeedTeamInput> = [
   PRODUCT_TEAM,
   APPLIED_AI_TEAM,
   PLATFORM_TEAM,
-  SPECTRAL_APP_TEAM,
+  RAPTURE_APP_TEAM,
 ];
 
 type SeededUser = {

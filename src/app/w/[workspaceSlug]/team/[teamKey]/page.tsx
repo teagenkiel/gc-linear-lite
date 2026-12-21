@@ -23,21 +23,21 @@ export async function generateMetadata({
   const { workspaceSlug, teamKey } = await params;
   const currentUser = await getCurrentUser();
   if (!currentUser) {
-    return { title: "Spectral" };
+    return { title: "Rapture" };
   }
 
   const workspace = await getWorkspaceBySlug(workspaceSlug);
   if (!workspace) {
-    return { title: "Not found — Spectral" };
+    return { title: "Not found — Rapture" };
   }
 
   const team = await getTeamForUserByKey(workspace.id, teamKey, currentUser.id);
   if (!team) {
-    return { title: "Not found — Spectral" };
+    return { title: "Not found — Rapture" };
   }
 
   return {
-    title: `${team.name} (${team.key}) — Spectral`,
+    title: `${team.name} (${team.key}) — Rapture`,
   };
 }
 

@@ -19,7 +19,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Spectral",
+  title: "Rapture",
   description: "A lightweight, keyboard-first project tracker.",
 };
 
