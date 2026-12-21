@@ -48,6 +48,10 @@ _Avoid_: Severity, importance
 The estimated size of a **Task** on a fixed Fibonacci scale (1, 2, 3, 5, 8). A task without points is **Unestimated**.
 _Avoid_: Estimate, story points, size
 
+**Task Type**:
+What kind of work a **Task** is: Feature (new behaviour a user will notice), Bug (something broken that needs fixing), or Chore (work that isn't user-facing, such as maintenance or cleanup). The set is fixed for every team.
+_Avoid_: Kind, category, label, issue type
+
 **Backlog**:
 A **Team**'s **Tasks** with **Status** Open, whether assigned or not.
 _Avoid_: Todo, queue, icebox

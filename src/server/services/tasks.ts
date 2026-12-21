@@ -82,6 +82,7 @@ export async function createTask(
     description: normalizeTaskDescription(parsed.data.description),
     status: TaskStatus.Open,
     priority: parsed.data.priority,
+    type: parsed.data.type,
     points: parsed.data.points,
     assigneeId: parsed.data.assigneeId,
     creatorId,
@@ -134,6 +135,10 @@ export async function updateTask(
 
   if (parsed.data.priority !== undefined) {
     patch.priority = parsed.data.priority;
+  }
+
+  if (parsed.data.type !== undefined) {
+    patch.type = parsed.data.type;
   }
 
   if (parsed.data.points !== undefined) {

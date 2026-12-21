@@ -59,6 +59,7 @@ export function useCreateTask({
         description: normalizeTaskDescription(input.description),
         status: TaskStatus.Open,
         priority: input.priority,
+        type: input.type,
         points: input.points,
         assignee,
         creatorId: currentUserId,

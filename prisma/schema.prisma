@@ -23,6 +23,12 @@ enum TaskPriority {
   NONE
 }
 
+enum TaskType {
+  FEATURE
+  BUG
+  CHORE
+}
+
 model Workspace {
   id        String   @id @default(cuid())
   name      String
@@ -82,6 +88,7 @@ model Task {
   description String?
   status      TaskStatus   @default(OPEN)
   priority    TaskPriority @default(NONE)
+  type        TaskType     @default(FEATURE)
   points      Int?
   assigneeId  String?
   creatorId   String

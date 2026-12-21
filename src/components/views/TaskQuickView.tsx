@@ -5,6 +5,7 @@ import type React from "react";
 import { useId } from "react";
 
 import { Button } from "@/components/primitives/Button";
+import { TaskTypeIcon } from "@/components/primitives/TaskTypeIcon";
 import { UserAvatar } from "@/components/primitives/UserAvatar";
 import {
   PRIORITY_BADGE_CLASSES,
@@ -16,6 +17,7 @@ import type { Task } from "@/lib/types/task";
 import {
   TASK_PRIORITY_LABELS,
   TASK_STATUS_LABELS,
+  TASK_TYPE_LABELS,
   TaskStatus,
 } from "@/lib/types/task";
 import { cn } from "@/lib/utils";
@@ -46,6 +48,7 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
   const startHintId = useId();
   const statusLabel = TASK_STATUS_LABELS[task.status];
   const priorityLabel = TASK_PRIORITY_LABELS[task.priority];
+  const typeLabel = TASK_TYPE_LABELS[task.type];
   const pointsLabel =
     task.points === null
       ? "Unestimated"
@@ -110,6 +113,11 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
           )}
         >
           {priorityLabel}
+        </span>
+
+        <span className="bg-surface-muted gap-xs px-xs text-label-sm text-text-secondary inline-flex items-center rounded-sm py-0.5">
+          <TaskTypeIcon type={task.type} className="h-3.5 w-3.5" />
+          <span>{typeLabel}</span>
         </span>
 
         <span className="text-caption text-text-secondary px-xs tabular-nums">

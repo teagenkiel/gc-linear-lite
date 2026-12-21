@@ -1,6 +1,7 @@
 import type { Task } from "@/lib/types/task";
 import {
   TASK_PRIORITY_LABELS,
+  TASK_TYPE_LABELS,
   TaskPriority,
   TaskStatus,
 } from "@/lib/types/task";
@@ -48,6 +49,7 @@ export function getTaskCardAriaLabel(
 ): string {
   const parts: Array<string> = [
     task.identifier,
+    TASK_TYPE_LABELS[task.type],
     TASK_PRIORITY_LABELS[task.priority],
     task.title,
   ];

@@ -18,6 +18,14 @@ export const TaskPriority = {
 
 export type TaskPriority = (typeof TaskPriority)[keyof typeof TaskPriority];
 
+export const TaskType = {
+  Feature: "FEATURE",
+  Bug: "BUG",
+  Chore: "CHORE",
+} as const;
+
+export type TaskType = (typeof TaskType)[keyof typeof TaskType];
+
 export const TaskPoints = {
   One: 1,
   Two: 2,
@@ -68,6 +76,12 @@ export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
   [TaskPriority.None]: "None",
 };
 
+export const TASK_TYPE_LABELS: Record<TaskType, string> = {
+  [TaskType.Feature]: "Feature",
+  [TaskType.Bug]: "Bug",
+  [TaskType.Chore]: "Chore",
+};
+
 export type TaskAssignee = {
   id: string;
   name: string;
@@ -82,6 +96,7 @@ export type Task = {
   description: string | null;
   status: TaskStatus;
   priority: TaskPriority;
+  type: TaskType;
   points: TaskPoints | null;
   assignee: TaskAssignee | null;
   creatorId: string;
