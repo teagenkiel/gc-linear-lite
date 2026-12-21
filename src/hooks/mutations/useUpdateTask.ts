@@ -7,21 +7,128 @@ import { taskKeys } from "@/lib/tasks/query-keys";
 import type { Task } from "@/lib/types/task";
 import type { TeamMember } from "@/lib/types/team";
 
+type PatchFieldKey = keyof UpdateTaskInput;
+
+const PATCH_FIELD_KEYS: ReadonlyArray<PatchFieldKey> = [
+  "title",
+  "description",
+  "status",
+  "priority",
+  "type",
+  "points",
+  "assigneeId",
+];
+
+// Monotonic per-task/per-field sequence tracker so an earlier server response or rollback
+// never overwrites a newer in-flight optimistic edit on the same Task.
+let mutationSeqCounter = 0;
+const latestSeqByTaskField = new Map<string, number>();
+
+function fieldSeqKey(taskId: string, field: PatchFieldKey): string {
+  return `${taskId}:${field}`;
+}
+
+function getPatchedFields(patch: UpdateTaskInput): Array<PatchFieldKey> {
+  return PATCH_FIELD_KEYS.filter((field) => patch[field] !== undefined);
+}
+
+function getOwnedFields(
+  taskId: string,
+  context: UpdateTaskContext,
+): Array<PatchFieldKey> {
+  return context.patchedFields.filter(
+    (field) =>
+      latestSeqByTaskField.get(fieldSeqKey(taskId, field)) === context.seq,
+  );
+}
+
+function applyOptimisticPatch(
+  task: Task,
+  patch: UpdateTaskInput,
+  members: ReadonlyArray<TeamMember>,
+): Task {
+  let nextAssignee = task.assignee;
+  if (patch.assigneeId !== undefined) {
+    nextAssignee =
+      patch.assigneeId === null
+        ? null
+        : (members.find((member) => member.id === patch.assigneeId) ??
+          task.assignee);
+  }
+
+  return {
+    ...task,
+    title: patch.title !== undefined ? patch.title : task.title,
+    description:
+      patch.description !== undefined
+        ? normalizeTaskDescription(patch.description)
+        : task.description,
+    status: patch.status !== undefined ? patch.status : task.status,
+    priority: patch.priority !== undefined ? patch.priority : task.priority,
+    type: patch.type !== undefined ? patch.type : task.type,
+    points: patch.points !== undefined ? patch.points : task.points,
+    assignee: nextAssignee,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+function mergeTaskFields(
+  target: Task,
+  source: Task,
+  fields: ReadonlyArray<PatchFieldKey>,
+): Task {
+  const next: Task = { ...target, updatedAt: source.updatedAt };
+
+  for (const field of fields) {
+    switch (field) {
+      case "title":
+        next.title = source.title;
+        break;
+      case "description":
+        next.description = source.description;
+        break;
+      case "status":
+        next.status = source.status;
+        break;
+      case "priority":
+        next.priority = source.priority;
+        break;
+      case "type":
+        next.type = source.type;
+        break;
+      case "points":
+        next.points = source.points;
+        break;
+      case "assigneeId":
+        next.assignee = source.assignee;
+        break;
+    }
+  }
+
+  return next;
+}
+
 export type UpdateTaskVariables = {
   taskId: string;
   taskIdentifier: string;
   patch: UpdateTaskInput;
-  submittedSession: number;
+  submittedSession?: number;
 };
 
 type UseUpdateTaskOptions = {
   teamId: string;
   members: ReadonlyArray<TeamMember>;
-  onUpdateError?: (error: Error, variables: UpdateTaskVariables) => void;
+  onUpdateError?: (
+    error: Error,
+    variables: UpdateTaskVariables,
+    previousTask?: Task,
+  ) => void;
 };
 
 type UpdateTaskContext = {
   previousTask: Task | undefined;
+  seq: number;
+  patchedFields: Array<PatchFieldKey>;
 };
 
 export function useUpdateTask({
@@ -43,96 +150,69 @@ export function useUpdateTask({
     onMutate: async ({ taskId, patch }) => {
       await queryClient.cancelQueries({ queryKey });
 
+      const seq = ++mutationSeqCounter;
+      const patchedFields = getPatchedFields(patch);
+      for (const field of patchedFields) {
+        latestSeqByTaskField.set(fieldSeqKey(taskId, field), seq);
+      }
+
       const existingTasks = queryClient.getQueryData<Array<Task>>(queryKey);
       const previousTask = existingTasks?.find((task) => task.id === taskId);
 
-      queryClient.setQueryData<Array<Task>>(queryKey, (current) => {
-        if (!current) {
-          return current;
-        }
+      queryClient.setQueryData<Array<Task>>(queryKey, (current) =>
+        current
+          ? current.map((task) =>
+              task.id === taskId
+                ? applyOptimisticPatch(task, patch, members)
+                : task,
+            )
+          : current,
+      );
 
-        return current.map((task) => {
-          if (task.id !== taskId) {
-            return task;
-          }
-
-          let nextAssignee = task.assignee;
-          if (patch.assigneeId !== undefined) {
-            nextAssignee =
-              patch.assigneeId === null
-                ? null
-                : (members.find((member) => member.id === patch.assigneeId) ??
-                  task.assignee);
-          }
-
-          return {
-            ...task,
-            title: patch.title !== undefined ? patch.title : task.title,
-            description:
-              patch.description !== undefined
-                ? normalizeTaskDescription(patch.description)
-                : task.description,
-            status: patch.status !== undefined ? patch.status : task.status,
-            priority:
-              patch.priority !== undefined ? patch.priority : task.priority,
-            type: patch.type !== undefined ? patch.type : task.type,
-            points: patch.points !== undefined ? patch.points : task.points,
-            assignee: nextAssignee,
-            updatedAt: new Date().toISOString(),
-          };
-        });
-      });
-
-      return { previousTask };
+      return { previousTask, seq, patchedFields };
     },
     onError: (error, variables, context) => {
       const previousTask = context?.previousTask;
-      if (previousTask) {
-        const { taskId, patch } = variables;
+      if (previousTask && context) {
+        const ownedFields = getOwnedFields(variables.taskId, context);
 
-        queryClient.setQueryData<Array<Task>>(queryKey, (current) =>
-          current
-            ? current.map((task) => {
-                if (task.id !== taskId) {
-                  return task;
-                }
-
-                return {
-                  ...task,
-                  title:
-                    patch.title !== undefined ? previousTask.title : task.title,
-                  description:
-                    patch.description !== undefined
-                      ? previousTask.description
-                      : task.description,
-                  status:
-                    patch.status !== undefined
-                      ? previousTask.status
-                      : task.status,
-                  priority:
-                    patch.priority !== undefined
-                      ? previousTask.priority
-                      : task.priority,
-                  type:
-                    patch.type !== undefined ? previousTask.type : task.type,
-                  points:
-                    patch.points !== undefined
-                      ? previousTask.points
-                      : task.points,
-                  assignee:
-                    patch.assigneeId !== undefined
-                      ? previousTask.assignee
-                      : task.assignee,
-                  updatedAt: previousTask.updatedAt,
-                };
-              })
-            : current,
-        );
+        if (ownedFields.length > 0) {
+          queryClient.setQueryData<Array<Task>>(queryKey, (current) =>
+            current
+              ? current.map((task) =>
+                  task.id === variables.taskId
+                    ? mergeTaskFields(task, previousTask, ownedFields)
+                    : task,
+                )
+              : current,
+          );
+        }
       }
 
-      onUpdateError?.(error, variables);
+      onUpdateError?.(error, variables, previousTask);
     },
-    onSettled: (updatedTask) => {
+    onSettled: (updatedTask, _error, variables, context) => {
+      if (context) {
+        const ownedFields = getOwnedFields(variables.taskId, context);
+
+        for (const field of ownedFields) {
+          latestSeqByTaskField.delete(fieldSeqKey(variables.taskId, field));
+        }
+
+        if (updatedTask && ownedFields.length > 0) {
+          queryClient.setQueryData<Array<Task>>(queryKey, (current) =>
+            current
+              ? current.map((task) =>
+                  task.id === updatedTask.id
+                    ? mergeTaskFields(task, updatedTask, ownedFields)
+                    : task,
+                )
+              : [updatedTask],
+          );
+        }
+        return;
+      }
+
       if (!updatedTask) {
         return;
       }

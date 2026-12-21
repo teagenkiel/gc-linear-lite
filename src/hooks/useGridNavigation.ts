@@ -430,6 +430,7 @@ export function useGridNavigation({
     setIsInFlightExpanded,
     isBacklogExpanded,
     setIsBacklogExpanded,
+    renderedSelectableTasks,
     tabStopTaskId,
     handleCardFocus,
     handleTaskMoved,

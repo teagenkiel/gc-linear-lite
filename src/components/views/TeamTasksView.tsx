@@ -18,6 +18,7 @@ import {
 import { useTeamTasks } from "@/hooks/queries/useTeamTasks";
 import { useGridNavigation } from "@/hooks/useGridNavigation";
 import { useTaskDialogs } from "@/hooks/useTaskDialogs";
+import { useTaskFieldShortcuts } from "@/hooks/useTaskFieldShortcuts";
 import { useTaskFilters } from "@/hooks/useTaskFilters";
 import { useTaskQuickView } from "@/hooks/useTaskQuickView";
 import {
@@ -88,6 +89,13 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
     currentUserId,
     filters,
     onEditTask: dialogs.openEditTask,
+  });
+
+  useTaskFieldShortcuts({
+    teamId: team.id,
+    members,
+    currentUserId,
+    renderedSelectableTasks: gridNav.renderedSelectableTasks,
   });
 
   useEffect(() => {

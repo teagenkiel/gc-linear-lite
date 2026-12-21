@@ -27,6 +27,17 @@ export type TaskMovedEvent = {
   toStatus: TaskStatus;
 };
 
+export type QuickViewNotice = {
+  taskId: string;
+  tone: "error" | "info";
+  message: string;
+};
+
+type ScopedQuickViewNotice = {
+  pathname: string;
+  notice: QuickViewNotice;
+};
+
 export type TeamSurfaceRegistration = {
   teamId: string;
   onEditTask: (task: Task) => void;
@@ -40,10 +51,13 @@ export type TaskQuickViewContextValue = {
   hoveredTaskId: string | null;
   activeTaskId: string | null;
   isPinned: boolean;
+  quickViewNotice: QuickViewNotice | null;
   selectTask: (taskId: string) => void;
   pinTask: (taskId: string) => void;
   clearSelection: () => void;
   closeQuickView: () => void;
+  setQuickViewNotice: (notice: QuickViewNotice) => void;
+  clearQuickViewNotice: () => void;
   handleCardHoverStart: (taskId: string) => void;
   handleCardHoverEnd: (taskId: string) => void;
   registerTeamSurface: (registration: TeamSurfaceRegistration | null) => void;
@@ -72,11 +86,17 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
   const [activeTeamId, setActiveTeamId] = useState<string | null>(null);
   const [selected, setSelected] = useState<ScopedTaskId | null>(null);
   const [hovered, setHovered] = useState<ScopedTaskId | null>(null);
+  const [scopedNotice, setScopedNotice] =
+    useState<ScopedQuickViewNotice | null>(null);
 
   const selectedTaskId =
     selected && selected.pathname === pathname ? selected.taskId : null;
   const hoveredTaskId =
     hovered && hovered.pathname === pathname ? hovered.taskId : null;
+  const quickViewNotice =
+    scopedNotice && scopedNotice.pathname === pathname
+      ? scopedNotice.notice
+      : null;
 
   const cancelHoverTimer = useCallback(() => {
     if (hoverTimerRef.current !== null) {
@@ -92,11 +112,23 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
     };
   }, [pathname, cancelHoverTimer]);
 
+  const setQuickViewNotice = useCallback(
+    (nextNotice: QuickViewNotice) => {
+      setScopedNotice({ pathname, notice: nextNotice });
+    },
+    [pathname],
+  );
+
+  const clearQuickViewNotice = useCallback(() => {
+    setScopedNotice(null);
+  }, []);
+
   const clearSelection = useCallback(() => {
     pointerTaskIdRef.current = null;
     cancelHoverTimer();
     setSelected(null);
     setHovered(null);
+    setScopedNotice(null);
   }, [cancelHoverTimer]);
 
   const closeQuickView = useCallback(() => {
@@ -113,6 +145,7 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
       pointerTaskIdRef.current = null;
       cancelHoverTimer();
       setHovered(null);
+      setScopedNotice(null);
       setSelected((previous) =>
         previous && previous.pathname === pathname && previous.taskId === taskId
           ? null
@@ -127,6 +160,13 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
       pointerTaskIdRef.current = null;
       cancelHoverTimer();
       setHovered(null);
+      setScopedNotice((previous) =>
+        previous &&
+        previous.pathname === pathname &&
+        previous.notice.taskId === taskId
+          ? previous
+          : null,
+      );
       setSelected({ pathname, taskId });
     },
     [cancelHoverTimer, pathname],
@@ -172,13 +212,10 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
       setActiveTeamId(registration?.teamId ?? null);
 
       if (!registration) {
-        pointerTaskIdRef.current = null;
-        cancelHoverTimer();
-        setSelected(null);
-        setHovered(null);
+        clearSelection();
       }
     },
-    [cancelHoverTimer],
+    [clearSelection],
   );
 
   const editTask = useCallback((task: Task) => {
@@ -199,10 +236,13 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
       hoveredTaskId,
       activeTaskId,
       isPinned,
+      quickViewNotice,
       selectTask,
       pinTask,
       clearSelection,
       closeQuickView,
+      setQuickViewNotice,
+      clearQuickViewNotice,
       handleCardHoverStart,
       handleCardHoverEnd,
       registerTeamSurface,
@@ -215,10 +255,13 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
       hoveredTaskId,
       activeTaskId,
       isPinned,
+      quickViewNotice,
       selectTask,
       pinTask,
       clearSelection,
       closeQuickView,
+      setQuickViewNotice,
+      clearQuickViewNotice,
       handleCardHoverStart,
       handleCardHoverEnd,
       registerTeamSurface,
