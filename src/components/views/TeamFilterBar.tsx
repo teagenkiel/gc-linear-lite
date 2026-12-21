@@ -3,11 +3,13 @@
 import type React from "react";
 
 import { Button } from "@/components/primitives/Button";
+import { TaskTypeIcon } from "@/components/primitives/TaskTypeIcon";
 import type { FilterOptionGroup } from "@/components/views/FilterMultiSelect";
 import { FilterMultiSelect } from "@/components/views/FilterMultiSelect";
 import {
   POINTS_FILTER_ORDER,
   PRIORITY_FILTER_ORDER,
+  TYPE_FILTER_ORDER,
   isTaskFiltersEmpty,
 } from "@/lib/filters/specs";
 import { sortTeamMembersForGrid } from "@/lib/tasks/sort";
@@ -21,8 +23,8 @@ import {
   UNASSIGNED_FILTER_VALUE,
   UNESTIMATED_FILTER_VALUE,
 } from "@/lib/types/filter";
-import type { TaskPriority } from "@/lib/types/task";
-import { TASK_PRIORITY_LABELS } from "@/lib/types/task";
+import type { TaskPriority, TaskType } from "@/lib/types/task";
+import { TASK_PRIORITY_LABELS, TASK_TYPE_LABELS } from "@/lib/types/task";
 import type { TeamMember } from "@/lib/types/team";
 
 type TeamFilterBarProps = {
@@ -83,6 +85,17 @@ export const TeamFilterBar: React.FC<TeamFilterBarProps> = ({
     },
   ];
 
+  const typeGroups: Array<FilterOptionGroup<TaskType>> = [
+    {
+      id: "type",
+      options: TYPE_FILTER_ORDER.map((taskType) => ({
+        value: taskType,
+        label: TASK_TYPE_LABELS[taskType],
+        icon: <TaskTypeIcon type={taskType} className="h-3.5 w-3.5" />,
+      })),
+    },
+  ];
+
   return (
     <div
       role="group"
@@ -110,6 +123,13 @@ export const TeamFilterBar: React.FC<TeamFilterBarProps> = ({
         selectedValues={filters.points}
         groups={pointsGroups}
         onToggle={(value) => onToggleFilter("points", value)}
+      />
+
+      <FilterMultiSelect
+        label="Task Type"
+        selectedValues={filters.type}
+        groups={typeGroups}
+        onToggle={(value) => onToggleFilter("type", value)}
       />
 
       {hasActiveFilters ? (

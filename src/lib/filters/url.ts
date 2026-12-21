@@ -41,6 +41,7 @@ export function parseTaskFiltersFromSearchParams(
     ),
     priority: parseFieldFromSearchParams(searchParams, "priority"),
     points: parseFieldFromSearchParams(searchParams, "points"),
+    type: parseFieldFromSearchParams(searchParams, "type"),
   };
 }
 

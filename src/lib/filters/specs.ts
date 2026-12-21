@@ -10,7 +10,7 @@ import {
   UNESTIMATED_FILTER_VALUE,
 } from "@/lib/types/filter";
 import type { Task } from "@/lib/types/task";
-import { TaskPoints, TaskPriority } from "@/lib/types/task";
+import { TaskPoints, TaskPriority, TaskType } from "@/lib/types/task";
 
 export const PRIORITY_FILTER_ORDER: ReadonlyArray<TaskPriority> = [
   TaskPriority.Urgent,
@@ -29,6 +29,12 @@ export const POINTS_FILTER_ORDER: ReadonlyArray<TaskPointsFilterValue> = [
   TaskPoints.Eight,
 ];
 
+export const TYPE_FILTER_ORDER: ReadonlyArray<TaskType> = [
+  TaskType.Feature,
+  TaskType.Bug,
+  TaskType.Chore,
+];
+
 type FilterFieldSpec<K extends TaskFilterFieldKey> = {
   parseToken: (raw: string) => TaskFilters[K][number] | null;
   formatToken: (value: TaskFilters[K][number]) => string;
@@ -44,6 +50,10 @@ const PRIORITY_LOOKUP = new Map<string, TaskPriority>(
 
 const POINTS_LOOKUP = new Map<string, TaskPointsFilterValue>(
   POINTS_FILTER_ORDER.map((points) => [String(points).toLowerCase(), points]),
+);
+
+const TYPE_LOOKUP = new Map<string, TaskType>(
+  TYPE_FILTER_ORDER.map((taskType) => [taskType.toLowerCase(), taskType]),
 );
 
 function parseAssigneeToken(raw: string): TaskAssigneeFilterValue | null {
@@ -76,6 +86,11 @@ export const TASK_FILTER_FIELD_SPECS: {
     formatToken: String,
     matches: (task, values) =>
       values.includes(task.points ?? UNESTIMATED_FILTER_VALUE),
+  },
+  type: {
+    parseToken: (raw) => TYPE_LOOKUP.get(raw.trim().toLowerCase()) ?? null,
+    formatToken: (value) => value.toLowerCase(),
+    matches: (task, values) => values.includes(task.type),
   },
 };
 
