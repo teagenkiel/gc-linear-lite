@@ -8,15 +8,19 @@ import type { Task } from "@/lib/types/task";
 
 type BacklogGridProps = {
   tasks: ReadonlyArray<Task>;
+  emptyMessage?: string;
 };
 
-export const BacklogGrid: React.FC<BacklogGridProps> = ({ tasks }) => {
+export const BacklogGrid: React.FC<BacklogGridProps> = ({
+  tasks,
+  emptyMessage = "No open tasks",
+}) => {
   const orderedTasks = sortTasksForQueue(tasks);
 
   if (orderedTasks.length === 0) {
     return (
       <div role="status" className="py-lg text-center">
-        <p className="text-body-md text-text-secondary">No open tasks</p>
+        <p className="text-body-md text-text-secondary">{emptyMessage}</p>
       </div>
     );
   }

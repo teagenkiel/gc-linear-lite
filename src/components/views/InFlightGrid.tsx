@@ -25,17 +25,19 @@ type InFlightGridProps = {
   tasks: ReadonlyArray<Task>;
   members: ReadonlyArray<TeamMember>;
   currentUserId: string;
+  emptyMessage?: string;
 };
 
 export const InFlightGrid: React.FC<InFlightGridProps> = ({
   tasks,
   members,
   currentUserId,
+  emptyMessage = "No members yet",
 }) => {
   if (members.length === 0) {
     return (
       <div role="status" className="py-lg text-center">
-        <p className="text-body-md text-text-secondary">No members yet</p>
+        <p className="text-body-md text-text-secondary">{emptyMessage}</p>
       </div>
     );
   }
