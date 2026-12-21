@@ -17,7 +17,7 @@ export const deleteSavedViewSchema = z.object({
   viewId: z.string().min(1, "Saved view is required."),
 });
 
-export const savedViewSchema = z.object({
+const savedViewSchema = z.object({
   id: z.string(),
   userId: z.string(),
   teamId: z.string(),
@@ -30,8 +30,7 @@ export const listSavedViewsResponseSchema = z.object({
   savedViews: z.array(savedViewSchema),
 });
 
-export type CreateSavedViewInput = z.input<typeof createSavedViewSchema>;
-export type DeleteSavedViewInput = z.infer<typeof deleteSavedViewSchema>;
+export type CreateSavedViewInput = z.infer<typeof createSavedViewSchema>;
 
 // Client form schema & values — kept strictly for client forms.
 export const saveViewFormSchema = z.object({

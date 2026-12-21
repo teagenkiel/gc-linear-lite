@@ -79,19 +79,18 @@ export function useCreateSavedView({
     onSettled: (createdView, _error, _input, context) => {
       if (createdView) {
         queryClient.setQueryData<Array<SavedView>>(queryKey, (current) => {
-          const list = current ?? [];
-          let replaced = false;
-          const next = list
-            .filter((view) => view.id !== createdView.id)
-            .map((view) => {
-              if (view.id === context?.optimisticId) {
-                replaced = true;
-                return createdView;
-              }
-              return view;
-            });
+          const withoutDuplicate = (current ?? []).filter(
+            (view) => view.id !== createdView.id,
+          );
+          const hasOptimistic = withoutDuplicate.some(
+            (view) => view.id === context?.optimisticId,
+          );
 
-          return replaced ? next : [...next, createdView];
+          return hasOptimistic
+            ? withoutDuplicate.map((view) =>
+                view.id === context?.optimisticId ? createdView : view,
+              )
+            : [...withoutDuplicate, createdView];
         });
       }
 

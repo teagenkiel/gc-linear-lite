@@ -5,7 +5,6 @@ import { z } from "zod";
 import { isTaskFiltersEmpty } from "@/lib/filters/specs";
 import {
   taskAssigneeFilterValueSchema,
-  taskFiltersSchema,
   taskPointsFilterValueSchema,
 } from "@/lib/schemas/filter";
 import { taskPrioritySchema, taskTypeSchema } from "@/lib/schemas/task";
@@ -45,25 +44,20 @@ function filterValidItems<T>(raw: unknown, itemSchema: z.ZodType<T>): Array<T> {
 }
 
 function parseStoredFilters(raw: Prisma.JsonValue): TaskFilters | null {
-  const full = taskFiltersSchema.safeParse(raw);
-  if (full.success) {
-    return isTaskFiltersEmpty(full.data) ? null : full.data;
-  }
-
   const recordResult = rawFilterRecordSchema.safeParse(raw);
   if (!recordResult.success) {
     return null;
   }
 
   const record = recordResult.data;
-  const recovered: TaskFilters = {
+  const filters: TaskFilters = {
     assignee: filterValidItems(record.assignee, taskAssigneeFilterValueSchema),
     priority: filterValidItems(record.priority, taskPrioritySchema),
     points: filterValidItems(record.points, taskPointsFilterValueSchema),
     type: filterValidItems(record.type, taskTypeSchema),
   };
 
-  return isTaskFiltersEmpty(recovered) ? null : recovered;
+  return isTaskFiltersEmpty(filters) ? null : filters;
 }
 
 function toSavedView(record: PrismaSavedView): SavedView | null {

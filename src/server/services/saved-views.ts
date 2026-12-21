@@ -1,9 +1,6 @@
 import "server-only";
 
-import {
-  areTaskFiltersEqual,
-  isTaskFiltersEmpty,
-} from "@/lib/filters/specs";
+import { areTaskFiltersEqual, isTaskFiltersEmpty } from "@/lib/filters/specs";
 import type { CreateSavedViewInput } from "@/lib/schemas/saved-view";
 import {
   createSavedViewSchema,
@@ -24,6 +21,8 @@ export type CreateSavedViewResult =
 
 export type DeleteSavedViewResult =
   { ok: true; deletedId: string } | { ok: false; error: string };
+
+const DUPLICATE_VIEW_NAME_ERROR = "A view with that name already exists.";
 
 function deduplicateTaskFilters(filters: TaskFilters): TaskFilters {
   return {
@@ -77,11 +76,13 @@ export async function createSavedView(
   if (existingViews.some((view) => view.name === parsed.data.name)) {
     return {
       ok: false,
-      error: "A view with that name already exists.",
+      error: DUPLICATE_VIEW_NAME_ERROR,
     };
   }
 
-  if (existingViews.some((view) => areTaskFiltersEqual(view.filters, filters))) {
+  if (
+    existingViews.some((view) => areTaskFiltersEqual(view.filters, filters))
+  ) {
     return {
       ok: false,
       error: "A view with these filters already exists.",
@@ -98,7 +99,7 @@ export async function createSavedView(
   if (!created.ok) {
     return {
       ok: false,
-      error: "A view with that name already exists.",
+      error: DUPLICATE_VIEW_NAME_ERROR,
     };
   }
 

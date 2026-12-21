@@ -1,7 +1,7 @@
 "use client";
 
 import type React from "react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { SaveViewDialog } from "@/components/forms/SaveViewDialog";
 import { Button } from "@/components/primitives/Button";
@@ -30,6 +30,26 @@ type SavedViewMutationNotice = {
     filters: TaskFilters;
     serverError: string;
   };
+};
+
+type SavedViewAlertProps = {
+  message: string;
+  actions: React.ReactNode;
+};
+
+const SavedViewAlert: React.FC<SavedViewAlertProps> = ({
+  message,
+  actions,
+}) => {
+  return (
+    <div
+      role="alert"
+      className="border-error-ink/25 bg-error-surface px-md py-xs gap-md flex items-center justify-between rounded-md border"
+    >
+      <p className="text-caption text-error-ink">{message}</p>
+      <div className="gap-xs flex shrink-0 items-center">{actions}</div>
+    </div>
+  );
 };
 
 type SavedViewControlProps = {
@@ -77,10 +97,7 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
 
   const handleDeleteSavedViewError = useCallback(
     (mutationError: Error, variables: DeleteSavedViewVariables) => {
-      const message =
-        mutationError instanceof Error
-          ? mutationError.message
-          : "Could not delete view.";
+      const message = mutationError.message || "Could not delete view.";
       setMutationNotice({
         message: `Could not delete "${variables.viewName}": ${message}`,
       });
@@ -92,10 +109,6 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
     teamId,
     onDeleteError: handleDeleteSavedViewError,
   });
-
-  useEffect(() => {
-    onDialogOpenChange(saveViewDialog.open);
-  }, [saveViewDialog.open, onDialogOpenChange]);
 
   const hasLoadedViews = savedViews !== undefined;
   const resolvedSavedViews = savedViews ?? [];
@@ -109,51 +122,24 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
     activeState = null;
   }
 
-  function handleOpenSaveViewDialog(): void {
+  function openSaveDialog(draft: {
+    initialName: string;
+    filters: TaskFilters;
+    serverError: string | null;
+  }): void {
     setMutationNotice(null);
     isAnyDialogOpenRef.current = true;
     onDialogOpenChange(true);
     setSaveViewDialog((prev) => ({
       open: true,
       sessionKey: prev.sessionKey + 1,
-      initialName: "",
-      filters,
-      serverError: null,
+      initialName: draft.initialName,
+      filters: draft.filters,
+      serverError: draft.serverError,
     }));
   }
 
-  function handleReopenFailedSave(): void {
-    const failedSave = mutationNotice?.failedSave;
-    if (!failedSave) {
-      return;
-    }
-
-    setMutationNotice(null);
-    isAnyDialogOpenRef.current = true;
-    onDialogOpenChange(true);
-    setSaveViewDialog((prev) => ({
-      open: true,
-      sessionKey: prev.sessionKey + 1,
-      initialName: failedSave.name,
-      filters: failedSave.filters,
-      serverError: failedSave.serverError,
-    }));
-  }
-
-  function handleCloseSaveViewDialog(): void {
-    onDialogOpenChange(false);
-    setSaveViewDialog((prev) => ({
-      ...prev,
-      open: false,
-      initialName: "",
-      filters: null,
-      serverError: null,
-    }));
-  }
-
-  function handleSaveViewSubmit(name: string): void {
-    const targetFilters = saveViewDialog.filters ?? filters;
-    setMutationNotice(null);
+  function closeSaveDialog(): void {
     isAnyDialogOpenRef.current = false;
     onDialogOpenChange(false);
     setSaveViewDialog((prev) => ({
@@ -163,15 +149,35 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
       filters: null,
       serverError: null,
     }));
+  }
+
+  function handleOpenSaveViewDialog(): void {
+    openSaveDialog({ initialName: "", filters, serverError: null });
+  }
+
+  function handleReopenFailedSave(): void {
+    const failedSave = mutationNotice?.failedSave;
+    if (!failedSave) {
+      return;
+    }
+
+    openSaveDialog({
+      initialName: failedSave.name,
+      filters: failedSave.filters,
+      serverError: failedSave.serverError,
+    });
+  }
+
+  function handleSaveViewSubmit(name: string): void {
+    const targetFilters = saveViewDialog.filters ?? filters;
+    setMutationNotice(null);
+    closeSaveDialog();
 
     createSavedViewMutation.mutate(
       { name, filters: targetFilters },
       {
         onError: (mutationError) => {
-          const serverError =
-            mutationError instanceof Error
-              ? mutationError.message
-              : "Could not save view.";
+          const serverError = mutationError.message || "Could not save view.";
 
           if (isAnyDialogOpenRef.current) {
             setMutationNotice({
@@ -185,15 +191,11 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
             return;
           }
 
-          isAnyDialogOpenRef.current = true;
-          onDialogOpenChange(true);
-          setSaveViewDialog((prev) => ({
-            open: true,
-            sessionKey: prev.sessionKey + 1,
+          openSaveDialog({
             initialName: name,
             filters: targetFilters,
             serverError,
-          }));
+          });
         },
       },
     );
@@ -228,48 +230,48 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
       {children(selector)}
 
       {isError ? (
-        <div
-          role="alert"
-          className="border-error-ink/25 bg-error-surface px-md py-xs gap-md flex items-center justify-between rounded-md border"
-        >
-          <p className="text-caption text-error-ink">
-            {hasLoadedViews
+        <SavedViewAlert
+          message={
+            hasLoadedViews
               ? `Could not refresh saved views: ${loadErrorMessage}`
-              : `Could not load saved views: ${loadErrorMessage}`}
-          </p>
-          <Button variant="secondary" size="sm" onClick={() => void refetch()}>
-            Retry
-          </Button>
-        </div>
+              : `Could not load saved views: ${loadErrorMessage}`
+          }
+          actions={
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void refetch()}
+            >
+              Retry
+            </Button>
+          }
+        />
       ) : null}
 
       {mutationNotice ? (
-        <div
-          role="alert"
-          className="border-error-ink/25 bg-error-surface px-md py-xs gap-md flex items-center justify-between rounded-md border"
-        >
-          <p className="text-caption text-error-ink">
-            {mutationNotice.message}
-          </p>
-          <div className="gap-xs flex shrink-0 items-center">
-            {mutationNotice.failedSave ? (
+        <SavedViewAlert
+          message={mutationNotice.message}
+          actions={
+            <>
+              {mutationNotice.failedSave ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={handleReopenFailedSave}
+                >
+                  Reopen
+                </Button>
+              ) : null}
               <Button
-                variant="secondary"
+                variant="ghost"
                 size="sm"
-                onClick={handleReopenFailedSave}
+                onClick={() => setMutationNotice(null)}
               >
-                Reopen
+                Dismiss
               </Button>
-            ) : null}
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setMutationNotice(null)}
-            >
-              Dismiss
-            </Button>
-          </div>
-        </div>
+            </>
+          }
+        />
       ) : null}
 
       <SaveViewDialog
@@ -280,7 +282,7 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
         serverError={saveViewDialog.serverError}
         returnFocusToRef={triggerRef}
         onSubmit={handleSaveViewSubmit}
-        onRequestClose={handleCloseSaveViewDialog}
+        onRequestClose={closeSaveDialog}
       />
     </>
   );
