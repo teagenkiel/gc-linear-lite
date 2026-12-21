@@ -32,9 +32,6 @@ export const POINTS_FILTER_ORDER: ReadonlyArray<TaskPointsFilterValue> = [
 type FilterFieldSpec<K extends TaskFilterFieldKey> = {
   parseToken: (raw: string) => TaskFilters[K][number] | null;
   formatToken: (value: TaskFilters[K][number]) => string;
-  canonicalize: (
-    values: ReadonlyArray<TaskFilters[K][number]>,
-  ) => TaskFilters[K];
   matches: (
     task: Task,
     values: ReadonlyArray<TaskFilters[K][number]>,
@@ -49,16 +46,6 @@ const POINTS_LOOKUP = new Map<string, TaskPointsFilterValue>(
   POINTS_FILTER_ORDER.map((points) => [String(points).toLowerCase(), points]),
 );
 
-function compareCodePoint(a: string, b: string): number {
-  if (a < b) {
-    return -1;
-  }
-  if (a > b) {
-    return 1;
-  }
-  return 0;
-}
-
 function parseAssigneeToken(raw: string): TaskAssigneeFilterValue | null {
   const trimmed = raw.trim();
   if (trimmed.length === 0) {
@@ -70,57 +57,23 @@ function parseAssigneeToken(raw: string): TaskAssigneeFilterValue | null {
     : trimmed;
 }
 
-function canonicalizeOrdered<T>(
-  values: ReadonlyArray<T>,
-  order: ReadonlyArray<T>,
-): Array<T> {
-  const present = new Set(values);
-  return order.filter((value) => present.has(value));
-}
-
-function canonicalizeAssignees(
-  values: ReadonlyArray<TaskAssigneeFilterValue>,
-): Array<TaskAssigneeFilterValue> {
-  const unique = new Set<string>();
-  for (const raw of values) {
-    const normalized = parseAssigneeToken(raw);
-    if (normalized !== null) {
-      unique.add(normalized);
-    }
-  }
-
-  return Array.from(unique).toSorted((a, b) => {
-    if (a === UNASSIGNED_FILTER_VALUE && b !== UNASSIGNED_FILTER_VALUE) {
-      return -1;
-    }
-    if (b === UNASSIGNED_FILTER_VALUE && a !== UNASSIGNED_FILTER_VALUE) {
-      return 1;
-    }
-    return compareCodePoint(a, b);
-  });
-}
-
 export const TASK_FILTER_FIELD_SPECS: {
   [K in TaskFilterFieldKey]: FilterFieldSpec<K>;
 } = {
   assignee: {
     parseToken: parseAssigneeToken,
     formatToken: (value) => value,
-    canonicalize: canonicalizeAssignees,
     matches: (task, values) =>
       values.includes(task.assignee?.id ?? UNASSIGNED_FILTER_VALUE),
   },
   priority: {
     parseToken: (raw) => PRIORITY_LOOKUP.get(raw.trim().toLowerCase()) ?? null,
     formatToken: (value) => value.toLowerCase(),
-    canonicalize: (values) =>
-      canonicalizeOrdered(values, PRIORITY_FILTER_ORDER),
     matches: (task, values) => values.includes(task.priority),
   },
   points: {
     parseToken: (raw) => POINTS_LOOKUP.get(raw.trim().toLowerCase()) ?? null,
     formatToken: String,
-    canonicalize: (values) => canonicalizeOrdered(values, POINTS_FILTER_ORDER),
     matches: (task, values) =>
       values.includes(task.points ?? UNESTIMATED_FILTER_VALUE),
   },
@@ -139,27 +92,30 @@ export function filterValidAssignees(
   );
 }
 
-export function canonicalizeTaskFilters(filters: TaskFilters): TaskFilters {
-  return {
-    assignee: TASK_FILTER_FIELD_SPECS.assignee.canonicalize(filters.assignee),
-    priority: TASK_FILTER_FIELD_SPECS.priority.canonicalize(filters.priority),
-    points: TASK_FILTER_FIELD_SPECS.points.canonicalize(filters.points),
-  };
-}
-
 export function isTaskFiltersEmpty(filters: TaskFilters): boolean {
   return TASK_FILTER_FIELD_ORDER.every((key) => filters[key].length === 0);
 }
 
-function getCanonicalTaskFiltersKey(filters: TaskFilters): string {
-  const canonical = canonicalizeTaskFilters(filters);
-  const orderedEntries = TASK_FILTER_FIELD_ORDER.map((key) => [
-    key,
-    canonical[key],
-  ]);
-  return JSON.stringify(orderedEntries);
+function haveSameValues(
+  a: ReadonlyArray<string | number>,
+  b: ReadonlyArray<string | number>,
+): boolean {
+  const setA = new Set(a);
+  const setB = new Set(b);
+
+  if (setA.size !== setB.size) {
+    return false;
+  }
+
+  for (const value of setA) {
+    if (!setB.has(value)) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 export function areTaskFiltersEqual(a: TaskFilters, b: TaskFilters): boolean {
-  return getCanonicalTaskFiltersKey(a) === getCanonicalTaskFiltersKey(b);
+  return TASK_FILTER_FIELD_ORDER.every((key) => haveSameValues(a[key], b[key]));
 }

@@ -1,6 +1,5 @@
 import {
   TASK_FILTER_FIELD_SPECS,
-  canonicalizeTaskFilters,
   filterValidAssignees,
 } from "@/lib/filters/specs";
 import type { TaskFilterFieldKey, TaskFilters } from "@/lib/types/filter";
@@ -15,20 +14,20 @@ export type ParseTaskFiltersOptions = {
 function parseFieldFromSearchParams<K extends TaskFilterFieldKey>(
   searchParams: SearchParamsLike,
   key: K,
-): TaskFilters[K] {
+): Array<TaskFilters[K][number]> {
   const spec = TASK_FILTER_FIELD_SPECS[key];
-  const parsedValues: Array<TaskFilters[K][number]> = [];
+  const parsedValues = new Set<TaskFilters[K][number]>();
 
   for (const entry of searchParams.getAll(key)) {
     for (const token of entry.split(",")) {
       const parsed = spec.parseToken(token);
       if (parsed !== null) {
-        parsedValues.push(parsed);
+        parsedValues.add(parsed);
       }
     }
   }
 
-  return spec.canonicalize(parsedValues);
+  return Array.from(parsedValues);
 }
 
 export function parseTaskFiltersFromSearchParams(
@@ -48,14 +47,15 @@ export function parseTaskFiltersFromSearchParams(
 function serializeFieldToSearchParams<K extends TaskFilterFieldKey>(
   params: URLSearchParams,
   key: K,
-  canonical: TaskFilters,
+  filters: TaskFilters,
 ): void {
   const spec = TASK_FILTER_FIELD_SPECS[key];
-  const values = canonical[key];
+  const values = filters[key];
   params.delete(key);
 
   if (values.length > 0) {
-    params.set(key, values.map((value) => spec.formatToken(value)).join(","));
+    const tokens = values.map((value) => spec.formatToken(value)).toSorted();
+    params.set(key, tokens.join(","));
   }
 }
 
@@ -64,10 +64,9 @@ export function serializeTaskFiltersToSearchParams(
   filters: TaskFilters,
 ): URLSearchParams {
   const nextParams = new URLSearchParams(currentSearchParams.toString());
-  const canonical = canonicalizeTaskFilters(filters);
 
   for (const key of TASK_FILTER_FIELD_ORDER) {
-    serializeFieldToSearchParams(nextParams, key, canonical);
+    serializeFieldToSearchParams(nextParams, key, filters);
   }
 
   return nextParams;
