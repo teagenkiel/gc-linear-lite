@@ -81,7 +81,7 @@ I wanted to use GPT 6.2-Sol and Codex for my reviewing agent, but I got pretty u
 
 I would have enjoyed running a more loop-based agent process, where my development and review agents would have been activated by a cron, and check over a control plane (Linear tickets marked "ready for agent", open PRs).
 
-The tradeoff here was more work tuning and less trust in the code initially. The exponential trust curve may not have been effective until I more time spent iterating. Things could have also spun out of control quickly. I decided to forgo this approach in the interest of time and saving the trust I had in my code.
+The tradeoff here was more work tuning and less trust in the code initially. The exponential trust curve may not have been effective until I spent more time iterating. Things could have also spun out of control quickly. I decided to forgo this approach in the interest of time and saving the trust I had in my code.
 
 ## Conclusion
 

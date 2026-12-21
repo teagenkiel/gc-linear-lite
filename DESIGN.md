@@ -260,7 +260,7 @@ components:
 
 **Rapture** is a calm, light, keyboard-first workspace design system. It pairs a warm cream canvas, crisp white surfaces, quiet 1px hairlines, and deliberate navy actions with an expressive semantic color system: a thermal red-to-blue priority ramp and non-overlapping status hues that make dense work immediately scannable without visual noise.
 
-Visual restraint does the heavy lifting. Structural chrome stays neutral so priority heat, workflow status, keyboard focus, and selection stand out cleanly. The identity uses a simple geometric prism or spectrum-bar mark paired with **Rapture** set in Inter semibold.
+Visual restraint does the heavy lifting. Structural chrome stays neutral so priority heat, workflow status, keyboard focus, and selection stand out cleanly. The identity uses a simple upward-arrow mark paired with **Rapture** set in Inter semibold.
 
 ## Colors
 
