@@ -4,6 +4,8 @@ A lightweight, keyboard-first project tracker for engineering teams. Tasks start
 
 **📄 [Read the project report](REPORT.md)** for the design decisions, AI process, and lessons learned.
 
+**🤖 [Browse the AI session logs](chat_transcripts)** for the exported coding sessions behind the project.
+
 Built as a 3-day take-home for GC AI.
 
 ![Team Home for the Product team: Done collapsed at the top, the In Flight grid with a column per member, and the Backlog below, with cards coloured by priority](docs/images/team-home.png)
@@ -54,7 +56,7 @@ Press `?` in the app to see this list.
 
 ## How it's built
 
-Next.js, React, and TypeScript, with Postgres and Prisma for data, TanStack Query for client state, and Tailwind with Radix for the UI.
+Next.js, React, and TypeScript, with Postgres and Prisma for data, TanStack Query for client state, and Tailwind with [shadcn/ui](https://github.com/shadcn-ui/ui) for the UI. The shadcn/ui components (built on Radix) are restyled to match the [design system](DESIGN.md).
 
 ```
 src/
