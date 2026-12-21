@@ -8,11 +8,15 @@ import type { Task } from "@/lib/types/task";
 
 type BacklogGridProps = {
   tasks: ReadonlyArray<Task>;
+  tabStopTaskId: string | null;
+  onCardFocus: (taskId: string) => void;
   emptyMessage?: string;
 };
 
 export const BacklogGrid: React.FC<BacklogGridProps> = ({
   tasks,
+  tabStopTaskId,
+  onCardFocus,
   emptyMessage = "No open tasks",
 }) => {
   const orderedTasks = sortTasksForQueue(tasks);
@@ -33,7 +37,13 @@ export const BacklogGrid: React.FC<BacklogGridProps> = ({
     >
       {orderedTasks.map((task) => (
         <li key={task.id} className="flex">
-          <TaskCard task={task} showAssigneeAvatar />
+          <TaskCard
+            task={task}
+            section="backlog"
+            isTabStop={tabStopTaskId === task.id}
+            showAssigneeAvatar
+            onCardFocus={onCardFocus}
+          />
         </li>
       ))}
     </ul>

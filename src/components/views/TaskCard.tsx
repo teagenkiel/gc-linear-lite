@@ -5,6 +5,7 @@ import type React from "react";
 import { TaskTypeIcon } from "@/components/primitives/TaskTypeIcon";
 import { UserAvatar } from "@/components/primitives/UserAvatar";
 import { useTaskQuickView } from "@/hooks/useTaskQuickView";
+import type { GridSection } from "@/lib/shortcuts/grid-navigation";
 import { isOptimisticTask } from "@/lib/tasks/optimistic";
 import {
   PRIORITY_CARD_CLASSES,
@@ -15,12 +16,18 @@ import { cn } from "@/lib/utils";
 
 type TaskCardProps = {
   task: Task;
+  section: GridSection;
+  isTabStop: boolean;
   showAssigneeAvatar?: boolean;
+  onCardFocus?: (taskId: string) => void;
 };
 
 export const TaskCard: React.FC<TaskCardProps> = ({
   task,
+  section,
+  isTabStop,
   showAssigneeAvatar = false,
+  onCardFocus,
 }) => {
   const {
     selectedTaskId,
@@ -35,14 +42,21 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   return (
     <button
       type="button"
+      tabIndex={isOptimistic ? -1 : isTabStop ? 0 : -1}
       data-task-id={task.id}
       data-task-identifier={task.identifier}
+      data-grid-section={section}
       data-selected={selected ? "true" : undefined}
       aria-label={getTaskCardAriaLabel(task, {
         includeAssignee: showAssigneeAvatar,
       })}
       aria-pressed={selected}
       aria-disabled={isOptimistic || undefined}
+      onFocus={() => {
+        if (!isOptimistic) {
+          onCardFocus?.(task.id);
+        }
+      }}
       onClick={() => {
         if (!isOptimistic) {
           selectTask(task.id);

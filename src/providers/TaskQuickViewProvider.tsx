@@ -31,16 +31,19 @@ export type TeamSurfaceRegistration = {
   teamId: string;
   onEditTask: (task: Task) => void;
   onTaskMoved?: (event: TaskMovedEvent) => void;
+  onQuickViewClosed?: (taskId: string) => void;
 };
 
 export type TaskQuickViewContextValue = {
   activeTeamId: string | null;
   selectedTaskId: string | null;
+  hoveredTaskId: string | null;
   activeTaskId: string | null;
   isPinned: boolean;
   selectTask: (taskId: string) => void;
   pinTask: (taskId: string) => void;
   clearSelection: () => void;
+  closeQuickView: () => void;
   handleCardHoverStart: (taskId: string) => void;
   handleCardHoverEnd: (taskId: string) => void;
   registerTeamSurface: (registration: TeamSurfaceRegistration | null) => void;
@@ -63,7 +66,7 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
   const pointerTaskIdRef = useRef<string | null>(null);
   const surfaceHandlersRef = useRef<Pick<
     TeamSurfaceRegistration,
-    "onEditTask" | "onTaskMoved"
+    "onEditTask" | "onTaskMoved" | "onQuickViewClosed"
   > | null>(null);
 
   const [activeTeamId, setActiveTeamId] = useState<string | null>(null);
@@ -95,6 +98,18 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
     setSelected(null);
     setHovered(null);
   }, [cancelHoverTimer]);
+
+  const closeQuickView = useCallback(() => {
+    const closedTaskId = selectedTaskId;
+    pointerTaskIdRef.current = null;
+    cancelHoverTimer();
+    setSelected(null);
+    setHovered(null);
+
+    if (closedTaskId) {
+      surfaceHandlersRef.current?.onQuickViewClosed?.(closedTaskId);
+    }
+  }, [cancelHoverTimer, selectedTaskId]);
 
   const selectTask = useCallback(
     (taskId: string) => {
@@ -154,6 +169,7 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
         ? {
             onEditTask: registration.onEditTask,
             onTaskMoved: registration.onTaskMoved,
+            onQuickViewClosed: registration.onQuickViewClosed,
           }
         : null;
       setActiveTeamId(registration?.teamId ?? null);
@@ -183,11 +199,13 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
     () => ({
       activeTeamId,
       selectedTaskId,
+      hoveredTaskId,
       activeTaskId,
       isPinned,
       selectTask,
       pinTask,
       clearSelection,
+      closeQuickView,
       handleCardHoverStart,
       handleCardHoverEnd,
       registerTeamSurface,
@@ -197,11 +215,13 @@ export const TaskQuickViewProvider: React.FC<TaskQuickViewProviderProps> = ({
     [
       activeTeamId,
       selectedTaskId,
+      hoveredTaskId,
       activeTaskId,
       isPinned,
       selectTask,
       pinTask,
       clearSelection,
+      closeQuickView,
       handleCardHoverStart,
       handleCardHoverEnd,
       registerTeamSurface,

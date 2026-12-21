@@ -26,6 +26,8 @@ type InFlightGridProps = {
   tasks: ReadonlyArray<Task>;
   members: ReadonlyArray<TeamMember>;
   currentUserId: string;
+  tabStopTaskId: string | null;
+  onCardFocus: (taskId: string) => void;
   emptyMessage?: string;
 };
 
@@ -33,6 +35,8 @@ export const InFlightGrid: React.FC<InFlightGridProps> = ({
   tasks,
   members,
   currentUserId,
+  tabStopTaskId,
+  onCardFocus,
   emptyMessage = "No members yet",
 }) => {
   if (members.length === 0) {
@@ -64,6 +68,7 @@ export const InFlightGrid: React.FC<InFlightGridProps> = ({
     <div
       role="region"
       aria-label="In Flight tasks by member and status"
+      data-grid-scroll-container="in-flight"
       className="scroll-pl-3xl overflow-x-auto"
     >
       <div
@@ -159,7 +164,10 @@ export const InFlightGrid: React.FC<InFlightGridProps> = ({
                           <TaskCard
                             key={task.id}
                             task={task}
+                            section="in-flight"
+                            isTabStop={tabStopTaskId === task.id}
                             showAssigneeAvatar={false}
+                            onCardFocus={onCardFocus}
                           />
                         ))}
                       </div>

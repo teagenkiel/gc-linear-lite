@@ -58,6 +58,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     isPinned,
     pinTask,
     clearSelection,
+    closeQuickView,
     editTask,
     notifyTaskMoved,
   } = useTaskQuickView();
@@ -145,7 +146,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
 
   function handleCloseQuickView(): void {
     setAdvanceError(null);
-    clearSelection();
+    closeQuickView();
   }
 
   function handleEditQuickViewTask(task: Task): void {
