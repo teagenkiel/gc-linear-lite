@@ -1,16 +1,18 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { Keyboard, LogOut } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type React from "react";
 import { useCallback, useMemo, useRef } from "react";
 
 import { signOutAction } from "@/app/actions/auth";
+import { Keycap } from "@/components/primitives/Keycap";
 import type { PickerOption } from "@/components/primitives/PickerList";
 import { PickerList } from "@/components/primitives/PickerList";
 import { SpectralMark } from "@/components/primitives/SpectralMark";
 import { UserAvatar } from "@/components/primitives/UserAvatar";
+import { ShortcutHelpContent } from "@/components/views/ShortcutHelpContent";
 import { TaskQuickView } from "@/components/views/TaskQuickView";
 import type { AdvanceTaskStatusVariables } from "@/hooks/mutations/useAdvanceTaskStatus";
 import { useAdvanceTaskStatus } from "@/hooks/mutations/useAdvanceTaskStatus";
@@ -218,6 +220,29 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
     },
   });
 
+  function openShortcutHelp(): void {
+    openDialog({
+      key: "shortcut-help",
+      title: "Keyboard shortcuts",
+      description:
+        "Available keyboard shortcuts grouped by Navigate, Change a Task, and General.",
+      size: "lg",
+      content: <ShortcutHelpContent />,
+    });
+  }
+
+  useShortcut({
+    id: "shortcut-help",
+    keys: ["?"],
+    label: "Shortcut help",
+    group: ShortcutGroup.General,
+    order: 30,
+    handler: (event) => {
+      event.preventDefault();
+      openShortcutHelp();
+    },
+  });
+
   return (
     <aside className="w-sidebar-width border-border bg-surface text-on-surface sticky top-0 flex h-screen shrink-0 flex-col border-r">
       <div className="border-border px-md py-md flex items-center justify-between border-b">
@@ -343,7 +368,19 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({
         </nav>
       )}
 
-      <footer className="border-border p-md border-t">
+      <footer className="border-border p-md space-y-sm border-t">
+        <button
+          type="button"
+          onClick={openShortcutHelp}
+          className="gap-sm px-sm text-label-sm text-text-secondary hover:bg-surface-muted hover:text-on-surface flex h-8 w-full items-center justify-between rounded-md transition-colors duration-150 ease-out"
+        >
+          <span className="gap-sm inline-flex items-center">
+            <Keyboard aria-hidden="true" className="h-4 w-4 shrink-0" />
+            <span>Shortcuts</span>
+          </span>
+          <Keycap>?</Keycap>
+        </button>
+
         <div className="gap-sm flex items-center justify-between">
           <div className="gap-sm flex min-w-0 items-center">
             <UserAvatar

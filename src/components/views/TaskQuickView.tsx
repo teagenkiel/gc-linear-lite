@@ -5,6 +5,7 @@ import type React from "react";
 import { useId } from "react";
 
 import { Button } from "@/components/primitives/Button";
+import { Keycap } from "@/components/primitives/Keycap";
 import { TaskTypeIcon } from "@/components/primitives/TaskTypeIcon";
 import { UserAvatar } from "@/components/primitives/UserAvatar";
 import {
@@ -91,50 +92,65 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
         {task.title}
       </h2>
 
-      <div className="gap-xs mb-lg flex flex-wrap items-center">
-        <span
-          className={cn(
-            "gap-xs px-sm text-label-sm inline-flex items-center rounded-full py-0.5",
-            STATUS_CHIP_CLASSES[task.status],
-          )}
-        >
+      <div className="gap-sm mb-lg flex flex-wrap items-center">
+        <span className="gap-xs inline-flex items-center">
           <span
-            aria-hidden="true"
             className={cn(
-              "h-1.5 w-1.5 shrink-0 rounded-full",
-              STATUS_ACCENT_DOT_CLASSES[task.status],
+              "gap-xs px-sm text-label-sm inline-flex items-center rounded-full py-0.5",
+              STATUS_CHIP_CLASSES[task.status],
             )}
-          />
-          <span>{statusLabel}</span>
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "h-1.5 w-1.5 shrink-0 rounded-full",
+                STATUS_ACCENT_DOT_CLASSES[task.status],
+              )}
+            />
+            <span>{statusLabel}</span>
+          </span>
+          {isPinned ? <Keycap>S</Keycap> : null}
         </span>
 
-        <span
-          className={cn(
-            "gap-xs px-xs text-label-sm inline-flex items-center rounded-sm py-0.5",
-            PRIORITY_BADGE_CLASSES[task.priority],
-          )}
-        >
-          {priorityEmoji ? (
-            <span aria-hidden="true" className="leading-none">
-              {priorityEmoji}
-            </span>
-          ) : null}
-          <span>{priorityLabel}</span>
+        <span className="gap-xs inline-flex items-center">
+          <span
+            className={cn(
+              "gap-xs px-xs text-label-sm inline-flex items-center rounded-sm py-0.5",
+              PRIORITY_BADGE_CLASSES[task.priority],
+            )}
+          >
+            {priorityEmoji ? (
+              <span aria-hidden="true" className="leading-none">
+                {priorityEmoji}
+              </span>
+            ) : null}
+            <span>{priorityLabel}</span>
+          </span>
+          {isPinned ? <Keycap>P</Keycap> : null}
         </span>
 
-        <span className="bg-surface-muted gap-xs px-xs text-label-sm text-text-secondary inline-flex items-center rounded-sm py-0.5">
-          <TaskTypeIcon type={task.type} className="h-3.5 w-3.5" />
-          <span>{typeLabel}</span>
+        <span className="gap-xs inline-flex items-center">
+          <span className="bg-surface-muted gap-xs px-xs text-label-sm text-text-secondary inline-flex items-center rounded-sm py-0.5">
+            <TaskTypeIcon type={task.type} className="h-3.5 w-3.5" />
+            <span>{typeLabel}</span>
+          </span>
+          {isPinned ? <Keycap>T</Keycap> : null}
         </span>
 
-        <span className="text-caption text-text-secondary px-xs tabular-nums">
-          {pointsLabel}
+        <span className="gap-xs inline-flex items-center">
+          <span className="text-caption text-text-secondary px-xs tabular-nums">
+            {pointsLabel}
+          </span>
+          {isPinned ? <Keycap>⇧P</Keycap> : null}
         </span>
       </div>
 
       <dl className="space-y-md mb-lg">
         <div className="space-y-xs">
-          <dt className="text-label-sm text-text-secondary">Assignee</dt>
+          <dt className="gap-xs text-label-sm text-text-secondary flex items-center justify-between">
+            <span>Assignee</span>
+            {isPinned ? <Keycap>A</Keycap> : null}
+          </dt>
           <dd className="gap-xs flex items-center">
             {task.assignee ? (
               <>
@@ -217,12 +233,15 @@ export const TaskQuickView: React.FC<TaskQuickViewProps> = ({
 
           <Button
             variant="secondary"
-            className="w-full"
+            className="w-full justify-between"
             data-quickview-edit-button="true"
             onClick={() => onEdit(task)}
           >
-            <Pencil aria-hidden="true" className="h-4 w-4 shrink-0" />
-            <span>Edit</span>
+            <span className="gap-xs inline-flex items-center">
+              <Pencil aria-hidden="true" className="h-4 w-4 shrink-0" />
+              <span>Edit</span>
+            </span>
+            <Keycap>Enter</Keycap>
           </Button>
         </div>
       ) : null}

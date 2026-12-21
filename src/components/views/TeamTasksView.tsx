@@ -6,6 +6,7 @@ import { useEffect, useRef } from "react";
 
 import { Button } from "@/components/primitives/Button";
 import { CollapsibleSection } from "@/components/primitives/CollapsibleSection";
+import { Keycap } from "@/components/primitives/Keycap";
 import { BacklogGrid } from "@/components/views/BacklogGrid";
 import { InFlightGrid } from "@/components/views/InFlightGrid";
 import { SavedViewControl } from "@/components/views/SavedViewControl";
@@ -149,6 +150,9 @@ export const TeamTasksView: React.FC<TeamTasksViewProps> = ({
           >
             <Plus aria-hidden="true" className="h-4 w-4 shrink-0" />
             <span>New task</span>
+            <Keycap variant="onPrimary" className="ml-xs">
+              C
+            </Keycap>
           </Button>
         </div>
 
