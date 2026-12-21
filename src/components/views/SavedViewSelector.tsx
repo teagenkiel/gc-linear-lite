@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/primitives/DropdownMenu";
+import { getSavedViewTriggerLabel } from "@/lib/saved-views/active";
 import { isOptimisticSavedView } from "@/lib/saved-views/optimistic";
 import type { TaskFilters } from "@/lib/types/filter";
 import { EMPTY_TASK_FILTERS } from "@/lib/types/filter";
@@ -29,24 +30,6 @@ type SavedViewSelectorProps = {
   onDeleteView: (view: SavedView) => void;
 };
 
-function getTriggerLabel(
-  activeState: ActiveSavedViewState | null,
-  isLoading: boolean,
-): string {
-  if (activeState === null) {
-    return isLoading ? "Loading view…" : "Views";
-  }
-
-  switch (activeState.kind) {
-    case "all":
-      return "All tasks";
-    case "saved":
-      return activeState.view.name;
-    case "custom":
-      return "Custom";
-  }
-}
-
 export const SavedViewSelector: React.FC<SavedViewSelectorProps> = ({
   savedViews,
   activeState,
@@ -59,7 +42,7 @@ export const SavedViewSelector: React.FC<SavedViewSelectorProps> = ({
 }) => {
   const openingSaveDialogRef = useRef(false);
 
-  const triggerLabel = getTriggerLabel(activeState, isLoading);
+  const triggerLabel = getSavedViewTriggerLabel(activeState, isLoading);
   const isSavedViewActive = activeState?.kind === "saved";
 
   return (

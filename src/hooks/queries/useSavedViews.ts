@@ -1,7 +1,7 @@
 import { skipToken, useQuery } from "@tanstack/react-query";
 
 import { savedViewKeys } from "@/lib/saved-views/query-keys";
-import { apiErrorResponseSchema } from "@/lib/schemas/api";
+import { readApiErrorMessage } from "@/lib/schemas/api";
 import { listSavedViewsResponseSchema } from "@/lib/schemas/saved-view";
 import type { SavedView } from "@/lib/types/saved-view";
 
@@ -17,16 +17,9 @@ async function fetchSavedViews(teamId: string): Promise<Array<SavedView>> {
   );
 
   if (!response.ok) {
-    let message = "Failed to load saved views.";
-    try {
-      const parsed = apiErrorResponseSchema.safeParse(await response.json());
-      if (parsed.success && parsed.data.error) {
-        message = parsed.data.error;
-      }
-    } catch {
-      // Fall back to default message when response is not JSON.
-    }
-    throw new Error(message);
+    throw new Error(
+      await readApiErrorMessage(response, "Failed to load saved views."),
+    );
   }
 
   const parsed = listSavedViewsResponseSchema.safeParse(await response.json());

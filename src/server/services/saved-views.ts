@@ -1,12 +1,12 @@
 import "server-only";
 
 import { areTaskFiltersEqual, isTaskFiltersEmpty } from "@/lib/filters/specs";
+import { deduplicateTaskFilters } from "@/lib/saved-views/filters";
 import type { CreateSavedViewInput } from "@/lib/schemas/saved-view";
 import {
   createSavedViewSchema,
   deleteSavedViewSchema,
 } from "@/lib/schemas/saved-view";
-import type { TaskFilters } from "@/lib/types/filter";
 import type { SavedView } from "@/lib/types/saved-view";
 import {
   createSavedViewRecord,
@@ -23,15 +23,6 @@ export type DeleteSavedViewResult =
   { ok: true; deletedId: string } | { ok: false; error: string };
 
 const DUPLICATE_VIEW_NAME_ERROR = "A view with that name already exists.";
-
-function deduplicateTaskFilters(filters: TaskFilters): TaskFilters {
-  return {
-    assignee: Array.from(new Set(filters.assignee)),
-    priority: Array.from(new Set(filters.priority)),
-    points: Array.from(new Set(filters.points)),
-    type: Array.from(new Set(filters.type)),
-  };
-}
 
 export async function listSavedViews(
   userId: string,

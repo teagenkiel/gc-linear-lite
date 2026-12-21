@@ -4,10 +4,14 @@ import type { ActiveSavedViewState, SavedView } from "@/lib/types/saved-view";
 
 export function resolveActiveSavedView(
   filters: TaskFilters,
-  savedViews: ReadonlyArray<SavedView>,
-): ActiveSavedViewState {
+  savedViews: ReadonlyArray<SavedView> | undefined,
+): ActiveSavedViewState | null {
   if (isTaskFiltersEmpty(filters)) {
     return { kind: "all" };
+  }
+
+  if (savedViews === undefined) {
+    return null;
   }
 
   const matched = savedViews.find((view) =>
@@ -18,4 +22,22 @@ export function resolveActiveSavedView(
   }
 
   return { kind: "custom" };
+}
+
+export function getSavedViewTriggerLabel(
+  activeState: ActiveSavedViewState | null,
+  isLoading: boolean,
+): string {
+  if (activeState === null) {
+    return isLoading ? "Loading view…" : "Views";
+  }
+
+  switch (activeState.kind) {
+    case "all":
+      return "All tasks";
+    case "saved":
+      return activeState.view.name;
+    case "custom":
+      return "Custom";
+  }
 }

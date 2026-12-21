@@ -10,10 +10,9 @@ import { useCreateSavedView } from "@/hooks/mutations/useCreateSavedView";
 import type { DeleteSavedViewVariables } from "@/hooks/mutations/useDeleteSavedView";
 import { useDeleteSavedView } from "@/hooks/mutations/useDeleteSavedView";
 import { useSavedViews } from "@/hooks/queries/useSavedViews";
-import { isTaskFiltersEmpty } from "@/lib/filters/specs";
 import { resolveActiveSavedView } from "@/lib/saved-views/active";
 import type { TaskFilters } from "@/lib/types/filter";
-import type { ActiveSavedViewState, SavedView } from "@/lib/types/saved-view";
+import type { SavedView } from "@/lib/types/saved-view";
 
 type SaveViewDialogState = {
   open: boolean;
@@ -112,15 +111,7 @@ export const SavedViewControl: React.FC<SavedViewControlProps> = ({
 
   const hasLoadedViews = savedViews !== undefined;
   const resolvedSavedViews = savedViews ?? [];
-
-  let activeState: ActiveSavedViewState | null;
-  if (isTaskFiltersEmpty(filters)) {
-    activeState = { kind: "all" };
-  } else if (hasLoadedViews) {
-    activeState = resolveActiveSavedView(filters, resolvedSavedViews);
-  } else {
-    activeState = null;
-  }
+  const activeState = resolveActiveSavedView(filters, savedViews);
 
   function openSaveDialog(draft: {
     initialName: string;
