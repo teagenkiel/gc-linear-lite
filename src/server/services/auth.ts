@@ -5,7 +5,7 @@ import { cookies, headers } from "next/headers";
 import type { User } from "@/lib/types/user";
 import { findUserById, listUsers } from "@/server/repositories/users";
 
-const USER_COOKIE_NAME = "spectral_user_id";
+const USER_COOKIE_NAME = "rapture_user_id";
 const USER_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
 
 /**

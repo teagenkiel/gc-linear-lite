@@ -7,11 +7,11 @@ import { defineSeedTeam, SEED_USER_KEYS } from "./shared";
 
 const USERS = SEED_USER_KEYS;
 
-export const SPECTRAL_APP_TEAM = defineSeedTeam({
-  name: "Spectral App",
-  key: "SPEC",
+export const RAPTURE_APP_TEAM = defineSeedTeam({
+  name: "Rapture App",
+  key: "RAPT",
   focus:
-    "Building Spectral (Linear issues imported by chunk plus deferred and out-of-scope roadmap items)",
+    "Building Rapture (Linear issues imported by chunk plus deferred and out-of-scope roadmap items)",
   memberKeys: [USERS.Teagen],
   tasks: [
     // Done — Chunk 1: Foundation (GCAI-8 through GCAI-12)
@@ -283,7 +283,7 @@ export const SPECTRAL_APP_TEAM = defineSeedTeam({
     {
       title: "Foundation — Multi-team demo seed data and member avatars",
       description:
-        "Expand the demo seed across Product, Applied AI, Platform, and Spectral App teams with domain-authentic tasks and matching illustrated portrait avatars for every member.",
+        "Expand the demo seed across Product, Applied AI, Platform, and Rapture App teams with domain-authentic tasks and matching illustrated portrait avatars for every member.",
       status: TaskStatus.IN_PROGRESS,
       priority: TaskPriority.HIGH,
       type: TaskType.CHORE,
@@ -342,7 +342,7 @@ export const SPECTRAL_APP_TEAM = defineSeedTeam({
     {
       title: "Hosted deployment with Vercel and managed Postgres",
       description:
-        "Stretch #6 from docs/scope.md. Configure production environment variables, Prisma deploy migrations, and managed Postgres so Spectral can be demoed at a hosted URL.",
+        "Stretch #6 from docs/scope.md. Configure production environment variables, Prisma deploy migrations, and managed Postgres so Rapture can be demoed at a hosted URL.",
       status: TaskStatus.OPEN,
       priority: TaskPriority.HIGH,
       type: TaskType.CHORE,
@@ -463,7 +463,7 @@ export const SPECTRAL_APP_TEAM = defineSeedTeam({
     {
       title: "MCP server for agent integration",
       description:
-        "Stretch #5 from docs/scope.md. Expose Spectral's service layer over an MCP server so coding agents can list tasks, update statuses, and file follow-up tickets directly.",
+        "Stretch #5 from docs/scope.md. Expose Rapture's service layer over an MCP server so coding agents can list tasks, update statuses, and file follow-up tickets directly.",
       status: TaskStatus.OPEN,
       priority: TaskPriority.MEDIUM,
       type: TaskType.FEATURE,

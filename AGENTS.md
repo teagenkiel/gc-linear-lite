@@ -1,6 +1,6 @@
 # AGENTS.md
 
-GC Linear Lite: a lightweight, keyboard-first project tracker built as a 3-day take-home.
+Rapture: a lightweight, keyboard-first project tracker built as a 3-day take-home.
 
 ## Read first
 

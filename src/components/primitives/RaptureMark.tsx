@@ -1,6 +1,6 @@
 import type React from "react";
 
-export const SpectralMark: React.FC = () => {
+export const RaptureMark: React.FC = () => {
   return (
     <span
       aria-hidden="true"

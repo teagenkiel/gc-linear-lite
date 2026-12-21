@@ -5,7 +5,7 @@ import type {
 } from "../../src/server/generated/prisma/client";
 
 export const SEED_USER_KEYS = {
-  // Product (Teagen Kiel is also the sole member of Spectral App)
+  // Product (Teagen Kiel is also the sole member of Rapture App)
   Teagen: "teagen",
   Caleb: "caleb",
   Hannah: "hannah",

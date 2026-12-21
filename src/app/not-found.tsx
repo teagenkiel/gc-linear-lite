@@ -1,15 +1,15 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { SpectralMark } from "@/components/primitives/SpectralMark";
+import { RaptureMark } from "@/components/primitives/RaptureMark";
 
 export default function NotFoundPage(): ReactNode {
   return (
     <main className="bg-canvas px-lg py-2xl flex min-h-screen items-center justify-center">
       <section className="space-y-lg border-border bg-surface p-xl shadow-card w-full max-w-md rounded-lg border">
         <div className="gap-sm flex items-center">
-          <SpectralMark />
-          <span className="text-title-sm text-on-surface">Spectral</span>
+          <RaptureMark />
+          <span className="text-title-sm text-on-surface">Rapture</span>
         </div>
 
         <div className="space-y-xs">

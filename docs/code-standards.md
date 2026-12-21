@@ -1,6 +1,6 @@
 # Code Standards
 
-Coding conventions and structural rules for GC Linear Lite. Read alongside `AGENTS.md`, `GLOSSARY.md`, `DESIGN.md`, and `docs/adr/`.
+Coding conventions and structural rules for Rapture. Read alongside `AGENTS.md`, `GLOSSARY.md`, `DESIGN.md`, and `docs/adr/`.
 
 ## File structure and client/server division
 
@@ -8,7 +8,7 @@ Source under `src/` is grouped by layer, with a strict boundary between client/U
 
 - `src/app/`: Next.js App Router pages, layouts, Server Actions, and route handlers. Transport only — thin wrappers over `src/server/services/`.
 - `src/components/`: React UI components, organized by role:
-  - `src/components/primitives/`: basic, reusable UI building blocks — both custom low-level primitives (e.g. `UserAvatar.tsx`, `SpectralMark.tsx`, `CollapsibleSection.tsx`) and shadcn/ui primitives restyled to `DESIGN.md` (e.g. `Button.tsx`, `Dialog.tsx`, `AlertDialog.tsx`, `Input.tsx`, `Select.tsx`, `Textarea.tsx`). Any reusable basic building-block component belongs here rather than directly under `src/components/`.
+  - `src/components/primitives/`: basic, reusable UI building blocks — both custom low-level primitives (e.g. `UserAvatar.tsx`, `RaptureMark.tsx`, `CollapsibleSection.tsx`) and shadcn/ui primitives restyled to `DESIGN.md` (e.g. `Button.tsx`, `Dialog.tsx`, `AlertDialog.tsx`, `Input.tsx`, `Select.tsx`, `Textarea.tsx`). Any reusable basic building-block component belongs here rather than directly under `src/components/`.
   - `src/components/forms/`: form components and dialog content (e.g. `SignInPicker.tsx`, `TaskForm.tsx`, `TaskDialogContent.tsx`, `SaveViewForm.tsx`).
   - `src/components/views/`: feature views and list/grid presentations (e.g. `AppSidebar.tsx`, `TeamTasksView.tsx`, `TaskList.tsx`).
 - `src/providers/`: React context and client providers (e.g. `QueryProvider.tsx`, `TaskQuickViewProvider.tsx`).

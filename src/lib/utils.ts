@@ -2,7 +2,7 @@ import type { ClassValue } from "clsx";
 import { clsx } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
-// Register custom Spectral @theme tokens from globals.css so tailwind-merge
+// Register custom Rapture @theme tokens from globals.css so tailwind-merge
 // classifies typography/shadow/spacing tokens properly instead of treating
 // custom `text-*` sizes as conflicting with `text-*` color classes.
 const twMerge = extendTailwindMerge({
